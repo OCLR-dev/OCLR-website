@@ -6,9 +6,10 @@
 .context .tabs {
   display: flex;
   flex-wrap: nowrap;
-  gap: 0.25rem;
-  padding: 0.3rem;
-  border-radius: 1.5rem;
+  gap: 0.22rem;
+  padding: 0.22rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.68rem;
   background: var(--site-tint);
   width: fit-content;
   max-width: 100%;
@@ -20,41 +21,54 @@
 :global(.themed-site) .context .tabs > :is(a, button) {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0.5rem 0.9rem;
-  border: 0;
-  border-radius: 999px;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.78rem;
+  border: 1px solid transparent;
+  border-radius: 0.48rem;
   appearance: none;
   background: transparent;
   color: var(--site-muted);
-  font-size: var(--tournament-navigation-font-size, 0.95rem);
-  font-weight: 600;
+  font-size: var(--tournament-navigation-font-size, var(--text-small));
+  font-weight: 650;
   white-space: nowrap;
   text-decoration: none;
   box-shadow: none;
   transform: none;
+  transition:
+    background-color 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease;
+}
+
+@media (pointer: coarse) {
+  .context .tabs > :is(a, button),
+  :global(.themed-site) .context .tabs > :is(a, button) {
+    min-height: 44px;
+  }
 }
 
 .context .tabs > a:hover,
 :global(.themed-site) .context .tabs > a:hover {
-  color: var(--site-accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--site-accent-strong, var(--site-accent));
+  background: color-mix(in srgb, var(--site-surface) 60%, transparent);
+  text-decoration: none;
   transform: none;
 }
 
 .context .tabs > a[aria-current],
 :global(.themed-site) .context .tabs > a[aria-current] {
-  color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
   background: var(--site-surface);
-  box-shadow: 0 2px 6px var(--site-soft-shadow);
+  border-color: var(--site-border);
+  box-shadow: 0 1px 3px var(--site-soft-shadow);
+  font-weight: 700;
 }
 
 .context .tabs > a[aria-current]::before {
   content: "";
   width: 6px;
   height: 6px;
-  margin-right: 0.45rem;
+  margin-right: 0.42rem;
   border-radius: 50%;
   background: var(--site-highlight);
 }
@@ -71,9 +85,74 @@
   box-shadow: none;
 }
 
-:global([data-appearance="retro-arcade"]) .context .tabs,
-:global([data-appearance="retro-arcade"]) .context .tabs > :is(a, button) {
+:global(html[data-appearance="swiss-minimal"]) .context .tabs {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--site-border);
+  border-radius: 0;
+  background: transparent;
+  gap: 0.25rem 0.9rem;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .context .tabs > :is(a, button),
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .context
+  .tabs
+  > :is(a, button) {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding-inline: 0.25rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+:global(html[data-appearance="swiss-minimal"])
+  .context
+  .tabs
+  > a[aria-current],
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .context
+  .tabs
+  > a[aria-current] {
+  color: var(--site-foreground);
+  border-bottom-color: var(--site-foreground);
+  background: transparent;
+  box-shadow: none;
+}
+
+:global(html[data-appearance="swiss-minimal"])
+  .context
+  .tabs
+  > a[aria-current]::before {
+  content: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .context .tabs,
+:global(html[data-appearance="manga-halftone"]) .context .tabs > :is(a, button),
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .context
+  .tabs
+  > :is(a, button),
+:global(html[data-appearance="retro-arcade"]) .context .tabs,
+:global(html[data-appearance="retro-arcade"]) .context .tabs > :is(a, button),
+:global(html[data-appearance="retro-arcade"] .themed-site)
+  .context
+  .tabs
+  > :is(a, button) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .context .tabs,
+:global(html[data-appearance="esports-broadcast"])
+  .context
+  .tabs
+  > :is(a, button),
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .context
+  .tabs
+  > :is(a, button) {
+  border-radius: 4px;
 }
 
 @media (max-width: 760px) {

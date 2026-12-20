@@ -158,9 +158,42 @@ button.backToTop.backToTop:is(:hover, :focus-visible) .icon {
   }
 }
 
-:global([data-appearance="retro-arcade"]) button.backToTop.backToTop,
-:global([data-appearance="retro-arcade"] .themed-site)
+:global(html[data-appearance="swiss-minimal"]) button.backToTop.backToTop,
+:global(html[data-appearance="swiss-minimal"] .themed-site)
   button.backToTop.backToTop,
-:global([data-appearance="retro-arcade"]) .tooltip {
+:global(html[data-appearance="swiss-minimal"]) .tooltip {
+  border-radius: 0;
+  border-color: var(--site-foreground);
+  background: var(--site-surface);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) button.backToTop.backToTop,
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  button.backToTop.backToTop,
+:global(html[data-appearance="manga-halftone"]) .tooltip {
   border-radius: 2px;
+  border: 2px solid var(--site-border);
+  background: var(--site-surface);
+  backdrop-filter: none;
+  box-shadow: 3px 3px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="retro-arcade"]) button.backToTop.backToTop,
+:global(html[data-appearance="retro-arcade"] .themed-site)
+  button.backToTop.backToTop,
+:global(html[data-appearance="retro-arcade"]) .tooltip {
+  border-radius: 2px;
+  border: 2px solid var(--site-control-border);
+  background: var(--site-surface);
+  backdrop-filter: none;
+  box-shadow: 3px 3px 0 var(--arcade-magenta, #ff2e97);
+}
+
+:global(html[data-appearance="esports-broadcast"]) button.backToTop.backToTop,
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  button.backToTop.backToTop,
+:global(html[data-appearance="esports-broadcast"]) .tooltip {
+  border-radius: 4px;
 }

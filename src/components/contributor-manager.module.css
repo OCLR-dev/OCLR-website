@@ -85,16 +85,25 @@
   min-width: 0;
 }
 
-.filterBtn {
+.filterBtn,
+:global(.themed-site) .manager .filterBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0.4rem 0.85rem;
-  font-size: var(--text-support);
+  min-height: 2.1rem;
+  min-width: 2.1rem;
+  padding: 0.28rem 0.78rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .manager .filterBtn:hover:not(:disabled) {
+  transform: none;
 }
 
 .filterNotice {
@@ -334,11 +343,11 @@
 .rowCard .publicToggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  min-width: 44px;
+  gap: 0.45rem;
+  min-height: 2.1rem;
+  min-width: 2.1rem;
   max-width: 100%;
-  padding: 0.2rem 0.8rem 0.2rem 0.6rem;
+  padding: 0.18rem 0.72rem 0.18rem 0.55rem;
   border-radius: 999px;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
@@ -433,8 +442,35 @@
   min-width: 0;
 }
 
-.manager .toolbar button {
+.manager .toolbar button,
+:global(.themed-site) .manager .toolbar button,
+.errorBox button,
+:global(.themed-site) .errorBox button {
   max-width: 100%;
+  min-height: 2.1rem;
+  padding: 0.28rem 0.82rem;
+  border-radius: 0.54rem;
+  font-size: var(--text-small);
+  font-weight: 650;
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site) .manager .toolbar button:hover:not(:disabled),
+:global(.themed-site) .errorBox button:hover:not(:disabled) {
+  transform: none;
+}
+
+@media (pointer: coarse) {
+  .filterBtn,
+  :global(.themed-site) .manager .filterBtn,
+  .rowCard .publicToggle,
+  .manager .toolbar button,
+  :global(.themed-site) .manager .toolbar button,
+  .errorBox button,
+  :global(.themed-site) .errorBox button {
+    min-height: 44px;
+  }
 }
 
 .unsavedStatus {
@@ -466,21 +502,129 @@
   margin: 0;
 }
 
-.errorBox button {
-  min-height: 44px;
-  min-width: 44px;
+:global(html[data-appearance="swiss-minimal"]) .kpiCard,
+:global(html[data-appearance="swiss-minimal"]) .filterBar,
+:global(html[data-appearance="swiss-minimal"]) .filterBtn,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .manager .filterBtn,
+:global(html[data-appearance="swiss-minimal"]) .manager .rowCard,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .manager .rowCard,
+:global(html[data-appearance="swiss-minimal"]) .rowCard .rowActions .moveBtn,
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .manager
+  .rowCard
+  .rowActions
+  .moveBtn,
+:global(html[data-appearance="swiss-minimal"]) .manager .toolbar,
+:global(html[data-appearance="swiss-minimal"]) .manager .toolbar button,
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .manager
+  .toolbar
+  button,
+:global(html[data-appearance="swiss-minimal"]) .errorBox button,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .errorBox button,
+:global(html[data-appearance="swiss-minimal"]) .emptyPanel,
+:global(html[data-appearance="swiss-minimal"]) .rowCard .fieldsGrid :is(input, select),
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .rowCard
+  .fieldsGrid
+  :is(input, select) {
+  border-radius: 0;
 }
 
-:global([data-appearance="retro-arcade"]) .kpiCard,
-:global([data-appearance="retro-arcade"]) .filterBar,
-:global([data-appearance="retro-arcade"]) .manager .toolbar,
-:global([data-appearance="retro-arcade"]) .emptyPanel,
-:global([data-appearance="retro-arcade"]) .rowCard .fieldsGrid :is(input, select),
-:global([data-appearance="retro-arcade"] .themed-site)
+:global(html[data-appearance="manga-halftone"]) .kpiCard,
+:global(html[data-appearance="manga-halftone"]) .filterBar,
+:global(html[data-appearance="manga-halftone"]) .filterBtn,
+:global(html[data-appearance="manga-halftone"] .themed-site) .manager .filterBtn,
+:global(html[data-appearance="manga-halftone"]) .manager .rowCard,
+:global(html[data-appearance="manga-halftone"] .themed-site) .manager .rowCard,
+:global(html[data-appearance="manga-halftone"]) .rowCard .rowActions .moveBtn,
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .manager
+  .rowCard
+  .rowActions
+  .moveBtn,
+:global(html[data-appearance="manga-halftone"]) .manager .toolbar,
+:global(html[data-appearance="manga-halftone"]) .manager .toolbar button,
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .manager
+  .toolbar
+  button,
+:global(html[data-appearance="manga-halftone"]) .errorBox button,
+:global(html[data-appearance="manga-halftone"] .themed-site) .errorBox button,
+:global(html[data-appearance="manga-halftone"]) .emptyPanel,
+:global(html[data-appearance="manga-halftone"]) .rowCard .fieldsGrid :is(input, select),
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .rowCard
+  .fieldsGrid
+  :is(input, select),
+:global(html[data-appearance="retro-arcade"]) .kpiCard,
+:global(html[data-appearance="retro-arcade"]) .filterBar,
+:global(html[data-appearance="retro-arcade"]) .filterBtn,
+:global(html[data-appearance="retro-arcade"] .themed-site) .manager .filterBtn,
+:global(html[data-appearance="retro-arcade"]) .manager .rowCard,
+:global(html[data-appearance="retro-arcade"] .themed-site) .manager .rowCard,
+:global(html[data-appearance="retro-arcade"]) .rowCard .rowActions .moveBtn,
+:global(html[data-appearance="retro-arcade"] .themed-site)
+  .manager
+  .rowCard
+  .rowActions
+  .moveBtn,
+:global(html[data-appearance="retro-arcade"]) .manager .toolbar,
+:global(html[data-appearance="retro-arcade"]) .manager .toolbar button,
+:global(html[data-appearance="retro-arcade"] .themed-site)
+  .manager
+  .toolbar
+  button,
+:global(html[data-appearance="retro-arcade"]) .errorBox button,
+:global(html[data-appearance="retro-arcade"] .themed-site) .errorBox button,
+:global(html[data-appearance="retro-arcade"]) .emptyPanel,
+:global(html[data-appearance="retro-arcade"]) .rowCard .fieldsGrid :is(input, select),
+:global(html[data-appearance="retro-arcade"] .themed-site)
   .rowCard
   .fieldsGrid
   :is(input, select) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .kpiCard,
+:global(html[data-appearance="esports-broadcast"]) .filterBar,
+:global(html[data-appearance="esports-broadcast"]) .filterBtn,
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .manager
+  .filterBtn,
+:global(html[data-appearance="esports-broadcast"]) .manager .rowCard,
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .manager
+  .rowCard,
+:global(html[data-appearance="esports-broadcast"])
+  .rowCard
+  .rowActions
+  .moveBtn,
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .manager
+  .rowCard
+  .rowActions
+  .moveBtn,
+:global(html[data-appearance="esports-broadcast"]) .manager .toolbar,
+:global(html[data-appearance="esports-broadcast"]) .manager .toolbar button,
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .manager
+  .toolbar
+  button,
+:global(html[data-appearance="esports-broadcast"]) .errorBox button,
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .errorBox
+  button,
+:global(html[data-appearance="esports-broadcast"]) .emptyPanel,
+:global(html[data-appearance="esports-broadcast"])
+  .rowCard
+  .fieldsGrid
+  :is(input, select),
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .rowCard
+  .fieldsGrid
+  :is(input, select) {
+  border-radius: 4px;
 }
 
 @container (min-width: 30rem) {

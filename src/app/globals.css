@@ -474,7 +474,7 @@ html[data-appearance="esports-broadcast"] .empty-mark {
   gap: 0.8rem;
 }
 .site-footer {
-  border-top: 1px solid #242739;
+  border-top: 1px solid var(--site-border, #242739);
   width: min(var(--content-max), calc(100% - 2 * var(--gutter)));
   margin: auto;
   padding: 1.25rem 0;
@@ -519,12 +519,12 @@ html[data-appearance="esports-broadcast"] .empty-mark {
 .site-footer .footer-credit {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: #d6b5e880;
+  text-decoration-color: var(--site-control-border, #d6b5e880);
   text-underline-offset: 0.2em;
 }
 .site-footer .footer-credit:hover,
 .site-footer .footer-credit:focus-visible {
-  color: #e6bcfa;
+  color: var(--site-accent-strong, var(--site-accent, #e6bcfa));
   text-decoration-color: currentColor;
 }
 
@@ -574,10 +574,22 @@ html[data-appearance="esports-broadcast"] .empty-mark {
   margin-top: 2.5rem;
 }
 .notice {
-  padding: 1rem 1.25rem;
-  border-left: 3px solid #ba79e4;
-  background: #211a31;
-  border-radius: 0.25rem;
+  padding: 0.85rem 1.05rem;
+  border: 1px solid var(--site-border, var(--color-border));
+  border-inline-start: 3px solid var(--site-accent, #ba79e4);
+  background: var(--site-raised, #211a31);
+  color: var(--site-secondary-text, inherit);
+  border-radius: 0.56rem;
+}
+html[data-appearance="swiss-minimal"] .notice {
+  border-radius: 0;
+}
+html[data-appearance="manga-halftone"] .notice,
+html[data-appearance="retro-arcade"] .notice {
+  border-radius: 2px;
+}
+html[data-appearance="esports-broadcast"] .notice {
+  border-radius: 4px;
 }
 @media (max-width: 1050px) {
   .nav-wrap {
