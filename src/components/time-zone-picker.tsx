@@ -98,7 +98,9 @@ export function TimeZonePicker({
         }}
       >
         {timeZoneLabel(value)}
-        <span aria-hidden="true">⌄</span>
+        <span className="time-zone-chevron" aria-hidden="true">
+          ⌄
+        </span>
       </button>
       {open && (
         <div className="time-zone-search">
