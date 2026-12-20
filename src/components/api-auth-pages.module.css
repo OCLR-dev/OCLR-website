@@ -754,20 +754,110 @@
   line-height: 1.5;
 }
 
-:global([data-appearance="retro-arcade"]) .consentShell,
-:global([data-appearance="retro-arcade"]) .appNode,
-:global([data-appearance="retro-arcade"]) .kvBox,
-:global([data-appearance="retro-arcade"]) .callout,
-:global([data-appearance="retro-arcade"]) .manualDetails,
-:global([data-appearance="retro-arcade"]) .tokenIssued,
-:global([data-appearance="retro-arcade"]) .entryList,
-:global([data-appearance="retro-arcade"]) .entryIcon,
-:global([data-appearance="retro-arcade"]) .historyDetails,
-:global([data-appearance="retro-arcade"]) .remoteSupport,
-:global([data-appearance="retro-arcade"]) .consentShell :is(button, a.button),
-:global([data-appearance="retro-arcade"]) .sessionsShell button.revokeBtn,
-:global([data-appearance="retro-arcade"]) .tokenIssued button {
+:global(html[data-appearance="swiss-minimal"]) .consentShell,
+:global(html[data-appearance="swiss-minimal"]) .appNode,
+:global(html[data-appearance="swiss-minimal"]) .verifyCodeBox,
+:global(html[data-appearance="swiss-minimal"]) .kvBox,
+:global(html[data-appearance="swiss-minimal"]) .callout,
+:global(html[data-appearance="swiss-minimal"]) .manualDetails,
+:global(html[data-appearance="swiss-minimal"]) .tokenIssued,
+:global(html[data-appearance="swiss-minimal"]) .entryList,
+:global(html[data-appearance="swiss-minimal"]) .entryIcon,
+:global(html[data-appearance="swiss-minimal"]) .historyDetails,
+:global(html[data-appearance="swiss-minimal"]) .remoteSupport,
+:global(html[data-appearance="swiss-minimal"])
+  .consentShell.consentShell.consentShell
+  :is(button, a.button),
+:global(html[data-appearance="swiss-minimal"])
+  .sessionsShell.sessionsShell.sessionsShell
+  button.revokeBtn,
+:global(html[data-appearance="swiss-minimal"])
+  .tokenIssued.tokenIssued.tokenIssued
+  button {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .consentShell,
+:global(html[data-appearance="swiss-minimal"]) .remoteSupport {
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .consentShell,
+:global(html[data-appearance="manga-halftone"]) .appNode,
+:global(html[data-appearance="manga-halftone"]) .verifyCodeBox,
+:global(html[data-appearance="manga-halftone"]) .kvBox,
+:global(html[data-appearance="manga-halftone"]) .callout,
+:global(html[data-appearance="manga-halftone"]) .manualDetails,
+:global(html[data-appearance="manga-halftone"]) .tokenIssued,
+:global(html[data-appearance="manga-halftone"]) .entryList,
+:global(html[data-appearance="manga-halftone"]) .entryIcon,
+:global(html[data-appearance="manga-halftone"]) .historyDetails,
+:global(html[data-appearance="manga-halftone"]) .remoteSupport,
+:global(html[data-appearance="manga-halftone"])
+  .consentShell.consentShell.consentShell
+  :is(button, a.button),
+:global(html[data-appearance="manga-halftone"])
+  .sessionsShell.sessionsShell.sessionsShell
+  button.revokeBtn,
+:global(html[data-appearance="manga-halftone"])
+  .tokenIssued.tokenIssued.tokenIssued
+  button,
+:global(html[data-appearance="retro-arcade"]) .consentShell,
+:global(html[data-appearance="retro-arcade"]) .appNode,
+:global(html[data-appearance="retro-arcade"]) .verifyCodeBox,
+:global(html[data-appearance="retro-arcade"]) .kvBox,
+:global(html[data-appearance="retro-arcade"]) .callout,
+:global(html[data-appearance="retro-arcade"]) .manualDetails,
+:global(html[data-appearance="retro-arcade"]) .tokenIssued,
+:global(html[data-appearance="retro-arcade"]) .entryList,
+:global(html[data-appearance="retro-arcade"]) .entryIcon,
+:global(html[data-appearance="retro-arcade"]) .historyDetails,
+:global(html[data-appearance="retro-arcade"]) .remoteSupport,
+:global(html[data-appearance="retro-arcade"])
+  .consentShell.consentShell.consentShell
+  :is(button, a.button),
+:global(html[data-appearance="retro-arcade"])
+  .sessionsShell.sessionsShell.sessionsShell
+  button.revokeBtn,
+:global(html[data-appearance="retro-arcade"])
+  .tokenIssued.tokenIssued.tokenIssued
+  button {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="manga-halftone"]) .consentShell,
+:global(html[data-appearance="manga-halftone"]) .remoteSupport {
+  border: 2px solid var(--site-border);
+  box-shadow: 4px 4px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="retro-arcade"]) .consentShell,
+:global(html[data-appearance="retro-arcade"]) .remoteSupport {
+  border: 2px solid var(--site-control-border);
+  box-shadow: 4px 4px 0 var(--arcade-magenta, #ff2e97);
+}
+
+:global(html[data-appearance="esports-broadcast"]) .consentShell,
+:global(html[data-appearance="esports-broadcast"]) .appNode,
+:global(html[data-appearance="esports-broadcast"]) .verifyCodeBox,
+:global(html[data-appearance="esports-broadcast"]) .kvBox,
+:global(html[data-appearance="esports-broadcast"]) .callout,
+:global(html[data-appearance="esports-broadcast"]) .manualDetails,
+:global(html[data-appearance="esports-broadcast"]) .tokenIssued,
+:global(html[data-appearance="esports-broadcast"]) .entryList,
+:global(html[data-appearance="esports-broadcast"]) .entryIcon,
+:global(html[data-appearance="esports-broadcast"]) .historyDetails,
+:global(html[data-appearance="esports-broadcast"]) .remoteSupport,
+:global(html[data-appearance="esports-broadcast"])
+  .consentShell.consentShell.consentShell
+  :is(button, a.button),
+:global(html[data-appearance="esports-broadcast"])
+  .sessionsShell.sessionsShell.sessionsShell
+  button.revokeBtn,
+:global(html[data-appearance="esports-broadcast"])
+  .tokenIssued.tokenIssued.tokenIssued
+  button {
+  border-radius: 4px;
 }
 
 @media (pointer: coarse) {

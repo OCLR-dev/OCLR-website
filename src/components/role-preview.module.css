@@ -202,16 +202,65 @@
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
 }
-:global([data-appearance="retro-arcade"]) .banner,
-:global([data-appearance="retro-arcade"]) .banner button,
-:global([data-appearance="retro-arcade"]) .picker,
-:global([data-appearance="retro-arcade"]) .accountCard,
-:global([data-appearance="retro-arcade"]) .alertError,
-:global([data-appearance="retro-arcade"]) .emptyNotice,
-:global([data-appearance="retro-arcade"]) .fields :is(input, select),
-:global([data-appearance="retro-arcade"]) .form > button,
-:global([data-appearance="retro-arcade"]) .shortcut {
+:global(html[data-appearance="swiss-minimal"]) .banner,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .banner button,
+:global(html[data-appearance="swiss-minimal"]) .picker,
+:global(html[data-appearance="swiss-minimal"]) .accountCard,
+:global(html[data-appearance="swiss-minimal"]) .alertError,
+:global(html[data-appearance="swiss-minimal"]) .emptyNotice,
+:global(html[data-appearance="swiss-minimal"]) .fields :is(input, select),
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="swiss-minimal"]) .form > button,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .form > button,
+:global(html[data-appearance="swiss-minimal"]) .shortcut {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .banner,
+:global(html[data-appearance="manga-halftone"] .themed-site) .banner button,
+:global(html[data-appearance="manga-halftone"]) .picker,
+:global(html[data-appearance="manga-halftone"]) .accountCard,
+:global(html[data-appearance="manga-halftone"]) .alertError,
+:global(html[data-appearance="manga-halftone"]) .emptyNotice,
+:global(html[data-appearance="manga-halftone"]) .fields :is(input, select),
+:global(html[data-appearance="manga-halftone"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="manga-halftone"]) .form > button,
+:global(html[data-appearance="manga-halftone"] .themed-site) .form > button,
+:global(html[data-appearance="manga-halftone"]) .shortcut,
+:global(html[data-appearance="retro-arcade"]) .banner,
+:global(html[data-appearance="retro-arcade"] .themed-site) .banner button,
+:global(html[data-appearance="retro-arcade"]) .picker,
+:global(html[data-appearance="retro-arcade"]) .accountCard,
+:global(html[data-appearance="retro-arcade"]) .alertError,
+:global(html[data-appearance="retro-arcade"]) .emptyNotice,
+:global(html[data-appearance="retro-arcade"]) .fields :is(input, select),
+:global(html[data-appearance="retro-arcade"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="retro-arcade"]) .form > button,
+:global(html[data-appearance="retro-arcade"] .themed-site) .form > button,
+:global(html[data-appearance="retro-arcade"]) .shortcut {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .banner,
+:global(html[data-appearance="esports-broadcast"] .themed-site) .banner button,
+:global(html[data-appearance="esports-broadcast"]) .picker,
+:global(html[data-appearance="esports-broadcast"]) .accountCard,
+:global(html[data-appearance="esports-broadcast"]) .alertError,
+:global(html[data-appearance="esports-broadcast"]) .emptyNotice,
+:global(html[data-appearance="esports-broadcast"]) .fields :is(input, select),
+:global(html[data-appearance="esports-broadcast"] .themed-site)
+  .fields
+  :is(input, select),
+:global(html[data-appearance="esports-broadcast"]) .form > button,
+:global(html[data-appearance="esports-broadcast"] .themed-site) .form > button,
+:global(html[data-appearance="esports-broadcast"]) .shortcut {
+  border-radius: 4px;
 }
 @media (pointer: coarse) {
   :global(.themed-site) .banner button,

@@ -218,13 +218,46 @@
   overflow-wrap: anywhere;
 }
 
-:global([data-appearance="retro-arcade"]) .create,
-:global([data-appearance="retro-arcade"]) .backend,
-:global([data-appearance="retro-arcade"]) .backendUrl,
-:global([data-appearance="retro-arcade"]) .scopes label,
-:global([data-appearance="retro-arcade"]) :global(.developer-port-list li),
-:global([data-appearance="retro-arcade"]) :global(.developer-port-list button) {
+:global(html[data-appearance="swiss-minimal"]) .create,
+:global(html[data-appearance="swiss-minimal"]) .backend,
+:global(html[data-appearance="swiss-minimal"]) .backendUrl,
+:global(html[data-appearance="swiss-minimal"]) .scopes label,
+:global(html[data-appearance="swiss-minimal"]) :global(.developer-port-list li),
+:global(html[data-appearance="swiss-minimal"])
+  .create.create.create
+  :global(.developer-port-list button) {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .create,
+:global(html[data-appearance="manga-halftone"]) .backend,
+:global(html[data-appearance="manga-halftone"]) .backendUrl,
+:global(html[data-appearance="manga-halftone"]) .scopes label,
+:global(html[data-appearance="manga-halftone"]) :global(.developer-port-list li),
+:global(html[data-appearance="manga-halftone"])
+  .create.create.create
+  :global(.developer-port-list button),
+:global(html[data-appearance="retro-arcade"]) .create,
+:global(html[data-appearance="retro-arcade"]) .backend,
+:global(html[data-appearance="retro-arcade"]) .backendUrl,
+:global(html[data-appearance="retro-arcade"]) .scopes label,
+:global(html[data-appearance="retro-arcade"]) :global(.developer-port-list li),
+:global(html[data-appearance="retro-arcade"])
+  .create.create.create
+  :global(.developer-port-list button) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .create,
+:global(html[data-appearance="esports-broadcast"]) .backend,
+:global(html[data-appearance="esports-broadcast"]) .backendUrl,
+:global(html[data-appearance="esports-broadcast"]) .scopes label,
+:global(html[data-appearance="esports-broadcast"])
+  :global(.developer-port-list li),
+:global(html[data-appearance="esports-broadcast"])
+  .create.create.create
+  :global(.developer-port-list button) {
+  border-radius: 4px;
 }
 
 @media (pointer: coarse) {

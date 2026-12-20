@@ -1161,3 +1161,76 @@ button.launcher.launcher:focus-visible {
     opacity: 0.7;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) button.launcher.launcher,
+:global(html[data-appearance="swiss-minimal"]) .popup,
+:global(html[data-appearance="swiss-minimal"]) .pageShell,
+:global(html[data-appearance="swiss-minimal"]) .popup.popup button.headerIconBtn,
+:global(html[data-appearance="swiss-minimal"]) .popup.popup button.close,
+:global(html[data-appearance="swiss-minimal"]) .inputBox,
+:global(html[data-appearance="swiss-minimal"]) .chat.chat .actions button.sendBtn,
+:global(html[data-appearance="swiss-minimal"]) .chat.chat .actions button.stopBtn {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="swiss-minimal"]) button.launcher.launcher {
+  border-color: var(--site-foreground);
+  box-shadow: none;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .popup,
+:global(html[data-appearance="swiss-minimal"]) .pageShell {
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) button.launcher.launcher,
+:global(html[data-appearance="manga-halftone"]) .popup,
+:global(html[data-appearance="manga-halftone"]) .pageShell,
+:global(html[data-appearance="manga-halftone"]) .popup.popup button.headerIconBtn,
+:global(html[data-appearance="manga-halftone"]) .popup.popup button.close,
+:global(html[data-appearance="manga-halftone"]) .inputBox,
+:global(html[data-appearance="manga-halftone"]) .chat.chat .actions button.sendBtn,
+:global(html[data-appearance="manga-halftone"]) .chat.chat .actions button.stopBtn,
+:global(html[data-appearance="retro-arcade"]) button.launcher.launcher,
+:global(html[data-appearance="retro-arcade"]) .popup,
+:global(html[data-appearance="retro-arcade"]) .pageShell,
+:global(html[data-appearance="retro-arcade"]) .popup.popup button.headerIconBtn,
+:global(html[data-appearance="retro-arcade"]) .popup.popup button.close,
+:global(html[data-appearance="retro-arcade"]) .inputBox,
+:global(html[data-appearance="retro-arcade"]) .chat.chat .actions button.sendBtn,
+:global(html[data-appearance="retro-arcade"]) .chat.chat .actions button.stopBtn {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="manga-halftone"]) button.launcher.launcher {
+  border: 2px solid var(--site-border);
+  box-shadow: 3px 3px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="manga-halftone"]) .popup,
+:global(html[data-appearance="manga-halftone"]) .pageShell {
+  border: 2px solid var(--site-border);
+  box-shadow: 5px 5px 0 var(--manga-offset, #ff4f9a);
+}
+
+:global(html[data-appearance="retro-arcade"]) button.launcher.launcher {
+  border: 2px solid var(--site-control-border);
+  box-shadow: 3px 3px 0 var(--arcade-magenta, #ff2e97);
+}
+
+:global(html[data-appearance="retro-arcade"]) .popup,
+:global(html[data-appearance="retro-arcade"]) .pageShell {
+  border: 2px solid var(--site-control-border);
+  box-shadow: 5px 5px 0 var(--arcade-magenta, #ff2e97);
+}
+
+:global(html[data-appearance="esports-broadcast"]) button.launcher.launcher,
+:global(html[data-appearance="esports-broadcast"]) .popup,
+:global(html[data-appearance="esports-broadcast"]) .pageShell,
+:global(html[data-appearance="esports-broadcast"]) .popup.popup button.headerIconBtn,
+:global(html[data-appearance="esports-broadcast"]) .popup.popup button.close,
+:global(html[data-appearance="esports-broadcast"]) .inputBox,
+:global(html[data-appearance="esports-broadcast"]) .chat.chat .actions button.sendBtn,
+:global(html[data-appearance="esports-broadcast"]) .chat.chat .actions button.stopBtn {
+  border-radius: 4px;
+}

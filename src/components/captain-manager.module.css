@@ -966,3 +966,176 @@
     transition: none;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) .commandCard,
+:global(html[data-appearance="swiss-minimal"]) .cardPanel,
+:global(html[data-appearance="swiss-minimal"]) .emptyCopy,
+:global(html[data-appearance="swiss-minimal"]) .switchCard,
+:global(html[data-appearance="swiss-minimal"]) .govTabs,
+:global(html[data-appearance="swiss-minimal"]) .swapPreview,
+:global(html[data-appearance="swiss-minimal"]) .lockBox,
+:global(html[data-appearance="swiss-minimal"]) .dragPreview,
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  a.teamsLink,
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  :is(button.orderSaveBtn, button.orderResetBtn, button.rowActionBtn, input.poolSearchInput),
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  :global(.captain-order > li),
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  :global(.captain-position),
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  :global(.captain-team-chip),
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  :global(.captain-move-actions),
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card),
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card)
+  > button,
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  .pagination
+  > button,
+:global(html[data-appearance="swiss-minimal"])
+  .manager.manager.manager.manager
+  .govTabs
+  > button {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .commandCard,
+:global(html[data-appearance="manga-halftone"]) .cardPanel,
+:global(html[data-appearance="manga-halftone"]) .emptyCopy,
+:global(html[data-appearance="manga-halftone"]) .switchCard,
+:global(html[data-appearance="manga-halftone"]) .govTabs,
+:global(html[data-appearance="manga-halftone"]) .swapPreview,
+:global(html[data-appearance="manga-halftone"]) .lockBox,
+:global(html[data-appearance="manga-halftone"]) .dragPreview,
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  a.teamsLink,
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  :is(button.orderSaveBtn, button.orderResetBtn, button.rowActionBtn, input.poolSearchInput),
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  :global(.captain-order > li),
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  :global(.captain-position),
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  :global(.captain-team-chip),
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  :global(.captain-move-actions),
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card),
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card)
+  > button,
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  .pagination
+  > button,
+:global(html[data-appearance="manga-halftone"])
+  .manager.manager.manager.manager
+  .govTabs
+  > button,
+:global(html[data-appearance="retro-arcade"]) .commandCard,
+:global(html[data-appearance="retro-arcade"]) .cardPanel,
+:global(html[data-appearance="retro-arcade"]) .emptyCopy,
+:global(html[data-appearance="retro-arcade"]) .switchCard,
+:global(html[data-appearance="retro-arcade"]) .govTabs,
+:global(html[data-appearance="retro-arcade"]) .swapPreview,
+:global(html[data-appearance="retro-arcade"]) .lockBox,
+:global(html[data-appearance="retro-arcade"]) .dragPreview,
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  a.teamsLink,
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  :is(button.orderSaveBtn, button.orderResetBtn, button.rowActionBtn, input.poolSearchInput),
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  :global(.captain-order > li),
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  :global(.captain-position),
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  :global(.captain-team-chip),
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  :global(.captain-move-actions),
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card),
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card)
+  > button,
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  .pagination
+  > button,
+:global(html[data-appearance="retro-arcade"])
+  .manager.manager.manager.manager
+  .govTabs
+  > button {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .commandCard,
+:global(html[data-appearance="esports-broadcast"]) .cardPanel,
+:global(html[data-appearance="esports-broadcast"]) .emptyCopy,
+:global(html[data-appearance="esports-broadcast"]) .switchCard,
+:global(html[data-appearance="esports-broadcast"]) .govTabs,
+:global(html[data-appearance="esports-broadcast"]) .swapPreview,
+:global(html[data-appearance="esports-broadcast"]) .lockBox,
+:global(html[data-appearance="esports-broadcast"]) .dragPreview,
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  a.teamsLink,
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  :is(button.orderSaveBtn, button.orderResetBtn, button.rowActionBtn, input.poolSearchInput),
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  :global(.captain-order > li),
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  :global(.captain-position),
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  :global(.captain-team-chip),
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  :global(.captain-move-actions),
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card),
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  :global(.captain-player-card)
+  > button,
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  .pagination
+  > button,
+:global(html[data-appearance="esports-broadcast"])
+  .manager.manager.manager.manager
+  .govTabs
+  > button {
+  border-radius: 4px;
+}

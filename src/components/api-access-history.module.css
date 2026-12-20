@@ -223,11 +223,37 @@
   }
 }
 
-:global([data-appearance="retro-arcade"]) .archive,
-:global([data-appearance="retro-arcade"]) .list,
-:global([data-appearance="retro-arcade"]) .entryIcon,
-:global([data-appearance="retro-arcade"]) .history button.revokeBtn {
+:global(html[data-appearance="swiss-minimal"]) .archive,
+:global(html[data-appearance="swiss-minimal"]) .list,
+:global(html[data-appearance="swiss-minimal"]) .entryIcon,
+:global(html[data-appearance="swiss-minimal"])
+  .history.history.history
+  button.revokeBtn {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .archive,
+:global(html[data-appearance="manga-halftone"]) .list,
+:global(html[data-appearance="manga-halftone"]) .entryIcon,
+:global(html[data-appearance="manga-halftone"])
+  .history.history.history
+  button.revokeBtn,
+:global(html[data-appearance="retro-arcade"]) .archive,
+:global(html[data-appearance="retro-arcade"]) .list,
+:global(html[data-appearance="retro-arcade"]) .entryIcon,
+:global(html[data-appearance="retro-arcade"])
+  .history.history.history
+  button.revokeBtn {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .archive,
+:global(html[data-appearance="esports-broadcast"]) .list,
+:global(html[data-appearance="esports-broadcast"]) .entryIcon,
+:global(html[data-appearance="esports-broadcast"])
+  .history.history.history
+  button.revokeBtn {
+  border-radius: 4px;
 }
 
 @media (pointer: coarse) {
