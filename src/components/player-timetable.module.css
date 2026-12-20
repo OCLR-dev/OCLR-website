@@ -1157,3 +1157,72 @@
     --tt-overlap-some: CanvasText;
   }
 }
+
+:global(html[data-appearance="swiss-minimal"]) .topBar,
+:global(html[data-appearance="swiss-minimal"]) .editBar,
+:global(html[data-appearance="swiss-minimal"]) .help > div,
+:global(html[data-appearance="swiss-minimal"]) .day,
+:global(html[data-appearance="swiss-minimal"]) .playerChip,
+:global(html[data-appearance="swiss-minimal"]) .savedRanges,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .workspace .dates input[type="date"],
+:global(html[data-appearance="swiss-minimal"]) .workspace.workspace .dates > button,
+:global(html[data-appearance="swiss-minimal"]) .workspace.workspace .weekDays button,
+:global(html[data-appearance="swiss-minimal"]) .workspace.workspace .iconButton,
+:global(html[data-appearance="swiss-minimal"]) .help summary,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .help summary,
+:global(html[data-appearance="swiss-minimal"]) .workspace.workspace .saveButton,
+:global(html[data-appearance="swiss-minimal"]) .savedRanges li button,
+:global(html[data-appearance="swiss-minimal"] .themed-site) .savedRanges li button {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .topBar,
+:global(html[data-appearance="manga-halftone"]) .editBar,
+:global(html[data-appearance="manga-halftone"]) .help > div,
+:global(html[data-appearance="manga-halftone"]) .day,
+:global(html[data-appearance="manga-halftone"]) .playerChip,
+:global(html[data-appearance="manga-halftone"]) .savedRanges,
+:global(html[data-appearance="manga-halftone"] .themed-site) .workspace .dates input[type="date"],
+:global(html[data-appearance="manga-halftone"]) .workspace.workspace .dates > button,
+:global(html[data-appearance="manga-halftone"]) .workspace.workspace .weekDays button,
+:global(html[data-appearance="manga-halftone"]) .workspace.workspace .iconButton,
+:global(html[data-appearance="manga-halftone"]) .help summary,
+:global(html[data-appearance="manga-halftone"] .themed-site) .help summary,
+:global(html[data-appearance="manga-halftone"]) .workspace.workspace .saveButton,
+:global(html[data-appearance="manga-halftone"]) .savedRanges li button,
+:global(html[data-appearance="manga-halftone"] .themed-site) .savedRanges li button,
+:global(html[data-appearance="retro-arcade"]) .topBar,
+:global(html[data-appearance="retro-arcade"]) .editBar,
+:global(html[data-appearance="retro-arcade"]) .help > div,
+:global(html[data-appearance="retro-arcade"]) .day,
+:global(html[data-appearance="retro-arcade"]) .playerChip,
+:global(html[data-appearance="retro-arcade"]) .savedRanges,
+:global(html[data-appearance="retro-arcade"] .themed-site) .workspace .dates input[type="date"],
+:global(html[data-appearance="retro-arcade"]) .workspace.workspace .dates > button,
+:global(html[data-appearance="retro-arcade"]) .workspace.workspace .weekDays button,
+:global(html[data-appearance="retro-arcade"]) .workspace.workspace .iconButton,
+:global(html[data-appearance="retro-arcade"]) .help summary,
+:global(html[data-appearance="retro-arcade"] .themed-site) .help summary,
+:global(html[data-appearance="retro-arcade"]) .workspace.workspace .saveButton,
+:global(html[data-appearance="retro-arcade"]) .savedRanges li button,
+:global(html[data-appearance="retro-arcade"] .themed-site) .savedRanges li button {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .topBar,
+:global(html[data-appearance="esports-broadcast"]) .editBar,
+:global(html[data-appearance="esports-broadcast"]) .help > div,
+:global(html[data-appearance="esports-broadcast"]) .day,
+:global(html[data-appearance="esports-broadcast"]) .playerChip,
+:global(html[data-appearance="esports-broadcast"]) .savedRanges,
+:global(html[data-appearance="esports-broadcast"] .themed-site) .workspace .dates input[type="date"],
+:global(html[data-appearance="esports-broadcast"]) .workspace.workspace .dates > button,
+:global(html[data-appearance="esports-broadcast"]) .workspace.workspace .weekDays button,
+:global(html[data-appearance="esports-broadcast"]) .workspace.workspace .iconButton,
+:global(html[data-appearance="esports-broadcast"]) .help summary,
+:global(html[data-appearance="esports-broadcast"] .themed-site) .help summary,
+:global(html[data-appearance="esports-broadcast"]) .workspace.workspace .saveButton,
+:global(html[data-appearance="esports-broadcast"]) .savedRanges li button,
+:global(html[data-appearance="esports-broadcast"] .themed-site) .savedRanges li button {
+  border-radius: 4px;
+}
