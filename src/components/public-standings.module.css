@@ -122,18 +122,19 @@
 }
 
 .group table :is(th, td) {
-  padding: 0.58rem 0.65rem;
+  padding: 0.62rem 0.68rem;
   text-align: center;
   white-space: nowrap;
-  border-bottom: 1px solid color-mix(in srgb, var(--site-border) 62%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--site-border) 78%, transparent);
 }
 
 .group table thead th {
-  padding-block: 0.52rem;
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--site-secondary-text);
-  background: color-mix(in srgb, var(--site-tint) 45%, var(--site-surface));
+  padding-block: 0.56rem;
+  font-size: 0.74rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: var(--site-muted);
+  background: var(--site-raised);
   border-bottom: 1px solid var(--site-border);
   white-space: normal;
   overflow-wrap: normal;
@@ -162,7 +163,7 @@
 .group table thead th:nth-child(1),
 .group table thead th:nth-child(2) {
   z-index: 3;
-  background: color-mix(in srgb, var(--site-tint) 45%, var(--site-surface));
+  background: var(--site-raised);
 }
 
 .group table tbody tr :is(td, th) {
@@ -170,12 +171,8 @@
   transition: background-color 120ms ease;
 }
 
-.group table tbody tr:nth-child(even) :is(td, th) {
-  background: color-mix(in srgb, var(--site-tint) 24%, var(--site-surface));
-}
-
 .group table tbody tr:hover :is(td, th) {
-  background: color-mix(in srgb, var(--site-tint) 58%, var(--site-surface));
+  background: color-mix(in srgb, var(--site-accent) 4.5%, var(--site-surface));
 }
 
 .group table tbody th[scope="row"] {
@@ -270,9 +267,17 @@
   border-bottom: 0;
 }
 
-:global([data-appearance="retro-arcade"]) .order,
-:global([data-appearance="retro-arcade"]) .group {
+:global(html[data-appearance="swiss-minimal"]) :is(.order, .group) {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  :is(.order, .group) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) :is(.order, .group) {
+  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {

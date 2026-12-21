@@ -22,7 +22,7 @@
 }
 
 .edition + .edition {
-  border-top: 1px solid var(--site-border, var(--color-border));
+  border-top: 1px solid var(--site-border);
 }
 
 .head {
@@ -46,30 +46,37 @@
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-  gap: 0.75rem;
+  gap: 0.55rem;
   margin: 0.75rem 0 0;
 }
 
 .facts > div {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.16rem;
+  padding: 0.5rem 0.68rem;
+  border-radius: 0.56rem;
+  border: 1px solid color-mix(in srgb, var(--site-border) 82%, transparent);
+  background: var(--site-raised);
 }
 
 .facts dt {
   margin: 0;
   font-size: var(--text-label);
-  color: var(--site-muted, var(--color-muted));
+  font-weight: 650;
+  color: var(--site-muted);
 }
 
 .facts dd {
   margin: 0;
+  font-weight: 750;
+  color: var(--site-foreground);
   font-variant-numeric: tabular-nums;
 }
 
 .details {
   margin-top: 0.9rem;
   border-radius: 0.72rem;
-  border: 1px solid var(--site-border, var(--color-border));
+  border: 1px solid var(--site-border);
   background: var(--site-surface);
   overflow: hidden;
 }
@@ -109,7 +116,7 @@
 }
 
 .details[open] > summary {
-  border-bottom: 1px solid var(--site-border, var(--color-border));
+  border-bottom: 1px solid var(--site-border);
   background: color-mix(in srgb, var(--site-tint) 42%, var(--site-surface));
 }
 
@@ -128,7 +135,7 @@
   align-items: center;
   padding: 0.08rem 0.5rem;
   border-radius: 999px;
-  border: 1px solid var(--site-border, var(--color-border));
+  border: 1px solid var(--site-border);
   background: var(--site-tint);
   color: var(--site-foreground);
   font-size: 0.74rem;
@@ -152,25 +159,28 @@
 }
 
 .mapTable thead th {
-  padding: 0.5rem 0.68rem;
+  padding: 0.54rem 0.68rem;
   text-align: start;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 750;
-  color: var(--site-secondary-text, var(--site-muted));
-  background: color-mix(in srgb, var(--site-tint) 45%, var(--site-surface));
-  border-bottom: 1px solid var(--site-border, var(--color-border));
+  letter-spacing: 0.02em;
+  color: var(--site-muted);
+  background: var(--site-raised);
+  border-bottom: 1px solid var(--site-border);
   white-space: nowrap;
 }
 
 .mapTable tbody td {
-  padding: 0.48rem 0.68rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--site-border, var(--color-border)) 62%, transparent);
+  padding: 0.54rem 0.68rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--site-border) 78%, transparent);
+  background: var(--site-surface);
   color: var(--site-foreground);
   vertical-align: middle;
+  transition: background-color 120ms ease;
 }
 
-.mapTable tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--site-tint) 22%, var(--site-surface));
+.mapTable tbody tr:hover td {
+  background: color-mix(in srgb, var(--site-accent) 4.5%, var(--site-surface));
 }
 
 .mapTable tbody tr:last-child td {
@@ -190,7 +200,7 @@
   align-items: center;
   padding: 0.06rem 0.42rem;
   border-radius: 0.34rem;
-  border: 1px solid var(--site-border, var(--color-border));
+  border: 1px solid var(--site-border);
   background: var(--site-tint);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.72rem;
@@ -204,7 +214,7 @@
   align-items: center;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  border: 1px solid var(--site-border, var(--color-border));
+  border: 1px solid var(--site-border);
   background: var(--site-raised);
   color: var(--site-secondary-text, var(--site-muted));
   font-size: 0.73rem;
@@ -219,7 +229,7 @@
 }
 
 .dateCol {
-  color: var(--site-muted, var(--color-muted));
+  color: var(--site-muted);
   white-space: nowrap;
 }
 
@@ -249,13 +259,24 @@
   font-weight: 750;
 }
 
-:global([data-appearance="retro-arcade"]) .details,
-:global([data-appearance="retro-arcade"]) .slotChip {
+:global(html[data-appearance="swiss-minimal"])
+  :is(.facts > div, .details, .slotChip) {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  :is(.facts > div, .details, .slotChip) {
   border-radius: 2px;
 }
 
+:global(html[data-appearance="esports-broadcast"])
+  :is(.facts > div, .details, .slotChip) {
+  border-radius: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .details > summary::after {
+  .details > summary::after,
+  .mapTable tbody td {
     transition: none;
   }
 }

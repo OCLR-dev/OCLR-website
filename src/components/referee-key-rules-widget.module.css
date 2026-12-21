@@ -87,7 +87,8 @@
   text-overflow: ellipsis;
 }
 
-.dock button.collapseBtn.collapseBtn {
+.dock button.collapseBtn.collapseBtn,
+:global(.themed-site) .dock button.collapseBtn.collapseBtn {
   display: inline-grid;
   place-items: center;
   min-width: 0;
@@ -109,7 +110,8 @@
   flex-shrink: 0;
 }
 
-.dock button.collapseBtn.collapseBtn:is(:hover, :focus-visible) {
+.dock button.collapseBtn.collapseBtn:is(:hover, :focus-visible),
+:global(.themed-site) .dock button.collapseBtn.collapseBtn:is(:hover, :focus-visible) {
   border-color: var(--site-border);
   background: var(--site-surface);
   color: var(--site-foreground);
@@ -133,7 +135,8 @@
   gap: 1px;
 }
 
-.dock button.rowBtn.rowBtn {
+.dock button.rowBtn.rowBtn,
+:global(.themed-site) .dock button.rowBtn.rowBtn {
   width: 100%;
   min-width: 0;
   min-height: 0;
@@ -160,7 +163,8 @@
     border-color 110ms ease;
 }
 
-.dock button.rowBtn.rowBtn:is(:hover, :focus-visible) {
+.dock button.rowBtn.rowBtn:is(:hover, :focus-visible),
+:global(.themed-site) .dock button.rowBtn.rowBtn:is(:hover, :focus-visible) {
   background: var(--site-raised);
   border-color: var(--site-border);
   color: var(--site-foreground);
@@ -168,7 +172,8 @@
   transform: none;
 }
 
-.dock button.rowBtn.rowBtn[data-copied="true"] {
+.dock button.rowBtn.rowBtn[data-copied="true"],
+:global(.themed-site) .dock button.rowBtn.rowBtn[data-copied="true"] {
   background: color-mix(in srgb, #059669 11%, var(--site-surface));
   border-color: color-mix(in srgb, #059669 38%, transparent);
 }
@@ -254,7 +259,8 @@
   color: var(--site-muted);
 }
 
-.dock button.launcher.launcher {
+.dock button.launcher.launcher,
+:global(.themed-site) .dock button.launcher.launcher {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -279,7 +285,9 @@
 }
 
 .dock button.launcher.launcher:is(:hover, :focus-visible),
-.dock button.launcher.launcher[aria-expanded="true"] {
+.dock button.launcher.launcher[aria-expanded="true"],
+:global(.themed-site) .dock button.launcher.launcher:is(:hover, :focus-visible),
+:global(.themed-site) .dock button.launcher.launcher[aria-expanded="true"] {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
@@ -315,10 +323,19 @@
   transform: rotate(180deg);
 }
 
-:global([data-appearance="retro-arcade"]) .panel,
-:global([data-appearance="retro-arcade"]) .dock button.rowBtn.rowBtn,
-:global([data-appearance="retro-arcade"]) .dock button.closeBtn.closeBtn {
+:global(html[data-appearance="swiss-minimal"])
+  :is(.panel, .dock button.rowBtn.rowBtn, .dock button.collapseBtn.collapseBtn) {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  :is(.panel, .dock button.rowBtn.rowBtn, .dock button.collapseBtn.collapseBtn) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"])
+  :is(.panel, .dock button.rowBtn.rowBtn, .dock button.collapseBtn.collapseBtn) {
+  border-radius: 4px;
 }
 
 @media (max-width: 59.99rem) {

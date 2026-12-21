@@ -132,8 +132,17 @@ dl.compactMetrics {
   font-variant-numeric: tabular-nums;
 }
 
-:global([data-appearance="retro-arcade"]) .sipDrawer {
+:global(html[data-appearance="swiss-minimal"]) :is(.sipDrawer, .detailedMetrics > div) {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  :is(.sipDrawer, .detailedMetrics > div) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) :is(.sipDrawer, .detailedMetrics > div) {
+  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -177,7 +186,7 @@ dl.compactMetrics {
 }
 
 .detailedMetrics dt {
-  color: var(--site-muted, var(--color-muted));
+  color: var(--site-muted);
 }
 
 .detailedMetrics dd {

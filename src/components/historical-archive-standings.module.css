@@ -35,19 +35,20 @@
 }
 
 .table thead th {
-  padding: 0.56rem 0.72rem;
-  background: color-mix(in srgb, var(--site-tint) 48%, var(--site-surface));
+  padding: 0.58rem 0.72rem;
+  background: var(--site-raised);
   border-bottom: 1px solid var(--site-border);
-  color: var(--site-secondary-text);
-  font-size: 0.75rem;
+  color: var(--site-muted);
+  font-size: 0.74rem;
   font-weight: 750;
+  letter-spacing: 0.02em;
   text-align: center;
   white-space: nowrap;
 }
 
 .table tbody td {
-  padding: 0.54rem 0.72rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--site-border) 62%, transparent);
+  padding: 0.58rem 0.72rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--site-border) 78%, transparent);
   text-align: center;
   white-space: nowrap;
   color: var(--site-foreground);
@@ -55,12 +56,8 @@
   transition: background-color 120ms ease;
 }
 
-.table tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--site-tint) 24%, var(--site-surface));
-}
-
 .table tbody tr:hover td {
-  background: color-mix(in srgb, var(--site-tint) 56%, var(--site-surface));
+  background: color-mix(in srgb, var(--site-accent) 4.5%, var(--site-surface));
 }
 
 .table tbody tr:last-child td {
@@ -207,8 +204,17 @@
   color: var(--site-accent-strong, var(--site-accent));
 }
 
-:global([data-appearance="retro-arcade"]) .tableFrame {
+:global(html[data-appearance="swiss-minimal"]) .tableFrame {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  .tableFrame {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .tableFrame {
+  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {

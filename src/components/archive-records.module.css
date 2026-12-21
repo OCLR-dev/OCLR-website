@@ -208,19 +208,27 @@
   min-height: 2.15rem;
   max-width: 100%;
   min-width: 0;
-  padding: 0.36rem 2rem 0.36rem 0.72rem;
+  padding: 0.36rem 2.1rem 0.36rem 0.72rem;
   border-radius: 0.58rem;
   border: 1px solid var(--site-control-border, var(--site-border));
   background-color: var(--site-surface);
-  background-image: linear-gradient(45deg, transparent 50%, var(--site-muted) 50%),
-    linear-gradient(135deg, var(--site-muted) 50%, transparent 50%);
-  background-position: calc(100% - 0.92rem) 50%, calc(100% - 0.62rem) 50%;
-  background-size: 0.34rem 0.34rem, 0.34rem 0.34rem;
+  background-image: var(--select-chevron);
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
   background-repeat: no-repeat;
   font-size: var(--text-small);
   line-height: 1.3;
   color: var(--site-foreground);
   box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  :global(.themed-site) .card select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
 }
 
 :global(.themed-site) .card input:not([type="checkbox"]) {
@@ -407,14 +415,52 @@
   color: var(--site-foreground);
 }
 
-:global([data-appearance="retro-arcade"]) .card,
-:global([data-appearance="retro-arcade"]) .candidateBox,
-:global([data-appearance="retro-arcade"]) .pendingRow,
-:global([data-appearance="retro-arcade"]) .drawer,
-:global([data-appearance="retro-arcade"]) .tableWrap,
-:global([data-appearance="retro-arcade"]) .rosterItem,
-:global([data-appearance="retro-arcade"]) .alertError {
+:global(html[data-appearance="swiss-minimal"])
+  :is(
+    .card,
+    .candidateBox,
+    .pendingRow,
+    .drawer,
+    .tableWrap,
+    .rosterItem,
+    .alertError,
+    .card select,
+    .card input:not([type="checkbox"]),
+    .card button
+  ) {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  :is(
+    .card,
+    .candidateBox,
+    .pendingRow,
+    .drawer,
+    .tableWrap,
+    .rosterItem,
+    .alertError,
+    .card select,
+    .card input:not([type="checkbox"]),
+    .card button
+  ) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"])
+  :is(
+    .card,
+    .candidateBox,
+    .pendingRow,
+    .drawer,
+    .tableWrap,
+    .rosterItem,
+    .alertError,
+    .card select,
+    .card input:not([type="checkbox"]),
+    .card button
+  ) {
+  border-radius: 4px;
 }
 
 @media (max-width: 780px) {

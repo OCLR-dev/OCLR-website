@@ -28,36 +28,56 @@
   position: sticky;
   top: 6rem;
 }
+.organizer-sidebar nav {
+  padding: 0.85rem 0.75rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.85rem;
+  background: var(--site-surface);
+}
 .organizer-sidebar h2 {
-  font-size: var(--text-support);
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--site-muted);
-  margin: 0 0 1rem;
+  margin: 0 0 0.65rem;
+  padding-inline: 0.55rem;
 }
 .organizer-sidebar ol {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-.organizer-sidebar nav > ol {
-  border-left: 1px solid var(--site-border);
+  display: grid;
+  gap: 0.15rem;
 }
 .organizer-sidebar a {
   display: block;
-  padding: 0.6rem 1rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: 0.48rem;
   font-size: var(--text-small);
-  border-left: 2px solid transparent;
-  margin-left: -1px;
+  font-weight: 600;
+  color: var(--site-secondary-text, var(--site-foreground));
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.organizer-sidebar ol ol {
+  margin-top: 0.12rem;
+  padding-left: 0.55rem;
+  border-left: 1px solid var(--site-border);
+  margin-left: 0.65rem;
 }
 .organizer-sidebar ol ol a {
-  padding-left: 2rem;
+  padding: 0.34rem 0.55rem;
   color: var(--site-muted);
   font-size: var(--text-support);
+  font-weight: 500;
 }
-.organizer-sidebar a:hover {
-  border-left-color: var(--site-accent);
+.organizer-sidebar a:hover,
+.organizer-sidebar a:focus-visible {
   background: var(--site-tint);
-  color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
 }
 .organizer-directory {
   min-width: 0;
@@ -117,23 +137,51 @@
 }
 .organizer-contact {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: start;
-  gap: 1.5rem;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.85rem;
+  background: var(--site-raised);
   font-size: var(--text-support);
 }
 .organizer-contact h2 {
   font-size: var(--text-body);
-  margin-bottom: 0.8rem;
+  font-weight: 750;
+  margin: 0 0 0.45rem;
 }
 .organizer-contact p {
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.45rem;
 }
 .organizer-contact a {
-  color: var(--site-accent);
+  color: var(--site-accent-strong, var(--site-accent));
   text-underline-offset: 0.25em;
 }
-.organizer-contact a:hover,
+.organizer-contact > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  border-radius: 0.56rem;
+  background: var(--site-surface);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.organizer-contact > a:hover,
+.organizer-contact > a:focus-visible {
+  background: var(--site-tint);
+  border-color: var(--site-accent);
+  text-decoration: none;
+}
+.organizer-contact > div a:hover,
 .organizer-people a:hover {
   text-decoration: underline;
 }
@@ -155,21 +203,24 @@
   .organizer-sidebar nav > ol {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    border-left: 0;
+    gap: 0.35rem 0.5rem;
   }
   .organizer-sidebar nav > ol > li {
     flex: 1 1 auto;
   }
   .organizer-sidebar a {
-    padding: 0.65rem 0.5rem;
+    padding: 0.48rem 0.6rem;
   }
   .organizer-sidebar ol ol {
     display: flex;
     flex-wrap: wrap;
+    border-left: 0;
+    margin-left: 0;
+    padding-left: 0;
+    gap: 0.25rem;
   }
   .organizer-sidebar ol ol a {
-    padding-left: 0.5rem;
+    padding: 0.38rem 0.55rem;
   }
   .organizer-directory h2 {
     font-size: var(--text-heading);
@@ -268,8 +319,48 @@
   }
 }
 
-html[data-appearance="retro-arcade"] .themed-site .organizer-page .organizer-people > li,
-html[data-appearance="retro-arcade"] .organizer-page .organizer-people .avatar,
-html[data-appearance="retro-arcade"] .organizer-page .organizer-portrait {
+html[data-appearance="swiss-minimal"]
+  :is(
+    .organizer-sidebar nav,
+    .organizer-sidebar a,
+    .organizer-contact,
+    .organizer-contact > a,
+    .themed-site .organizer-page .organizer-people > li,
+    .organizer-page .organizer-people .avatar,
+    .organizer-page .organizer-portrait
+  ) {
+  border-radius: 0;
+}
+
+html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"])
+  :is(
+    .organizer-sidebar nav,
+    .organizer-sidebar a,
+    .organizer-contact,
+    .organizer-contact > a,
+    .themed-site .organizer-page .organizer-people > li,
+    .organizer-page .organizer-people .avatar,
+    .organizer-page .organizer-portrait
+  ) {
   border-radius: 2px;
+}
+
+html[data-appearance="esports-broadcast"]
+  :is(
+    .organizer-sidebar nav,
+    .organizer-sidebar a,
+    .organizer-contact,
+    .organizer-contact > a,
+    .themed-site .organizer-page .organizer-people > li,
+    .organizer-page .organizer-people .avatar,
+    .organizer-page .organizer-portrait
+  ) {
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .organizer-sidebar a,
+  .organizer-contact > a {
+    transition: none;
+  }
 }
