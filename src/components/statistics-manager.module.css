@@ -294,19 +294,27 @@
   appearance: none;
   -webkit-appearance: none;
   min-height: 2.15rem;
-  padding: 0.36rem 2rem 0.36rem 0.72rem;
+  padding: 0.36rem 2.1rem 0.36rem 0.72rem;
   border-radius: 0.62rem;
   border: 1px solid var(--site-control-border, var(--site-border));
   background-color: var(--site-surface);
-  background-image: linear-gradient(45deg, transparent 50%, var(--site-muted) 50%),
-    linear-gradient(135deg, var(--site-muted) 50%, transparent 50%);
-  background-position: calc(100% - 0.92rem) 50%, calc(100% - 0.62rem) 50%;
-  background-size: 0.34rem 0.34rem, 0.34rem 0.34rem;
+  background-image: var(--select-chevron);
+  background-position: right 0.62rem center;
+  background-size: 0.9rem;
   background-repeat: no-repeat;
   font-size: var(--text-small);
   line-height: 1.3;
   color: var(--site-foreground);
   box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  :global(.themed-site) .workspace select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
 }
 
 :global(.themed-site) .workspace input[type="url"],
@@ -419,10 +427,50 @@
   transform: none;
 }
 
-:global([data-appearance="retro-arcade"]) .commandCard,
-:global([data-appearance="retro-arcade"]) .tableCard,
-:global([data-appearance="retro-arcade"]) .fixtureSection,
-:global([data-appearance="retro-arcade"]) .reviewCard,
-:global([data-appearance="retro-arcade"]) .disclosure {
+:global(html[data-appearance="swiss-minimal"])
+  :is(
+    .commandCard,
+    .tableCard,
+    .fixtureSection,
+    .reviewCard,
+    .disclosure,
+    .workspace select,
+    .workspace input[type="url"],
+    .workspace textarea,
+    .rowBtn,
+    .dangerBtn
+  ) {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  :is(
+    .commandCard,
+    .tableCard,
+    .fixtureSection,
+    .reviewCard,
+    .disclosure,
+    .workspace select,
+    .workspace input[type="url"],
+    .workspace textarea,
+    .rowBtn,
+    .dangerBtn
+  ) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"])
+  :is(
+    .commandCard,
+    .tableCard,
+    .fixtureSection,
+    .reviewCard,
+    .disclosure,
+    .workspace select,
+    .workspace input[type="url"],
+    .workspace textarea,
+    .rowBtn,
+    .dangerBtn
+  ) {
+  border-radius: 4px;
 }

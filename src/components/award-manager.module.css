@@ -217,20 +217,29 @@
   flex: 1 1 7.2rem;
   min-width: 0;
   min-height: 2.02rem;
-  padding: 0.24rem 1.85rem 0.24rem 0.68rem;
+  padding: 0.24rem 2.05rem 0.24rem 0.68rem;
   border: 1px solid var(--site-control-border, var(--site-border));
   border-radius: 0.58rem;
   background-color: var(--site-surface);
-  background-image: linear-gradient(45deg, transparent 50%, var(--site-muted) 50%),
-    linear-gradient(135deg, var(--site-muted) 50%, transparent 50%);
-  background-position: calc(100% - 0.86rem) 50%, calc(100% - 0.58rem) 50%;
-  background-size: 0.32rem 0.32rem, 0.32rem 0.32rem;
+  background-image: var(--select-chevron);
+  background-position: right 0.58rem center;
+  background-size: 0.88rem;
   background-repeat: no-repeat;
   color: var(--site-foreground);
   font-size: var(--text-small);
   font-weight: 600;
   line-height: 1.25;
   box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  :global(.themed-site) .reviewSelect select,
+  .reviewSelect select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
 }
 
 .reviewStatus {
@@ -1036,14 +1045,46 @@
   border: 0;
 }
 
-:global([data-appearance="retro-arcade"]) .kpiCard,
-:global([data-appearance="retro-arcade"]) .winnerCard,
-:global([data-appearance="retro-arcade"]) .sourcesDetails,
-:global([data-appearance="retro-arcade"]) .sourceChip,
-:global([data-appearance="retro-arcade"]) .inlineSaveBar,
-:global([data-appearance="retro-arcade"]) .weekCard,
-:global([data-appearance="retro-arcade"]) .playerScroll {
+:global(html[data-appearance="swiss-minimal"])
+  :is(
+    .kpiCard,
+    .winnerCard,
+    .sourcesDetails,
+    .sourceChip,
+    .inlineSaveBar,
+    .weekCard,
+    .playerScroll,
+    .reviewSelect select
+  ) {
+  border-radius: 0;
+}
+
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  :is(
+    .kpiCard,
+    .winnerCard,
+    .sourcesDetails,
+    .sourceChip,
+    .inlineSaveBar,
+    .weekCard,
+    .playerScroll,
+    .reviewSelect select
+  ) {
   border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"])
+  :is(
+    .kpiCard,
+    .winnerCard,
+    .sourcesDetails,
+    .sourceChip,
+    .inlineSaveBar,
+    .weekCard,
+    .playerScroll,
+    .reviewSelect select
+  ) {
+  border-radius: 4px;
 }
 
 @media (pointer: coarse) {
