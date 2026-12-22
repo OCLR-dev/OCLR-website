@@ -1,6 +1,7 @@
 "use client";
 
 import controls from "./compact-controls.module.css";
+import { rebuildAwardWeeks, type AwardWeekTemplate } from "@/lib/copy-calendar";
 import { displayTimeZone } from "@/lib/edition-time";
 
 import { LoadingRegion } from "./loading-region";
@@ -47,6 +48,81 @@ function formatWindowRange(
   return `${formatter.format(new Date(startsAt))} – ${formatter.format(new Date(endsAt))}`;
 }
 
+/** The anchor lives outside the configuration form so a preview cannot save it. */
+function CopiedAwardWeeks({
+  template,
+  timeZone,
+  busy,
+  onApply,
+}: {
+  template: AwardWeekTemplate;
+  timeZone: string;
+  busy: boolean;
+  onApply: (weeks: AwardWeek[]) => void;
+}) {
+  const tr = useAppTranslations();
+  const [start, setStart] = useState<string | null>(null);
+  const [valid, setValid] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const preview = valid && start ? rebuildAwardWeeks(template, start) : null;
+  return (
+    <div className={`${styles.template} ${controls.fields}`}>
+      <div className={styles.policyBar}>
+        <ZonedDateInput
+          label={tr("First week of the new season")}
+          value={start}
+          timeZone={timeZone}
+          onChange={setStart}
+          onValidityChange={setValid}
+          hideEmptyError
+        />
+        <MutationButton
+          type="button"
+          className={controls.secondary}
+          disabled={!preview || busy}
+          onClick={() => setConfirm(true)}
+        >
+          {tr("Apply copied weeks ({count})", { count: template.length })}
+        </MutationButton>
+      </div>
+      {valid && start && !preview && (
+        <p role="alert">
+          {tr("Choose a start time that fits all copied weeks.")}
+        </p>
+      )}
+      {preview && (
+        <>
+          <ol className={styles.templatePreview}>
+            {preview.map(({ number, startsAt, endsAt }) => (
+              <li key={number}>
+                <strong>{tr("Week {value0}", { value0: number })}</strong>{" "}
+                {formatWindowRange(startsAt, endsAt, timeZone, tr.locale)}
+              </li>
+            ))}
+          </ol>
+          <ConfirmDialog
+            open={confirm}
+            title={tr("Apply copied weeks ({count})", {
+              count: template.length,
+            })}
+            description={tr(
+              "Replace the dates in the editor with this preview? Review the weeks and save the configuration to keep them.",
+            )}
+            pending={busy}
+            onCancel={() => setConfirm(false)}
+            onConfirm={() => {
+              if (busy) return;
+              setConfirm(false);
+              setStart(null);
+              onApply(preview);
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AwardManager({ initial }: { initial: Data }) {
   const readOnly = useStaffReadOnly();
   const tr = useAppTranslations();
@@ -59,6 +135,7 @@ export function AwardManager({ initial }: { initial: Data }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [weekRevision, setWeekRevision] = useState(0);
   const [validity, setValidity] = useState<Record<string, boolean>>({});
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -692,6 +769,20 @@ export function AwardManager({ initial }: { initial: Data }) {
             )}
           </span>
         </summary>
+        {data.awardWeekTemplate && !readOnly && (
+          <CopiedAwardWeeks
+            key={data.version}
+            template={data.awardWeekTemplate}
+            timeZone={data.edition.timeZone}
+            busy={busy}
+            onApply={(preview) => {
+              setWeeks(preview);
+              setValidity({});
+              // Also clear incomplete date edits when a resulting instant is unchanged.
+              setWeekRevision((revision) => revision + 1);
+            }}
+          />
+        )}
         <form
           className={styles.configBody}
           onSubmit={(e) => {
@@ -784,7 +875,7 @@ export function AwardManager({ initial }: { initial: Data }) {
               </div>
             </ReadOnlyFields>
             {weeks.length > 0 && (
-              <div className={styles.weeksGrid}>
+              <div className={styles.weeksGrid} key={weekRevision}>
                 {weeks.map((week, index) => (
                   <ReadOnlyFields key={week.number}>
                     <fieldset className={styles.weekCard}>

@@ -249,6 +249,9 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
       name: tournament.edition.name,
       timeZone: tournament.edition.timeZone,
     },
+    ...(tournament.edition.awardWeekTemplate && {
+      awardWeekTemplate: tournament.edition.awardWeekTemplate,
+    }),
     version: stored?.version ?? 0,
     ...configuration,
     tiers,
