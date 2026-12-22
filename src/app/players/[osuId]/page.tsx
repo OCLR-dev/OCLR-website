@@ -251,7 +251,9 @@ async function ProfileContent({
   }
 
   const editionPool = publishedEditions.map(
-    ({ slug, season, branding, archive }) => ({
+    ({ slug, season, branding, archive, defaultAppearance, registration }) => ({
+      defaultAppearance,
+      registrationClose:registration?.closesAt,
       slug,
       season,
       // Same cover the directory card shows: authored logo, else key visual.

@@ -1,3 +1,4 @@
+import { editionMenu } from "@/lib/featured-edition";
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
 import { GitHubMark } from "@/components/github-mark";
 import rolePreviewStyles from "@/components/role-preview.module.css";
@@ -29,7 +30,10 @@ import {
 } from "@/lib/auth/local-role-preview-config";
 import { localRolePreviewPath } from "@/lib/local-role-preview-model";
 import { SiteFrame } from "@/components/site-frame";
-import { accountPreviewAction, accountPreviewCookie } from "@/lib/account-preview-model";
+import {
+  accountPreviewAction,
+  accountPreviewCookie,
+} from "@/lib/account-preview-model";
 import { Header } from "@/components/header";
 import { AppearanceProvider } from "@/components/appearance-provider";
 import { inheritedAppearance } from "@/lib/appearance-scope";
@@ -125,6 +129,7 @@ async function RootLayoutContent({
   let streaming = false;
   let scopes: AppearanceScope[] = [];
   let chatEditions: ChatEdition[] = [];
+  let navigationEditions: ChatEdition[] = [];
   let workspaceEditions: WorkspaceEdition[] = [];
   if (remote) {
     try {
@@ -135,6 +140,7 @@ async function RootLayoutContent({
         frontendTournaments(),
       ]);
       defaultAppearance = readSiteAppearance(site.defaultAppearance);
+      navigationEditions = summaries;
       scopes = summaries.map((e) => ({
         slug: e.slug,
         published: true,
@@ -175,11 +181,12 @@ async function RootLayoutContent({
     } catch {
       authUnavailable = true;
     }
-    ({ scopes, chatEditions, workspaceEditions } = await tournamentSiteContext(
-      user,
-      Boolean(chatConfiguration()),
-      navigationGrants,
-    ));
+    ({ scopes, chatEditions, navigationEditions, workspaceEditions } =
+      await tournamentSiteContext(
+        user,
+        Boolean(chatConfiguration()),
+        navigationGrants,
+      ));
   }
   const previewUser = preferences.has(localRolePreviewCookie) ? user : null;
   const accountPreview = !remote && preferences.has(accountPreviewCookie);
@@ -230,6 +237,7 @@ async function RootLayoutContent({
                 {tr("Skip to content")}
               </a>
               <Header
+                tournaments={editionMenu(navigationEditions, tr)}
                 remote={remote}
                 themePreference={themePreference}
                 systemTheme={systemTheme}
@@ -258,7 +266,9 @@ async function RootLayoutContent({
                           ? tr("Viewing as {username} · Read-only", {
                               username: user.username,
                             })
-                          : tr("Account preview ended. Return to your account to continue.")}
+                          : tr(
+                              "Account preview ended. Return to your account to continue.",
+                            )}
                       </strong>
                     </div>
                     <form action={accountPreviewAction} method="post">
@@ -363,6 +373,8 @@ async function RootLayoutContent({
   );
 }
 
-export default function RootLayout(props: Parameters<typeof RootLayoutContent>[0]) {
+export default function RootLayout(
+  props: Parameters<typeof RootLayoutContent>[0],
+) {
   return withFrontendReadRequest(() => RootLayoutContent(props));
 }

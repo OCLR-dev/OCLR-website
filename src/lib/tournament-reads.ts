@@ -378,7 +378,12 @@ export async function tournamentSiteContext(
   chatEnabled = false,
   navigationGrants?: Promise<StaffGrant[]>,
 ) {
-  const empty = { scopes: [], chatEditions: [], workspaceEditions: [] };
+  const empty = {
+    scopes: [],
+    chatEditions: [],
+    navigationEditions: [],
+    workspaceEditions: [],
+  };
   if (!process.env.DATABASE_URL) return empty;
   try {
     const [grants, tournaments, workspaceAccess] = await Promise.all([
@@ -426,21 +431,24 @@ export async function tournamentSiteContext(
           ]
         : [];
     });
-    const chatEditions = chatEnabled
-      ? tournaments.flatMap((edition) =>
-          edition.published
-            ? [
-                {
-                  slug: edition.slug,
-                  name: edition.name,
-                  season: edition.season,
-                  status: edition.status,
-                },
-              ]
-            : [],
-        )
-      : [];
-    return { scopes, chatEditions, workspaceEditions };
+    const navigationEditions = tournaments.flatMap((edition) =>
+      edition.published
+        ? [
+            {
+              slug: edition.slug,
+              name: edition.name,
+              season: edition.season,
+              status: edition.status,
+            },
+          ]
+        : [],
+    );
+    return {
+      scopes,
+      chatEditions: chatEnabled ? navigationEditions : [],
+      navigationEditions,
+      workspaceEditions,
+    };
   } catch {
     console.error(
       "Tournament appearance defaults are temporarily unavailable.",

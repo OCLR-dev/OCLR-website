@@ -168,6 +168,8 @@ export type TimelineEditionRef = {
   slug: string;
   /** The edition's cover art, as the tournament directory shows it. */
   artwork?: string | null;
+  defaultAppearance?: string | null;
+  registrationClose?: string | null;
 };
 
 const configuredWindows = readSeasonWindows(content);
@@ -234,10 +236,15 @@ export function buildPlayerTimeline({
 
   const publishedSlug = new Map<number, string>();
   const publishedArtwork = new Map<number, string>();
+  const publishedThemes = new Map<number, SeasonAppearance>();
   for (const edition of editionPool) {
     const season = seasonNumber(edition.season);
     if (season === null || publishedSlug.has(season)) continue;
     publishedSlug.set(season, edition.slug);
+    const theme = seasonAppearances.find(
+      (item) => item === edition.defaultAppearance,
+    );
+    if (theme) publishedThemes.set(season, theme);
     if (edition.artwork) publishedArtwork.set(season, edition.artwork);
   }
 
@@ -304,6 +311,33 @@ export function buildPlayerTimeline({
       provisional: true,
     });
   }
+  // Prefer recorded matches for new seasons. Until a player has match
+  // evidence, show a published registration deadline as a dated point.
+  for (const edition of editionPool) {
+    const season = seasonNumber(edition.season);
+    if (
+      !season ||
+      covered.has(season) ||
+      recordedMatches(bySeason.get(season) ?? [])
+    )
+      continue;
+    const date = boundary(edition.registrationClose, "start");
+    if (!date || Date.parse(date) > end) continue;
+    covered.add(season);
+    spans.push({
+      key: `season-${season}`,
+      season,
+      appearance: publishedThemes.get(season) ?? null,
+      editionName: bySeason.get(season)?.[0]?.editionName ?? null,
+      editionSlug: edition.slug,
+      artwork: publishedArtwork.get(season) ?? null,
+      start: date,
+      end: date,
+      point: true,
+      provisional: false,
+      participated: bySeason.has(season),
+    });
+  }
   // A played season the file does not list yet still deserves its recorded span.
   for (const [season, participants] of bySeason) {
     if (covered.has(season)) continue;
@@ -314,7 +348,7 @@ export function buildPlayerTimeline({
     spans.push({
       key: `season-${season}`,
       season,
-      appearance: null,
+      appearance: publishedThemes.get(season) ?? null,
       editionName: participants[0]?.editionName ?? null,
       editionSlug,
       artwork: publishedArtwork.get(season) ?? null,
@@ -405,6 +439,9 @@ export function buildPlayerTimelineViews({
       const { spans: inferred } = buildPlayerTimeline({
         ...input,
         windows: windows.filter((window) => window.season === season),
+        editionPool: options.editionPool?.filter(
+          (item) => seasonNumber(item.season) === season,
+        ),
         editions: participants
           .filter((edition) => seasonNumber(edition.season) === season)
           .map((edition) =>
