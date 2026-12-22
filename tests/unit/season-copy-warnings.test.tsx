@@ -37,8 +37,14 @@ function previewOf(source: Edition): CopyPreview {
     digest: "a".repeat(64),
     options: copyOptions(source, { fmMode: "free_mod", fmRestrictions: "" }),
     advanced: {
+      pickem: false,
+      groups: [],
+      keyRules: null,
+      discordLocale: undefined,
       awards: {
         weeks: [],
+        sourceVersion: 0,
+        awardWeekTemplate: undefined,
         policy: AWARD_POLICY,
         thresholds: defaultAwardThresholds,
       },
@@ -103,7 +109,20 @@ it("preselects the effective S11 invitations on copy and keeps hidden channels h
   const preview = previewOf(source);
   const sections = initialCopySections(preview.source);
   expect(initialCopySections("")).toEqual([]);
-  expect(sections).toEqual(["community"]);
+  expect(sections).toEqual(["community", "streamerRooms"]);
+  expect(preview.options.streamerRooms.length).toBeGreaterThan(0);
+  expect(
+    selectedOptions(preview.options, sections).fields.streamerRooms,
+  ).toEqual(preview.options.streamerRooms);
+  expect(
+    selectedOptions(
+      previewOf({ ...source, streamerRooms: [] }).options,
+      sections,
+    ).fields.streamerRooms,
+  ).toEqual([]);
+  expect(
+    selectedOptions(preview.options, ["rules"]).fields.streamerRooms,
+  ).toBeUndefined();
   const original = seasonCommunity(source.slug);
   expect(original.qq).toBeDefined();
   expect(original.discord).toBeDefined();

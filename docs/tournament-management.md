@@ -312,39 +312,45 @@ error messages) await organizer wording review.
    settings from** or keep the blank option. The same account must have
    permission to configure the source.
 2. Review the source revision and check only the sections to carry forward.
-   **Community invitations** is checked by default. Review the QQ group
-   number and link and the Discord invitation. The draft keeps the source's
-   effective links, including S11 defaults, and preserves hidden channels.
-   Uncheck this section to use the new season's defaults. Discord notification
-   webhooks and credentials are always excluded.
-   The summary, eligibility text and rules are literal. Review season names,
-   thresholds, prizes, links and dates in that text before publishing.
-   Checked sections show examples of source season numbers, calendar dates
-   and links beside the affected fields, including individual rule sections
-   and question options. Clear a checkbox to omit that entire section.
-   The preview leaves your wording intact. It can miss unusual references,
-   so read the copied text again in the private draft.
-   Question definitions remain a private draft until a new registration
-   window is configured. Choose the public introduction question again.
-3. Review the optional rules and artwork. The four-group format supports
-   three or four suggested weekends. Round copies receive new identifiers
-   and rule versions. To include compatible saved BP policies, check both
-   rounds and the referee template. Policies tied to source map slots are
-   skipped and listed for reconfiguration. Verify BO, EX, FM, EZ, TB,
-   group ranking order and disconnect decisions with the organizer.
-4. A recognized snake or forward order supplies only a mode and round count.
-   Define the teams and turn order again. Ambiguous or custom sequences
-   need manual setup. Award thresholds and policy are independent of week
-   dates. For ratings, check ETX import, background refresh and public
-   directory visibility separately.
-5. Check the preview and create the private draft. A changed source requires
-   a fresh preview. A repeated slug cannot create a second draft. Creation
-   records the source revision, selected sections and preview digest in
-   the audit event. Edits in one season do not update the other.
-6. Configure fresh registration and milestone dates, staff grants, teams,
-   mappools, fixtures, stream rooms and notification destinations. Check
-   that registration is closed and no results or participant records were
-   inherited. Verify the public-facing text and branding before release.
+   **Community invitations** and **Stream room links** start checked. The
+   preview resolves S11 defaults, custom links and intentionally hidden
+   channels. Check the QQ number, Discord invitation and streamer IDs with
+   their URLs. Clearing a section uses the new season's defaults. The links
+   grant no roles or fixture assignments.
+3. Check the text, eligibility limits and questions. A manual rank grace
+   range alone can be selected under rules. Warnings flag examples of source
+   season numbers, dates and links, including in pool names and referee
+   reminders. Review literal text for other outdated details. If copying the
+   public introduction question, confirm the intended public use or choose
+   **Not set** before enabling registration. Answers stay with the source.
+4. Select rounds to retain scoring and standings. **Empty mappools and slot
+   counts** selects rounds as well. Each new pool starts unpublished with
+   its name, reference SR and planned Mod counts. Add maps and publish the
+   new pools separately. Groups retain their names and order. Assign new
+   teams before publishing them.
+5. Select the referee template and rounds to carry over Ban/Pick policies.
+   For rules restricted to particular maps, add the new slots, then confirm
+   each replacement in the round manager. The draft stays inactive until
+   validated and saved. The organizer reminder template has its own option.
+   Include rounds to keep their individual reminders too.
+6. Review the selection and create a private draft. If the source changes,
+   reload the preview. Creation records the source revision, selected
+   sections and preview digest. Subsequent edits are independent.
+7. After setting up captains and teams, review the copied draft order.
+   Snake and forward presets retain their round count. Custom and ambiguous
+   one-round orders use captain positions. Confirm the new team count,
+   available places and eligible player pool before saving the order.
+8. Set new registration and milestone dates. The schedule option preserves
+   phase names and order. In Awards, select a new first-week start in the
+   tournament time zone, preview the copied durations and gaps, apply them
+   to the editor and save. The offsets use elapsed time, so check local times
+   across daylight saving changes. Award policy and thresholds can be copied
+   independently.
+9. Review staff grants, schedules, ratings, public text and branding.
+   Discord notification language can be copied separately. Both notification
+   channels start disabled with no destination or credentials. The Pick'em
+   preference appears in administration. After publishing, confirm whether
+   to enable predictions and open new windows for the new fixtures.
 
 The branding preview lists retained static artwork and season themes for
 review. A static image may still contain the previous season number. Uploaded

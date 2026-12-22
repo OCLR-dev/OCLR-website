@@ -79,12 +79,44 @@ export function copyWarnings(
         });
     });
   }
+  if (sections.includes("schedule"))
+    options.schedule.forEach((event, i) =>
+      scan(
+        "schedule",
+        tr("Milestones without dates") + " " + (i + 1),
+        event.label,
+      ),
+    );
+  if (sections.includes("groups"))
+    advanced.groups.forEach((name, i) =>
+      scan("groups", tr("Groups without teams") + " " + (i + 1), name),
+    );
+  if (sections.includes("keyRules"))
+    advanced.keyRules?.forEach((item, i) =>
+      scan(
+        "keyRules",
+        tr("Referee reminders and organizer template") + " " + (i + 1),
+        item.title + "\n" + item.content,
+      ),
+    );
   if (sections.includes("mods"))
     scan("mods", tr("FM and EZ settings"), options.mods.fmRestrictions);
   if (sections.includes("rounds"))
     advanced.rounds.forEach((round, index) => {
       const label = tr("Round") + " " + (index + 1);
       scan("rounds", label, round.name);
+      if (sections.includes("pools"))
+        round.pools.forEach((pool, i) =>
+          scan("pools", label + " · " + (i + 1), pool.name),
+        );
+      if (sections.includes("keyRules"))
+        round.reminders?.forEach((item, i) =>
+          scan(
+            "keyRules",
+            label + " · " + (i + 1),
+            item.title + "\n" + item.content,
+          ),
+        );
       if (sections.includes("referee") && round.policy)
         scan(
           "referee",

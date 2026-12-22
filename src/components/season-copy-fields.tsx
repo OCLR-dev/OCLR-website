@@ -5,7 +5,7 @@ import { copyWarnings } from "@/lib/season-copy-warnings";
 import controls from "./compact-controls.module.css";
 
 export function initialCopySections(source?: string): Section[] {
-  return source ? ["community"] : [];
+  return source ? ["community", "streamerRooms"] : [];
 }
 
 export function CopyFields({
@@ -20,7 +20,15 @@ export function CopyFields({
   const tr = useAppTranslations();
   const o = preview.options;
   const warnings = copyWarnings(preview, sections, tr);
-  const { draftPreset, awards, rounds } = preview.advanced;
+  const {
+    draftPreset,
+    awards,
+    rounds,
+    groups,
+    keyRules,
+    discordLocale,
+    pickem,
+  } = preview.advanced;
   const { settings } = o;
   const flag = (value: boolean) => (value ? tr("Enabled") : tr("Disabled"));
   const choices: [Section, string, string][] = [
@@ -40,6 +48,29 @@ export function CopyFields({
             : tr("Disabled")),
         "Discord " + (o.community.discord ?? tr("Disabled")),
       ].join(" · "),
+    ],
+    [
+      "streamerRooms",
+      tr("Stream room links"),
+      o.streamerRooms.map((r) => r.osuId + " · " + r.url).join(" · ") ||
+        tr("No stream rooms"),
+    ],
+    [
+      "discordLocale",
+      tr("Discord notification language"),
+      discordLocale
+        ? discordLocale + " · " + tr("Notifications stay disabled")
+        : "",
+    ],
+    [
+      "pickem",
+      tr("Match prediction preference"),
+      flag(pickem) + " · " + tr("Confirm separately after publishing."),
+    ],
+    [
+      "schedule",
+      tr("Milestones without dates"),
+      o.schedule.map((m) => m.label).join(" · "),
     ],
     [
       "rules",
@@ -97,6 +128,7 @@ export function CopyFields({
         ? tr("Standard")
         : `${settings.playoffs} · ${settings.playoffWeeks} ${tr("weeks")}`,
     ],
+    ["groups", tr("Groups without teams"), groups.join(" · ")],
     [
       "rounds",
       tr("Rounds, scoring and standings"),
@@ -113,6 +145,40 @@ export function CopyFields({
             .join(" "),
         )
         .join(" · "),
+    ],
+    [
+      "pools",
+      tr("Empty mappools and slot counts"),
+      rounds
+        .flatMap((r) =>
+          r.pools.map((p) =>
+            [
+              r.name,
+              p.name,
+              p.referenceSr != null ? p.referenceSr + "★" : "",
+              Object.entries(p.plannedSlotCounts)
+                .map(([category, n]) => category + " × " + n)
+                .join(", "),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ),
+        )
+        .join(" / "),
+    ],
+    [
+      "keyRules",
+      tr("Referee reminders and organizer template"),
+      [
+        ...(keyRules ?? []).map((rule) => rule.title),
+        ...rounds
+          .filter((r) => r.reminders?.length)
+          .map((r) => r.name + " × " + r.reminders!.length),
+        ...(!sections.includes("rounds") &&
+        rounds.some((r) => r.reminders?.length)
+          ? [tr("Select rounds to include their reminders.")]
+          : []),
+      ].join(" · "),
     ],
     [
       "referee",
@@ -155,6 +221,17 @@ export function CopyFields({
           awards.thresholds.rookieTier +
           "+",
       ].join(" · "),
+    ],
+    [
+      "awardWeeks",
+      tr("Award week intervals"),
+      awards.awardWeekTemplate?.length
+        ? awards.awardWeekTemplate.length +
+          " " +
+          tr("weeks") +
+          " · " +
+          tr("Set a new start date in Awards.")
+        : "",
     ],
     [
       "ratings",
@@ -209,13 +286,21 @@ export function CopyFields({
               type="checkbox"
               disabled={!description}
               checked={sections.includes(key)}
-              onChange={(e) =>
-                onChange(
-                  e.target.checked
-                    ? [...sections, key]
-                    : sections.filter((k) => k !== key),
-                )
-              }
+              onChange={(event) => {
+                const needsRounds = (field: Section) =>
+                  field === "pools" || (field === "keyRules" && !keyRules);
+                const next = new Set(sections);
+                if (event.target.checked) {
+                  if (needsRounds(key)) next.add("rounds");
+                  next.add(key);
+                } else {
+                  next.delete(key);
+                  if (key === "rounds")
+                    for (const field of next)
+                      if (needsRounds(field)) next.delete(field);
+                }
+                onChange([...next]);
+              }}
             />{" "}
             {label}
           </span>
