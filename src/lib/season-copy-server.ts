@@ -13,6 +13,7 @@ import {
   awardSettings,
 } from "@/db/schema";
 import { readPoolTemplates, savePoolTemplates } from "./copy-pools";
+import { copyAwardWeekTemplate } from "./copy-calendar";
 import { draftPresetForCopy } from "./draft-order";
 import { draftTurnSequence } from "./live-season-columns";
 import {
@@ -100,6 +101,7 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
   );
   const [award] = await tx
     .select({
+      weeks: awardSettings.weeks,
       policy: awardSettings.policy,
       thresholds: awardSettings.thresholds,
     })
@@ -193,6 +195,10 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
     draftPreset,
     awards: {
       ...awards,
+      awardWeekTemplate: copyAwardWeekTemplate(
+        award?.weeks ?? [],
+        e.awardWeekTemplate,
+      ),
       thresholds: awards.thresholds ?? defaultAwardThresholds,
     },
     rounds,

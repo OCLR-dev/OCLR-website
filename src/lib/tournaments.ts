@@ -121,6 +121,10 @@ export async function createTournament(actor: User, input: unknown) {
         ...chosen?.fields,
         ...(copy?.sections.includes("pickem") &&
           preview && { pickemPreset: preview.advanced.pickem }),
+        ...(copy?.sections.includes("awardWeeks") &&
+          preview?.advanced.awards.awardWeekTemplate && {
+            awardWeekTemplate: preview.advanced.awards.awardWeekTemplate,
+          }),
         ...(draftPreset && { draftPreset }),
       });
       void _slug;

@@ -53,6 +53,7 @@ export const copySection = z.enum([
   "discordLocale",
   "schedule",
   "pickem",
+  "awardWeeks",
   "branding",
 ]);
 export const copyRequest = z.strictObject({

@@ -181,6 +181,7 @@ export type StaffWorkspaceReadContracts = {
     setupPoolSize: number | null;
   } & DraftRecords;
   awardWorkspace: {
+    awardWeekTemplate?: import("./copy-calendar").AwardWeekTemplate;
     thresholds?: AwardThresholds;
     tiers: AwardTier[];
     selectedPlayerIds?: number[];
