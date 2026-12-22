@@ -1,4 +1,5 @@
 "use client";
+import { StreamerRoomsEditor, useStreamerRooms } from "./streamer-rooms-editor";
 import controls from "./compact-controls.module.css";
 import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
 import { ezScoreMultiplierSchema } from "@/lib/statistics-score";
@@ -438,6 +439,7 @@ function General({ data, saved }: EditorProps) {
     timeZone: data.edition.timeZone,
     branding: data.edition.branding,
   });
+  const rooms = useStreamerRooms(data.edition);
   const [status, setStatus] = useState(data.edition.status);
   const [rosterCapacity, setRosterCapacity] = useState(
     data.edition.rosterCapacity?.toString() ?? "",
@@ -523,6 +525,7 @@ function General({ data, saved }: EditorProps) {
           </label>
         </IdentityFields>
 
+        <StreamerRoomsEditor {...rooms} />
         <div className={styles.generalCards}>
           <fieldset className="settings-card form-stack">
             <legend className={styles.visuallyHiddenLegend}>
@@ -637,6 +640,7 @@ function General({ data, saved }: EditorProps) {
           fields={{
             ...value,
             status,
+            ...rooms.fields,
             coachesEnabled,
             fmPolicy,
             ezScoreMultiplier:
@@ -654,7 +658,7 @@ function General({ data, saved }: EditorProps) {
             defaultAppearance: appearance === "site" ? null : appearance,
           }}
           label={tr("Save general settings")}
-          disabled={!validEzMultiplier}
+          disabled={!validEzMultiplier || !rooms.valid}
           confirmation={
             status === "completed" && data.edition.status !== "completed"
           }

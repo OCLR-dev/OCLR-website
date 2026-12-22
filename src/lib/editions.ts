@@ -1,3 +1,4 @@
+import { streamerRoomsSchema } from "./streamer-room-model";
 import { seasonSettingsSchema } from "./season-settings";
 import { createUtcOffsetFormatter } from "./edition-time";
 import { appearances } from "./preferences";
@@ -128,6 +129,7 @@ export const editionSchema = z
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
+    streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),
     defaultAppearance: z.enum(appearances).nullable().optional(),
     rosterCapacity: z.number().int().min(1).max(256).nullable().optional(),

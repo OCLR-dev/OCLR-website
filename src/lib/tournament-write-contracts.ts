@@ -103,6 +103,7 @@ const commandSchema = z.discriminatedUnion("action", [
       ...version,
       action: z.literal("general"),
       ...identity,
+      streamerRooms: shape.streamerRooms,
       seasonSettings: shape.seasonSettings,
       status: shape.status,
       fmPolicy: z

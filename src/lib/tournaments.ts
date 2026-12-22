@@ -439,6 +439,7 @@ export async function tournamentCommand(
         ...(c.seasonSettings && {
           seasonSettings: { ...e.seasonSettings, ...c.seasonSettings },
         }),
+        ...(c.streamerRooms && { streamerRooms: c.streamerRooms }),
         name: c.name,
         season: c.season,
         summary: c.summary,
