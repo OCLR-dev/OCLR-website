@@ -12,6 +12,7 @@ export function participantConfiguration(
 ): EditionConfiguration {
   const {
     pickemPreset,
+    awardWeekTemplate,
     draftPreset,
     questionTemplate,
     introductionTemplateId,
@@ -20,6 +21,7 @@ export function participantConfiguration(
     ...fields
   } = edition;
   void pickemPreset;
+  void awardWeekTemplate;
   void draftPreset;
   void questionTemplate;
   void introductionTemplateId;

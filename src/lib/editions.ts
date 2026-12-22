@@ -1,4 +1,5 @@
 import { draftPresetSchema } from "./draft-order";
+import { awardWeekTemplateSchema } from "./copy-calendar";
 import { uploadedArtworkPath } from "./edition-artwork-model";
 import { streamerRoomsSchema } from "./streamer-room-model";
 import { communitySchema } from "./community-model";
@@ -143,6 +144,7 @@ export const editionSchema = z
       .default({ logo: null, background: null, keyVisual: null }),
     draftPreset: draftPresetSchema.optional(),
     pickemPreset: z.boolean().optional(),
+    awardWeekTemplate: awardWeekTemplateSchema.optional(),
     questionTemplate: z.array(questionSchema).max(16).optional(),
     introductionTemplateId: questionFields.id.optional(),
     streamerRooms: streamerRoomsSchema.optional(),
