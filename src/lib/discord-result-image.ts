@@ -1,3 +1,5 @@
+import { editionBrand } from "./edition-brand";
+import type { SeasonSettings } from "./season-settings";
 import { randomInt } from "node:crypto";
 import path from "node:path";
 import sharp, { type OverlayOptions } from "sharp";
@@ -56,6 +58,7 @@ export async function renderDiscordResultImage(
   fixture: PublicFixture,
   rows: RundownRow[],
   tr: AppTranslator,
+  seasonSettings?: SeasonSettings,
 ) {
   const { home, away, result } = fixture;
   if (!result || !home.team || !away.team)
@@ -76,18 +79,22 @@ export async function renderDiscordResultImage(
     .png()
     .toBuffer({ resolveWithObject: true });
   const layers: (OverlayOptions & { left: number })[] = [];
-  if (slug === "s11") {
-    const logo = await sharp(
-      path.join(root, "oclr-s11-classic-wordmark-soft.png"),
-    )
-      .resize({ height: 88 })
-      .png()
-      .toBuffer({ resolveWithObject: true });
+  const brand = editionBrand({ slug, seasonSettings });
+  const logo = brand.result
+    ? await sharp(path.join(root, brand.result))
+        .resize(870, brand.numbered ? 88 : 60, { fit: "inside" })
+        .png()
+        .toBuffer({ resolveWithObject: true })
+        .catch(() => null)
+    : null;
+  if (logo) {
     layers.push({
       input: logo.data,
       left: Math.round(504 - logo.info.width / 2),
       top: 18,
     });
+    if (!brand.numbered)
+      layers.push(await label(editionName, 22, 870, 24, 504, 94, white, true));
   } else {
     layers.push(await label(editionName, 48, 870, 60, 504, 68, white, true));
   }

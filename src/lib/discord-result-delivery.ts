@@ -140,6 +140,7 @@ async function sendDiscordResult(
         publicScore,
         rundown.rows,
         discordTranslator(setting.locale),
+        edition!.seasonSettings,
       );
     } catch {
       console.error(
