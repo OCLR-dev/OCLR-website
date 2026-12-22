@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { editionSchema, editionSlugSchema, type Edition } from "./editions";
+import { artworkSlots, isUploadedArtwork } from "./edition-artwork-model";
+import {
+  staticBrandingSchema,
+  editionSchema,
+  editionSlugSchema,
+  type Edition,
+} from "./editions";
 import { archiveEvidenceUrl } from "./archive-metadata";
 import {
   historicalArchiveSchema,
@@ -21,7 +27,7 @@ const editionDetailsSchema = z.strictObject({
   season: settings.season.removeDefault(),
   summary: settings.summary,
   timeZone: settings.timeZone,
-  branding: settings.branding.removeDefault(),
+  branding: staticBrandingSchema,
   defaultAppearance: settings.defaultAppearance,
   rosterCapacity: settings.rosterCapacity,
   coachesEnabled: settings.coachesEnabled,
@@ -166,12 +172,12 @@ export function archiveFromSeason(
 }
 
 export function portableEdition(edition: Edition) {
-  const { archive, registration, published, status, ...settings } = edition;
-  void archive;
-  void registration;
-  void published;
-  void status;
-  return settings;
+  // The v1 transfer only contains portable settings. Do not export draft
+  // questions, room directories, or references to files on this installation.
+  const branding = { ...edition.branding };
+  for (const slot of artworkSlots)
+    if (isUploadedArtwork(branding[slot])) branding[slot] = null;
+  return editionDetailsSchema.strip().parse({ ...edition, branding });
 }
 
 export function seasonJsonFromArchive(

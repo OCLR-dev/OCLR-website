@@ -17,6 +17,17 @@ export async function readMedia(
   params: Record<string, string>,
   principal: DeveloperReadPrincipal | null,
 ): Promise<ReadMedia> {
+  if (id === "getEditionArtwork") {
+    const { readArtwork } = await import("./edition-artwork");
+    return {
+      bytes: await readArtwork(params.edition, params.id, async () =>
+        principal?.scopes.includes("tournaments:private:read")
+          ? principal.subject
+          : null,
+      ),
+      contentType: "image/webp",
+    };
+  }
   if (id === "downloadReplay") {
     const result = await downloadMappoolReplay(
       principal!.subject,

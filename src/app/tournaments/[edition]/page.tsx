@@ -1,3 +1,4 @@
+import { isUploadedArtwork } from "@/lib/edition-artwork-model";
 import { editionBrand } from "@/lib/edition-brand";
 import { PlayoffGuide } from "@/components/playoff-guide";
 import { playoffFormat } from "@/lib/playoff-format";
@@ -92,7 +93,11 @@ async function OverviewContent({
   const document: Omit<TournamentInformation, "teams"> = {
     name: edition.name,
     intro: publicEditionSummary(edition.summary) ?? "",
-    banner: banner ?? edition.branding.background,
+    banner:
+      isUploadedArtwork(edition.branding.background) &&
+      !edition.seasonSettings?.artwork?.banner
+        ? edition.branding.background
+        : (banner ?? edition.branding.background),
     timeZone: timeline.timeZoneLabel,
     schedule: timeline.schedule,
     prizes: [],

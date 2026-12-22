@@ -1,3 +1,4 @@
+import { uploadedArtworkPath } from "./edition-artwork-model";
 import { streamerRoomsSchema } from "./streamer-room-model";
 import { communitySchema } from "./community-model";
 import { editionTimelineSchema, seasonNumber } from "./edition-timeline";
@@ -114,6 +115,11 @@ const keyVisualPaths = [
   "/oclr-s11-key-visual.webp",
   ...archiveArtworkPaths,
 ] as const;
+export const staticBrandingSchema = z.strictObject({
+  logo: z.enum(brandingPaths).nullable(),
+  background: z.enum(["/oclr-s11-website-background.webp"]).nullable(),
+  keyVisual: z.enum(keyVisualPaths).nullable(),
+});
 export const editionSlugSchema = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
@@ -125,9 +131,12 @@ export const editionSchema = z
     season: z.string().trim().min(1).max(40).nullable().default(null),
     branding: z
       .object({
-        logo: z.enum(brandingPaths).nullable(),
-        background: z.enum(["/oclr-s11-website-background.webp"]).nullable(),
-        keyVisual: z.enum(keyVisualPaths).nullable(),
+        logo: z.enum(brandingPaths).or(uploadedArtworkPath).nullable(),
+        background: z
+          .enum(["/oclr-s11-website-background.webp"])
+          .or(uploadedArtworkPath)
+          .nullable(),
+        keyVisual: z.enum(keyVisualPaths).or(uploadedArtworkPath).nullable(),
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),

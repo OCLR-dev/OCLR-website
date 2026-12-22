@@ -356,10 +356,17 @@ uploads within 5 MB per save. The server converts images to WebP and crops
 logos to a square. Each processed file must fit within 1 MB. Replacing or
 clearing an upload removes its previous link. Only administrators authorized
 to configure the edition can view its uploaded files before publication.
+The current files live in PostgreSQL under `edition_artwork` (migration
+`0177`). The general settings request accepts up to 8 MiB of JSON including
+the encoded image data. The 5 MiB limit applies to the original files combined.
+The v1 historical JSON transfer only carries registered static paths.
+Upload custom files again after a transfer. Back up the database to preserve
+the image bytes with their edition.
 
 Set **Community invitations** in **General** for QQ and Discord separately.
 Choose the default, hide the link, or supply a season invitation. For QQ,
-enter both the group number and invitation URL. The homepage and Wiki use
+enter the group number and an HTTPS invitation from `qm.qq.com/q/`.
+Use `discord.gg/` or `discord.com/invite/` for Discord. The homepage and Wiki use
 these links when the published tournament is featured. Also review **Player
 timeline** in **General** to set the start date, optional end date and theme.
 Invitations and timeline overrides are excluded from the copy.

@@ -12,6 +12,9 @@ import { assertTestDatabase } from "../database";
 import { db, closeDb } from "../../src/db";
 import { syntheticRefereePolicy } from "../fixtures/referee";
 import { publicConfigurationModel } from "../../src/lib/frontend-read-models";
+import sharp from "sharp";
+import { readApiRoute } from "../../src/lib/read-api";
+import { readArtwork } from "../../src/lib/edition-artwork";
 import { previewCopy } from "../../src/lib/season-copy-server";
 import { createTournament, tournamentCommand } from "../../src/lib/tournaments";
 import {
@@ -175,6 +178,97 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     });
     expect(await auditEvents()).toHaveLength(1);
     expect((await previewCopy(admin, source)).digest).toBe(digest);
+  });
+  it("stores normalized artwork with the revision, gates reads and invalidates replaced references", async () => {
+    await create();
+    const logo = await sharp({
+      create: { width: 80, height: 40, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+    const upload = {
+      ...fields,
+      status: "upcoming",
+      artworkUploads: { logo: logo.toString("base64") },
+    };
+    const invalid = { ...upload, artworkUploads: { logo: "YWJj" } };
+    await expect(change(0, "general", invalid)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      tournamentCommand(mapper, "s12", {
+        ...upload,
+        action: "general",
+        confirmed: true,
+        expectedRevision: 0,
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    const { edition: saved } = await change(0, "general", upload);
+    const url = saved.branding.logo!;
+    const id = url.split("/").at(-1)!.split(".")[0];
+    const media = () =>
+      readApiRoute(
+        new Request(origin + "/api/v1/media/tournaments/s12/artwork/" + id),
+      );
+    expect((await media()).status).toBe(404);
+    await expect(
+      readArtwork("s12", id, async () => mapper),
+    ).rejects.toMatchObject({ status: 403 });
+    const image = await readArtwork("s12", id, async () => admin);
+    expect(await sharp(image).metadata()).toMatchObject({
+      format: "webp",
+      width: 768,
+      height: 768,
+    });
+    await expect(change(0, "general", upload)).rejects.toMatchObject({
+      status: 409,
+    });
+    await change(1, "publication", { published: true });
+    const response = await media();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/webp");
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(image);
+    const { revision, digest, options } = await previewCopy(admin, "s12");
+    expect(options.branding.branding.logo).toBeNull();
+    const target = await createTournament(admin, {
+      slug: "s13",
+      season: "13",
+      name: "Next season",
+      copy: { source: "s12", revision, digest, sections: ["branding"] },
+      confirmed: true,
+    });
+    expect(target.edition.branding.logo).toBeNull();
+    await expect(
+      tournamentCommand(admin, "s13", {
+        ...fields,
+        branding: saved.branding,
+        status: "upcoming",
+        confirmed: true,
+        action: "general",
+        expectedRevision: 0,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    const replace = await change(2, "general", {
+      ...upload,
+      branding: saved.branding,
+    });
+    expect(replace.edition.branding.logo).not.toBe(url);
+    expect((await media()).status).toBe(404);
+    const nextId = replace.edition.branding
+      .logo!.split("/")
+      .at(-1)!
+      .split(".")[0];
+    await change(3, "publication", { published: false });
+    await expect(
+      readArtwork("s12", nextId, async () => null),
+    ).rejects.toMatchObject({ status: 404 });
+    await change(4, "general", { ...fields, status: "upcoming" });
+    await expect(
+      readArtwork("s12", nextId, async () => admin),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(JSON.stringify(await auditEvents())).not.toContain(
+      upload.artworkUploads.logo,
+    );
   });
   it("publishes only the selected season invitations, supports withdrawal and excludes invitations from copies", async () => {
     const community = {

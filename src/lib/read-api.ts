@@ -349,7 +349,7 @@ export function readApiRoute(request: Request) {
       binary: operation.binary,
       database: operation.id !== "getApiIdentity",
       maxBytes:
-        operation.id === "getTeamAvatar"
+        operation.id === "getTeamAvatar" || operation.id === "getEditionArtwork"
           ? 1048576
           : operation.binary
             ? 8388608

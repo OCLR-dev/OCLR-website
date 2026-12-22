@@ -218,7 +218,7 @@ async function HomeContent() {
           <div
             className="home-hero-sky"
             style={
-              !brand.nebula && featured?.branding.background
+              featured?.branding.background
                 ? { backgroundImage: `url("${featured.branding.background}")` }
                 : undefined
             }

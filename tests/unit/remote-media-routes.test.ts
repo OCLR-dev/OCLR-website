@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { GET as artwork } from "@/app/api/tournaments/[edition]/artwork/[file]/route";
 import { GET as avatar } from "@/app/api/teams/[teamId]/avatar/route";
 import { GET as replay } from "@/app/api/admin/tournaments/[edition]/mappools/entries/[entryId]/replays/[replayId]/route";
 import { frontendMedia } from "@/lib/frontend-media";
@@ -42,4 +43,24 @@ it("returns the upstream status when a remote replay download is denied", async 
   });
   expect(response.status).toBe(403);
   expect(response.headers.get("cache-control")).toBe("no-store");
+});
+
+it("proxies only validated edition artwork and fails closed on expired access", async () => {
+  vi.stubEnv("OCLR_DATA_SOURCE", "remote");
+  const id = crypto.randomUUID();
+  const get = (file: string) =>
+    artwork(new Request("https://oclr.example.test/"), {
+      params: Promise.resolve({ edition: "s12", file }),
+    });
+  vi.mocked(frontendMedia)
+    .mockClear()
+    .mockRejectedValueOnce(new RemoteDataError("REMOTE_EXPIRED", 401));
+  expect((await get(id + ".png")).status).toBe(404);
+  expect(frontendMedia).not.toHaveBeenCalled();
+  const denied = await get(id + ".webp");
+  expect(frontendMedia).toHaveBeenCalledWith(
+    "/media/tournaments/s12/artwork/" + id,
+  );
+  expect(denied.status).toBe(404);
+  expect(denied.headers.get("cache-control")).toContain("no-store");
 });

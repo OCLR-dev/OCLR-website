@@ -1,7 +1,12 @@
+import { artworkUploads } from "./edition-artwork-model";
 import { milestoneNames } from "./milestone-names";
 import { z } from "zod";
 import { resolveArchiveStaffCommand } from "./archive-staff-identity-model";
-import { editionSchema, editionSlugSchema } from "./editions";
+import {
+  editionSchema,
+  editionSlugSchema,
+  staticBrandingSchema,
+} from "./editions";
 import {
   archiveIdentityConfirmation,
   archivePlayerExchangeConfirmation,
@@ -55,6 +60,11 @@ export const copyRequest = z.strictObject({
 const createSchema = z
   .object({
     ...identity,
+    branding: staticBrandingSchema.default({
+      logo: null,
+      background: null,
+      keyVisual: null,
+    }),
     copy: copyRequest.optional(),
     slug: shape.slug
       .refine((s) => s !== "new", "This slug is reserved")
@@ -129,6 +139,7 @@ const commandSchema = z.discriminatedUnion("action", [
       ...version,
       action: z.literal("general"),
       ...identity,
+      artworkUploads: artworkUploads.optional(),
       streamerRooms: shape.streamerRooms,
       seasonSettings: shape.seasonSettings,
       community: shape.community,
@@ -239,11 +250,11 @@ export const changeTournamentWrite = {
   method: "POST",
   access: "browser",
   parameters: editionParameter,
-  maxBodyBytes: 512 * 1024,
+  maxBodyBytes: 8 * 1024 * 1024,
   request: commandSchema,
   summary: "Change tournament settings or correct historical archive evidence",
   description:
-    "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. Registration enablement, operational pause and tournament visibility have separate commands. Ending a started registration window sets its cutoff to the server time and retains its withdrawal cutoff. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
+    "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. General settings accept optional base64 JPEG, PNG or WebP artwork up to 5 MiB combined. Uploaded references can only be retained in their existing slot. Registration enablement, operational pause and tournament visibility have separate commands. Ending a started registration window sets its cutoff to the server time and retains its withdrawal cutoff. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
   successStatus: 200,
   successDescription:
     "The saved private tournament admin workspace and revision.",
