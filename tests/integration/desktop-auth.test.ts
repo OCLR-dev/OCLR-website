@@ -117,10 +117,12 @@ describe.skipIf(!enabled)(
       process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
       process.env.APP_URL = origin;
       vi.mocked(requireUser).mockResolvedValue(refereeTestUser);
-      seeded = await seedRefereeFixture();
+      // The shared referee fixture preserves any existing test-cup playoff format.
       await db().execute(
-        sql`TRUNCATE desktop_authorizations, desktop_sessions, desktop_tokens, desktop_security_events CASCADE`,
+        sql`TRUNCATE edition_state, users, desktop_authorizations, desktop_sessions,
+                     desktop_tokens, desktop_security_events CASCADE`,
       );
+      seeded = await seedRefereeFixture();
     });
     afterAll(closeDb);
     async function request() {
