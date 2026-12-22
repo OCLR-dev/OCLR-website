@@ -1,0 +1,17 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) auto;
+  align-items: end;
+  gap: 0.65rem;
+}
+.row label {
+  min-width: 0;
+}
+@media (max-width: 36rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .row label:first-child {
+    grid-column: 1 / -1;
+  }
+}

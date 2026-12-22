@@ -22,6 +22,8 @@ export const profileSipApiSchema = z
 export const profileCsvTotalSchema = z.strictObject({
   value: z.number().finite(),
   importedAt: time.nullable(),
+  editionSlug: z.string().min(1).max(80).optional(),
+  editionSeason: z.string().min(1).max(40).optional(),
 });
 // importedAt is when OCLR saved the API response or imported the CSV row.
 export const legacyProfileEtxSchema = profileCsvTotalSchema.extend({

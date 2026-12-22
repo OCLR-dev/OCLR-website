@@ -122,7 +122,7 @@ export function RoundManager({
   initialRoundId,
   refereeData,
   competitionData,
-  season,
+  refereeTemplate = "standard",
   canManageRefereePolicy = false,
 }: {
   slug: string;
@@ -133,7 +133,7 @@ export function RoundManager({
     MappoolWorkspace,
     "refereeRules" | "keyRules" | "keyRulesTemplate" | "pools" | "entries"
   >;
-  season?: string | null;
+  refereeTemplate?: "standard" | "split-v1";
   competitionData?: FixtureWorkspace;
   canManageRefereePolicy?: boolean;
 }) {
@@ -657,7 +657,7 @@ export function RoundManager({
                               key={`${round.id}-${round.version}-${refRule.revision}`}
                               slug={slug}
                               roundVersion={round.version}
-                              season={season}
+                              refereeTemplate={refereeTemplate}
                               rule={refRule}
                               maps={(refereeData?.entries ?? [])
                                 .filter((entry) =>

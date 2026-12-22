@@ -16,6 +16,19 @@ export function requireSameOrigin(request: Request) {
     );
 }
 export function apiError(error: unknown) {
+  // A concurrent archive transition may be detected at the database boundary
+  // after a writer's initial check. Never surface SQL or driver diagnostics.
+  if (
+    error instanceof Error &&
+    error.cause instanceof Error &&
+    "code" in error.cause &&
+    error.cause.code === "55000" &&
+    ["Protected archive state", "Sealed season source"].includes(
+      error.cause.message,
+    )
+  ) {
+    error = new HttpError(409, "This tournament has been archived.");
+  }
   return NextResponse.json(
     {
       error:

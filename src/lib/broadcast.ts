@@ -10,7 +10,7 @@ import { frontendResource } from "./frontend-resource";
 import { getOsuUserProfile, PROFILE_TTL_MS } from "./osu-profiles";
 import { readListedPlayerRatings } from "./listed-player-ratings";
 import { readCachedOtrRatings } from "./otr-rating-cache";
-import { importedRatingsEdition } from "./player-rating-import-contract";
+import { seasonSettings } from "./season-settings";
 import { publicPlayerStillListed } from "./players";
 import { profileOtrSchema, profileSipTotal } from "./profile-ratings-model";
 import { sipSkillsets } from "./sip-rating-model";
@@ -27,7 +27,7 @@ async function readFeaturedPlayer(
     if (!(await publicPlayerStillListed(osuId, edition.slug))) return {};
     const ratings = await readListedPlayerRatings(
       [osuId],
-      edition.slug === importedRatingsEdition && !edition.archive,
+      seasonSettings(edition).ratings && !edition.archive ? [edition.slug] : [],
     );
     const cachedOtr = await readCachedOtrRatings([osuId]);
     const saved = ratings.get(osuId)!;

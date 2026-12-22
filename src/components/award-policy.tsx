@@ -2,13 +2,19 @@
 
 import { useId } from "react";
 import styles from "./award-policy.module.css";
-import { isMraPolicy } from "@/lib/award-model";
+import {
+  defaultAwardThresholds,
+  type AwardThresholds,
+  isMraPolicy,
+} from "@/lib/award-model";
 import { useAppTranslations } from "@/i18n/shared";
 export function AwardPolicy({
   policy = "relative-game-mean-v1",
+  thresholds = defaultAwardThresholds,
   id: sectionId,
 }: {
   policy?: string;
+  thresholds?: AwardThresholds;
   id?: string;
 }) {
   const tr = useAppTranslations();
@@ -33,15 +39,21 @@ export function AwardPolicy({
             )}
       </p>
       <ul className={styles.rules}>
-        <li>{tr("MVP: at least 6 appearances.")}</li>
+        <li>
+          {tr("MVP requires at least {count} appearances.", {
+            count: thresholds.mvp,
+          })}
+        </li>
         <li>
           {tr(
-            "MIP: from week 2, at least 5 appearances in both adjacent weeks and positive absolute improvement.",
+            "From week 2, MIP requires at least {count} appearances in each of two consecutive weeks and a positive gain.",
+            { count: thresholds.mip },
           )}
         </li>
         <li>
           {tr(
-            "Rookie: at least 5 appearances and draft-derived Tier of T4, T5 or below.",
+            "Rookie requires at least {count} appearances and a published draft Tier of T{tier} or later.",
+            { count: thresholds.rookie, tier: thresholds.rookieTier },
           )}
         </li>
       </ul>

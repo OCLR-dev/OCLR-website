@@ -1,3 +1,4 @@
+import { winterBanner } from "@/lib/edition-brand";
 import { RulesHandbook } from "./rules-handbook";
 import { TournamentStageScroll } from "@/components/tournament-stage-scroll";
 import type { TournamentStage } from "@/lib/tournament-stages";
@@ -67,19 +68,17 @@ export async function InformationDocument({
         <div className="information-overview-reading">
           {document.banner && (
             <div
-              className={`information-banner${document.banner === "/branding/oclr-s11-winter-banner.svg" ? " information-winter-banner" : ""}`}
+              className={`information-banner${document.banner === winterBanner ? " information-winter-banner" : ""}`}
             >
               <Image
                 src={document.banner}
                 alt=""
-                width={2560}
-                height={1200}
+                width={document.banner === winterBanner ? 1000 : 2560}
+                height={document.banner === winterBanner ? 500 : 1200}
                 sizes="(max-width: 900px) 100vw, 1000px"
                 unoptimized
               />
-              {document.banner !== "/branding/oclr-s11-winter-banner.svg" && (
-                <span>{document.name}</span>
-              )}
+              {document.banner !== winterBanner && <span>{document.name}</span>}
             </div>
           )}
           <TournamentStageScroll

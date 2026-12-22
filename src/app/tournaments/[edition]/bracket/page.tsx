@@ -1,5 +1,6 @@
 import { PlayoffStandings, PlayoffGuide } from "@/components/playoff-guide";
 import { playoffStandings, playoffFormat } from "@/lib/playoff-format";
+import { getPublicEdition } from "@/lib/content";
 import { publicCompetition } from "@/lib/public-competition";
 import { BracketView } from "@/components/bracket-view";
 import { historicalPage } from "@/components/historical-archive";
@@ -23,7 +24,8 @@ async function Issue271Page({
   const { edition } = await params;
   const archivePage = await historicalPage(edition, "bracket");
   if (archivePage) return archivePage;
-  const format = playoffFormat(edition);
+  const playoffs = (await getPublicEdition(edition))?.seasonSettings?.playoffs;
+  const format = playoffFormat(edition, playoffs);
   const [bracket, competition] = await Promise.all([
     publicBracket(edition),
     format ? publicCompetition(edition) : null,
@@ -34,7 +36,11 @@ async function Issue271Page({
         {bracket?.formatLabel}
       </PageHeading>
       <PlayoffStandings
-        places={playoffStandings(edition, competition?.fixtures ?? [])}
+        places={playoffStandings(
+          edition,
+          competition?.fixtures ?? [],
+          playoffs,
+        )}
       />
       {bracket ? (
         <>
@@ -56,7 +62,7 @@ async function Issue271Page({
             )}
           </p>
           <BracketView bracket={bracket} />
-          {format && <PlayoffGuide slug={edition} />}
+          {format && <PlayoffGuide slug={edition} playoffs={playoffs} />}
         </>
       ) : (
         <EmptyState title={tr("Bracket awaiting publication")}>

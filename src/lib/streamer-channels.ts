@@ -1,6 +1,8 @@
 import streamerChannels from "@/data/streamer-channels.json" with { type: "json" };
 import { httpsLinkUrl } from "./https-link";
 
+import type { StreamerRooms } from "./streamer-room-model";
+
 type ArchivedRoom = { streamer: string; url: string };
 
 const live: Partial<Record<string, Partial<Record<number, string>>>> =
@@ -8,8 +10,25 @@ const live: Partial<Record<string, Partial<Record<number, string>>>> =
 const archive: Partial<Record<string, Partial<Record<string, ArchivedRoom>>>> =
   streamerChannels.archive;
 
-export function publicStreamerChannel(edition: string, osuId: number) {
-  return httpsLinkUrl.safeParse(live[edition]?.[osuId]).data;
+// An explicit empty list withdraws the legacy mappings for this edition.
+export function publicStreamerChannel(
+  edition: string,
+  osuId: number,
+  rooms?: StreamerRooms,
+) {
+  const url =
+    rooms === undefined
+      ? live[edition]?.[osuId]
+      : rooms.find((room) => room.osuId === osuId)?.url;
+  return httpsLinkUrl.safeParse(url).data;
+}
+
+export function legacyStreamerRooms(slug: string): StreamerRooms {
+  return Object.entries(live[slug] ?? {}).flatMap(([id, url]) =>
+    url && httpsLinkUrl.safeParse(url).success
+      ? [{ osuId: Number(id), url }]
+      : [],
+  );
 }
 
 export function archiveStreamerChannel(

@@ -1,3 +1,7 @@
+import {
+  currentExChapter,
+  seasonCommunity,
+} from "../../src/lib/season-community";
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "next-intl";
 import en from "../../messages/en";
@@ -24,7 +28,7 @@ describe("localized Wiki navigation guidance", () => {
         (key, values) => native(key as keyof typeof catalog.ui, values),
         locale,
       );
-      const article = wikiArticles(tr)[0];
+      const article = wikiArticles(tr, "s11")[0];
       const item = article.sections.find((section) => section.id === "journey")!
         .items![0];
       const community = article.sections.find(
@@ -36,7 +40,9 @@ describe("localized Wiki navigation guidance", () => {
       expect(item + sentence).not.toContain("{informationPage}");
       if (locale !== "en")
         expect(item + sentence).not.toContain("Information page");
-      expect(community[0]).toBe("QQ群：926872640");
+      expect(community[0]).toEqual([
+        { label: "QQ群：926872640", href: seasonCommunity("s11").qq?.href },
+      ]);
       expect((community[1] as unknown[])[1]).toEqual({
         label: "https://discord.gg/graS4RJHjM",
         href: "https://discord.gg/graS4RJHjM",
@@ -44,4 +50,25 @@ describe("localized Wiki navigation guidance", () => {
       expect(article.title).toBe("认识 OCLR");
     },
   );
+});
+
+it("does not carry a previous QQ invitation into another season and matches the published EX chapter", () => {
+  expect(seasonCommunity("s12").qq).toBeUndefined();
+  const edition = {
+    slug: "s12",
+    name: "Synthetic",
+    eligibility: "Minimum rank",
+    rules: {
+      version: "v1",
+      sections: [
+        { heading: "Extra", body: "..." },
+        { heading: "EX 模式", body: "..." },
+      ],
+    },
+  };
+  expect(currentExChapter(edition)?.href).toBe("/tournaments/s12#rules-3");
+  expect(currentExChapter({ ...edition, eligibility: null })?.href).toBe(
+    "/tournaments/s12#rules-2",
+  );
+  expect(currentExChapter({ ...edition, rules: null })).toBeUndefined();
 });

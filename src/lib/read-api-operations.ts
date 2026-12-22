@@ -205,7 +205,7 @@ export const readOperations: readonly ReadOperation[] = [
     query: [...collection, "ratings"],
     issues: [269, 71, 245, 266, 204, 149, 2035],
     description:
-      "Complete accepted directory plus independently released coach identities; bounded transport pages never change the complete SSR list. For S1–S10 archives, ratings=1 supplies current saved osu!standard statistics and o!TR, SIP and ETX by osu! ID. Archive source order is preserved.",
+      "Complete accepted directory plus independently released coach identities; bounded transport pages never change the complete SSR list. For published numbered archives, ratings=1 supplies current saved osu!standard statistics and o!TR, SIP and ETX by osu! ID. Archive source order is preserved.",
   },
   {
     id: "getPublicPlayer",

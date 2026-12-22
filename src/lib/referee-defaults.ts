@@ -9,13 +9,13 @@ export type RefereeDefaults = {
   policy: RefereePolicy;
   commands: RefereeCommandPolicy;
 };
-/** S11 public rules v1.9, reviewed 2026-10-30. A draft, never persisted on read. */
-export function s11RefereeDefaults(
-  season: string | null,
+/** Split bans per S11 public rules v2.2. A draft, never persisted on read. */
+export function refereeDefaults(
+  template: "standard" | "split-v1",
   series: ScoringRules["series"] | null,
 ): RefereeDefaults | null {
   if (
-    !/^s?11$/i.test(season ?? "") ||
+    template !== "split-v1" ||
     series?.type !== "first_to" ||
     ![6, 7].includes(series.wins)
   )
@@ -23,7 +23,7 @@ export function s11RefereeDefaults(
   return {
     wins: series.wins,
     policy: {
-      steps: s11RefereeSteps(series.wins, "split"),
+      steps: twoBanRefereeSteps(series.wins, "split"),
       commands: null,
       banCategoryRules: { allowRepeats: false, repeatExceptions: ["NM", "FM"] },
     },
@@ -38,8 +38,8 @@ export function s11RefereeDefaults(
   };
 }
 
-/** Placement is an explicit Admin choice: the published text only specifies 2 bans/team. */
-export function s11RefereeSteps(
+/** The split template uses a second ban after each first pick. Other formats can move both bans to the opening. */
+export function twoBanRefereeSteps(
   wins: number,
   placement: "split" | "opening",
 ): RefereePolicy["steps"] {

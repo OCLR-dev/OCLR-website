@@ -4,7 +4,7 @@ const loss = (match: string): Slot => ({ match, outcome: "loser" });
 
 // Number each rank in draw order (A, C, B, D by default). Each half of LR1
 // takes one match from each pair, reversing the groups for L3 and L4.
-export const s11Playoffs: PlayoffFormat = {
+export const fourGroupPlayoffsV1: PlayoffFormat = {
   pools: ["Semi-finals", "Finals", "Grand Finals"],
   summary: (tr) =>
     tr(

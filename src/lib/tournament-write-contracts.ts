@@ -27,9 +27,35 @@ const version = {
   expectedRevision: z.number().int().nonnegative(),
   confirmed: z.literal(true),
 };
+export const copySection = z.enum([
+  "general",
+  "rules",
+  "questions",
+  "roster",
+  "mods",
+  "playoffs",
+  "referee",
+  "rounds",
+  "ex",
+  "awards",
+  "draft",
+  "ratings",
+  "branding",
+]);
+export const copyRequest = z.strictObject({
+  source: editionSlugSchema,
+  revision: z.number().int().nonnegative(),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  sections: z
+    .array(copySection)
+    .min(1)
+    .max(16)
+    .refine((v) => new Set(v).size === v.length),
+});
 const createSchema = z
   .object({
     ...identity,
+    copy: copyRequest.optional(),
     slug: shape.slug
       .refine((s) => s !== "new", "This slug is reserved")
       .optional(),
@@ -103,6 +129,8 @@ const commandSchema = z.discriminatedUnion("action", [
       ...version,
       action: z.literal("general"),
       ...identity,
+      streamerRooms: shape.streamerRooms,
+      seasonSettings: shape.seasonSettings,
       status: shape.status,
       fmPolicy: z
         .strictObject({
@@ -190,14 +218,15 @@ export const createTournamentWrite = {
   request: createSchema,
   summary: "Create an unpublished tournament draft",
   description:
-    "Requires global configure_tournament and confirmation. A name alone can supply the default slug; new is reserved. The new draft starts unpublished at revision zero. Its slug is permanent. An existing or retired slug conflicts. Check the tournament list before retrying an uncertain response.",
+    "Requires global configure_tournament and confirmation. A name alone can supply the default slug; new is reserved. Copying requires a permanent slug and a preview of an authorized source revision. The new draft starts unpublished at revision zero. Its slug is permanent. An existing or retired slug conflicts. Check the tournament list before retrying an uncertain response.",
   successStatus: 201,
   successDescription: "The private admin workspace for the new tournament.",
   response: workspace,
   errors: {
     ...errors,
     400: "Invalid tournament identity or configuration.",
-    409: "The tournament slug already exists.",
+    404: "Source tournament unavailable.",
+    409: "Slug conflict or outdated copy preview.",
   },
   consumers: [editor],
 } as const satisfies WriteApiOperation;
@@ -214,7 +243,8 @@ export const changeTournamentWrite = {
   description:
     "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. Registration enablement, operational pause and tournament visibility have separate commands. Ending a started registration window sets its cutoff to the server time and retains its withdrawal cutoff. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
   successStatus: 200,
-  successDescription: "The saved private tournament admin workspace and revision.",
+  successDescription:
+    "The saved private tournament admin workspace and revision.",
   response: workspace,
   errors: {
     ...errors,
@@ -252,7 +282,10 @@ export const deleteTournamentDraftWrite = {
     "Requires global configure_tournament, the exact draft slug and the current revision. Any existing tournament data, staff history or nonblank current or earlier revision prevents deletion. The draft disappears from readers while its slug and history remain reserved. A repeat returns not found.",
   successStatus: 200,
   successDescription: "Confirmation that the draft was retired.",
-  response: z.strictObject({ deleted: z.literal(true), slug: editionSlugSchema }),
+  response: z.strictObject({
+    deleted: z.literal(true),
+    slug: editionSlugSchema,
+  }),
   errors: {
     ...errors,
     400: "Invalid command or confirmation slug.",
@@ -262,8 +295,12 @@ export const deleteTournamentDraftWrite = {
   consumers: [editor],
 } as const satisfies WriteApiOperation;
 
-export type CreateTournamentInput = z.input<typeof createTournamentWrite.request>;
-export type TournamentSettingsInput = z.input<typeof changeTournamentWrite.request>;
+export type CreateTournamentInput = z.input<
+  typeof createTournamentWrite.request
+>;
+export type TournamentSettingsInput = z.input<
+  typeof changeTournamentWrite.request
+>;
 export type DeleteTournamentDraftInput = z.input<
   typeof deleteTournamentDraftWrite.request
 >;

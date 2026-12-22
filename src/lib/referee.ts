@@ -1,3 +1,4 @@
+import { seasonSettings } from "./season-settings";
 import { requirePlayoffSources } from "./playoff-operations";
 import { db } from "@/db";
 import {
@@ -97,11 +98,15 @@ export async function refereeCommand(
     throw new HttpError(404, "Fixture not found.");
   const execute = async (tx: Transaction) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(17301)`);
-    await tx
+    const [lockedEdition] = await tx
       .select()
       .from(editionState)
       .where(eq(editionState.slug, slug))
       .for("update");
+    const playoffs = seasonSettings({
+      slug,
+      seasonSettings: lockedEdition?.configuration?.seasonSettings,
+    }).playoffs;
     const [lockedFixture] = await tx
       .select()
       .from(fixtures)
@@ -141,7 +146,7 @@ export async function refereeCommand(
       command.action !== "void_last" &&
       command.action !== "restore_last"
     )
-      await requirePlayoffSources(tx, slug, lockedFixture);
+      await requirePlayoffSources(tx, slug, lockedFixture, playoffs);
     if (!workspace.canRecord)
       throw new HttpError(409, "This fixture cannot record referee activity.");
     const revision = workspace.session?.revision ?? 0;

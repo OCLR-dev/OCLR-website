@@ -1,3 +1,4 @@
+import { participantConfiguration } from "./participant-configuration";
 import { cache } from "react";
 import { db } from "@/db";
 import { remoteMode } from "./data-source";
@@ -40,7 +41,9 @@ export const getPublicEditions = cache(async () => {
     }
     return records;
   }
-  return (await readTournaments(true)).map((row) => row.edition);
+  return (await readTournaments(true)).map((row) =>
+    participantConfiguration(row.edition),
+  );
 });
 export async function getEdition(slug: string) {
   if (remoteMode())
@@ -52,11 +55,37 @@ export async function getEdition(slug: string) {
   if (!process.env.DATABASE_URL) return undefined;
   return (await readTournament(slug))?.edition;
 }
+// Only the server-side fixture projection may use the entire room directory.
+const publishedEdition = cache(async (slug: string) => {
+  if (!process.env.DATABASE_URL) return undefined;
+  return (await readTournament(slug, db(), true))?.edition;
+});
+// Result artwork can be selected independently of public page artwork.
+export async function publishedResultBrand(slug: string) {
+  const edition = await publishedEdition(slug);
+  if (!edition) return;
+  const { name, seasonSettings } = edition;
+  return {
+    name,
+    seasonSettings: {
+      branding: seasonSettings?.branding,
+      artwork: { result: seasonSettings?.artwork?.result },
+    },
+  };
+}
+export async function publishedFixtureSettings(slug: string) {
+  const edition = await publishedEdition(slug);
+  if (!edition) return;
+  return {
+    streamerRooms: edition.streamerRooms,
+    seasonSettings: edition.seasonSettings,
+  };
+}
 export const getPublicEdition = cache(async (slug: string) => {
   if (remoteMode())
     return (
       await (await import("./frontend-read-models")).publicEnrollment(slug)
     )?.edition;
-  if (!process.env.DATABASE_URL) return undefined;
-  return (await readTournament(slug, db(), true))?.edition;
+  const edition = await publishedEdition(slug);
+  return edition && participantConfiguration(edition);
 });

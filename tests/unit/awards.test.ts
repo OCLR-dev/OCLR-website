@@ -28,6 +28,52 @@ const game = (
 const set = (week: number, count: number, scores?: AwardGame["scores"]) =>
   Array.from({ length: count }, (_, i) => game(week * 100 + i, week, scores));
 describe("approved weekly award policy", () => {
+  it("applies custom appearance and rookie thresholds without admitting captains or guessing unknown Tiers", () => {
+    const thresholds = { mvp: 3, mip: 2, rookie: 3, rookieTier: 5 };
+    for (const invalid of [0, -1, 1.1]) {
+      expect(
+        awardConfigurationSchema.safeParse({
+          weeks,
+          thresholds: { ...thresholds, rookieTier: invalid },
+        }).success,
+      ).toBe(false);
+    }
+    const games = [
+      ...set(1, 2),
+      ...set(2, 3, [
+        { userId: 1, total: 70 },
+        { userId: 2, total: 100 },
+        { userId: 3, total: 100 },
+      ]),
+    ];
+    const [first, second] = weeklyStandings(
+      weeks,
+      [
+        { userId: 1, tier: 5 },
+        { userId: 2, tier: 0 },
+      ],
+      games,
+      undefined,
+      thresholds,
+    );
+    expect(first.mvp).toEqual([]);
+    expect(second.mvp).toEqual([2, 3]);
+    expect(second.mip).toEqual([1]);
+    expect(second.rookie).toEqual([1]);
+    expect(
+      weeklyStandings(
+        weeks,
+        [{ userId: 1, tier: 4 }],
+        games,
+        undefined,
+        thresholds,
+      )[1].rookie,
+    ).toEqual([]);
+    expect(
+      weeklyStandings(weeks, [], games, undefined, { ...thresholds, mip: 3 })[1]
+        .mip,
+    ).toEqual([]);
+  });
   it("uses strict independent thresholds and explicit low Tiers", () => {
     const [five] = weeklyStandings(weeks, [{ userId: 2, tier: 4 }], set(1, 5));
     expect(five.mvp).toEqual([]);

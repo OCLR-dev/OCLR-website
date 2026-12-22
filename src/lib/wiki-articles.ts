@@ -1,3 +1,4 @@
+import { seasonCommunity } from "./season-community";
 import type { AppTranslator } from "@/i18n/translate";
 
 // Plain text, or text mixed with links.
@@ -35,14 +36,15 @@ export type WikiArticle = {
   source?: { title: string; author: string; date: string; href: string };
 };
 
-export function wikiArticles(tr: AppTranslator): WikiArticle[] {
+export function wikiArticles(tr: AppTranslator, slug?: string): WikiArticle[] {
+  const { qq, discord } = seasonCommunity(slug);
   return [
     {
       slug: "introduction",
       title: "认识 OCLR",
       category: "赛事入门",
       intro:
-        "osu! Chinese League Rookie（OCLR）是一项面向中文 osu! 社区新秀玩家的团体赛事，迄今为止已成功举办10届。选手通过个人报名与队长选秀组成队伍，在共同训练和比赛中认识队友、积累经验，体验团队竞技的乐趣。",
+        "osu! Chinese League Rookie（OCLR）是一项面向中文 osu! 社区新秀玩家的团体赛事。选手通过个人报名与队长选秀组成队伍，在共同训练和比赛中认识队友、积累经验，体验团队竞技的乐趣。",
       sections: [
         {
           id: "journey",
@@ -81,12 +83,12 @@ export function wikiArticles(tr: AppTranslator): WikiArticle[] {
           id: "community",
           title: "找到赛事社区",
           paragraphs: [
-            "QQ群：926872640",
+            ...(qq ? [[{ label: `QQ群：${qq.id}`, href: qq.href }]] : []),
             [
               "Discord：",
               {
-                label: "https://discord.gg/graS4RJHjM",
-                href: "https://discord.gg/graS4RJHjM",
+                label: discord,
+                href: discord,
               },
             ],
             tr(
@@ -230,7 +232,10 @@ function liruStickerFiles(id: string, format: "png" | "webp"): WikiText {
   ]);
 }
 
-export function mascotArticle(tr: AppTranslator): WikiArticle {
+export function mascotArticle(
+  tr: AppTranslator,
+  season?: number | null,
+): WikiArticle {
   return {
     slug: "liru",
     title: tr("Mascot"),
@@ -309,7 +314,9 @@ export function mascotArticle(tr: AppTranslator): WikiArticle {
               tr("Shown as T4; can be T1–T4"),
             ],
             [
-              tr("Back print LIRU / 11"),
+              tr("Back print LIRU / {number}", {
+                number: String(season ?? "—"),
+              }),
               tr("Her name and the current season number, updated each season"),
             ],
           ],
@@ -499,7 +506,7 @@ export function mascotArticle(tr: AppTranslator): WikiArticle {
             "The sprout grows from the tip of her ahoge. Ponytail on her right, hairclips on her left; red shoe on her right foot, blue on her left.",
           ),
           tr(
-            "Update the “11” on her back each season. Do not add osu!, QQ or other trademark graphics.",
+            "Update the number on her back each season. Do not add osu!, QQ or other trademark graphics.",
           ),
           tr(
             "She is an adult university student; keep all artwork suitable for all ages.",
@@ -2680,7 +2687,5 @@ export function liruGallery(tr: AppTranslator): {
 }
 
 export function wikiHref(slug: string) {
-  return slug === "introduction"
-    ? "/docs/article"
-    : `/docs/article/${slug}`;
+  return slug === "introduction" ? "/docs/article" : `/docs/article/${slug}`;
 }

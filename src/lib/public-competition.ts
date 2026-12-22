@@ -22,7 +22,7 @@ import {
   standingsRulesSchema,
   type StandingsRules,
 } from "./competition-model";
-import { getPublicEdition } from "./content";
+import { publishedFixtureSettings } from "./content";
 import { remoteMode } from "./data-source";
 import { fixtureHasApprovedResult } from "./fixture-result-status";
 import { fixtureStatusAt } from "./fixture-status";
@@ -141,12 +141,12 @@ async function databasePublicCompetition(
   slug: string,
   reader?: RatingReader,
 ): Promise<PublicCompetition> {
-  if (
-    !(reader
-      ? await readTournament(slug, reader, true)
-      : await getPublicEdition(slug))
-  )
-    return null;
+  const edition = reader
+    ? (await readTournament(slug, reader, true))?.edition
+    : await publishedFixtureSettings(slug);
+  if (!edition) return null;
+  const { streamerRooms } = edition;
+  const playoffs = edition.seasonSettings?.playoffs;
   if (!process.env.DATABASE_URL)
     return {
       fixtures: [] as PublicFixture[],
@@ -271,7 +271,8 @@ async function databasePublicCompetition(
       const row = rows.find((r) => r.fixture.id === id);
       if (
         !row ||
-        (row.stage === "knockout" && !inPlayoffDraw(slug, row.fixture.label))
+        (row.stage === "knockout" &&
+          !inPlayoffDraw(slug, row.fixture.label, playoffs))
       )
         return null;
       visiting.add(id);
@@ -435,10 +436,12 @@ async function databasePublicCompetition(
         ?.map(({ name }) => name);
       const streamer = streamerByFixture.get(id);
       const streamerUrl = streamer
-        ? publicStreamerChannel(slug, streamer.osuId)
+        ? publicStreamerChannel(slug, streamer.osuId, streamerRooms)
         : undefined;
       const pendingPlayoff =
-        !confirmed && row.stage === "knockout" && !!playoffFormat(slug);
+        !confirmed &&
+        row.stage === "knockout" &&
+        !!playoffFormat(slug, playoffs);
       const projected: PublicFixture = {
         pool:
           row.publicPoolId && row.publicPoolName
@@ -525,6 +528,7 @@ async function databasePublicCompetition(
       }
     }
     return {
+      ...(playoffs && { playoffs }),
       fixtures: published,
       groups,
       databaseAuthority: Boolean(configured),
@@ -550,11 +554,17 @@ export async function publicCompetition(
     return {
       ...data,
       fixtures: data.fixtures
-        .filter((f) => f.stage !== "knockout" || inPlayoffDraw(slug, f.label))
+        .filter(
+          (f) =>
+            f.stage !== "knockout" ||
+            inPlayoffDraw(slug, f.label, data.playoffs),
+        )
         .map((f) => ({
           ...f,
           status:
-            playoffFormat(slug) && !f.confirmed && f.stage === "knockout"
+            playoffFormat(slug, data.playoffs) &&
+            !f.confirmed &&
+            f.stage === "knockout"
               ? f.status
               : fixtureStatusAt(f, now, Boolean(f.result)),
         })),

@@ -32,7 +32,8 @@ async function databaseStaffDraft(
   slug: string,
 ): Promise<StaffDraft> {
   await assertReadCapability(actor, "manage_draft", slug);
-  if (!(await getEdition(slug))) throw new HttpError(404, "Edition not found.");
+  const edition = await getEdition(slug);
+  if (!edition) throw new HttpError(404, "Edition not found.");
   return db().transaction(
     async (tx) => {
       const data = await readDraftData(tx, slug);
@@ -44,6 +45,7 @@ async function databaseStaffDraft(
         : [];
       return {
         ...data,
+        ...(edition.draftPreset && { draftPreset: edition.draftPreset }),
         recordingUrl: recording?.vodUrl ?? null,
         canConfigure: await hasCapability(
           actor,

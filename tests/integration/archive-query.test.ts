@@ -12,6 +12,9 @@ import { eq, sql } from "drizzle-orm";
 import { db, closeDb, readOnlyData } from "../../src/db";
 import {
   editionState,
+  historicalBrackets,
+  historicalBracketMatches,
+  historicalBracketAdvancements,
   historicalStatistics,
   historicalStatisticsSources,
   archiveReadVersions,
@@ -38,6 +41,7 @@ describe.skipIf(!url)("bounded historical queries", () => {
   beforeAll(() => {
     assertTestDatabase(url);
     vi.stubEnv("DATABASE_URL", url!);
+    vi.stubEnv("APP_URL", "https://example.test");
   });
   beforeEach(async () => {
     vi.stubEnv("OCLR_ARCHIVE_READ_MODEL", "");
@@ -133,12 +137,20 @@ describe.skipIf(!url)("bounded historical queries", () => {
   });
   it("preserves multi-season profile analysis within a shared read-only snapshot", async () => {
     const f = archiveQueryFixture();
-    f.archive.editionSlug = "s8";
+    f.archive.editionSlug = "s12";
+    f.archive.players.push({
+      osuId: 93001,
+      username: "Synthetic S12 reserve",
+      teamId: "alpha",
+      role: "player",
+      tier: null,
+      source: "Synthetic roster",
+    });
     const key = statisticsArchiveKey(f.archive);
     await seedEditions([
       {
         ...edition,
-        slug: "s8",
+        slug: "s12",
         status: "completed",
         registration: null,
         archive: f.archive,
@@ -149,18 +161,96 @@ describe.skipIf(!url)("bounded historical queries", () => {
       .values(
         f.rows.map((row) => ({
           ...row,
-          editionSlug: "s8",
+          editionSlug: "s12",
           draft: { ...row.draft, archiveKey: key },
           published: { ...row.published, archiveKey: key },
         })),
       );
+    const { publicPlayerDirectoryModel } =
+      await import("../../src/lib/public-read-models");
+    const { historicalDirectoryPlayerIds } =
+      await import("../../src/lib/public-player-ids");
+    const {
+      readArchiveProgression,
+      readSavedArchiveProgression,
+      supportsArchiveProgression,
+    } = await import("../../src/lib/archive-progression");
+    const directory = await publicPlayerDirectoryModel(
+      "s12",
+      "",
+      undefined,
+      true,
+    );
+    expect(directory.rows.map((p) => p.osuId)).toContain(91003);
+    const { readApiRoute } = await import("../../src/lib/read-api");
+    const api = await readApiRoute(
+      new Request("https://example.test/api/v1/tournaments/s12/players"),
+    );
+    expect(api.status).toBe(200);
+    expect((await api.json()).data).toContainEqual(
+      expect.objectContaining({ osuId: 93001 }),
+    );
+    expect(supportsArchiveProgression("s12")).toBe(true);
+    expect(await readArchiveProgression("s12")).toBeNull();
+    await db().transaction(async (tx) => {
+      const editionSlug = "s12";
+      const targetFixtureId = f.archive.matches[1].id;
+      const sourceFixtureId = f.archive.matches[0].id;
+      await tx.insert(historicalBrackets).values({
+        editionSlug,
+        sourceUrl: "https://example.test/s12",
+        matchCount: 2,
+        advancementCount: 1,
+      });
+      await tx.insert(historicalBracketMatches).values([
+        {
+          editionSlug,
+          fixtureId: sourceFixtureId,
+          position: 0,
+          lane: "upper",
+          teamA: "alpha",
+          teamB: "beta",
+          winnerSlot: 0,
+        },
+        {
+          editionSlug,
+          fixtureId: targetFixtureId,
+          position: 1,
+          lane: "grand-final",
+          teamA: "alpha",
+          teamB: "gamma",
+          winnerSlot: 0,
+        },
+      ]);
+      const link = {
+        editionSlug,
+        targetFixtureId,
+        targetSlot: 0,
+        sourceFixtureId,
+        outcome: "winner",
+      } as const;
+      await tx.insert(historicalBracketAdvancements).values(link);
+      expect(
+        (await readSavedArchiveProgression(tx, editionSlug))?.advancements,
+      ).toEqual([link]);
+      await tx
+        .delete(historicalBracketAdvancements)
+        .where(eq(historicalBracketAdvancements.editionSlug, editionSlug));
+      await tx
+        .delete(historicalBracketMatches)
+        .where(eq(historicalBracketMatches.editionSlug, editionSlug));
+      await tx
+        .delete(historicalBrackets)
+        .where(eq(historicalBrackets.editionSlug, editionSlug));
+    });
+    expect(await historicalDirectoryPlayerIds()).toContain(93001);
     vi.stubEnv("OCLR_ARCHIVE_READ_MODEL", "jsonb");
     const expected = await readOnlyData(async () =>
       playerMapPerformance(await publicPlayer(91003)),
     );
     expect(expected.editions).toHaveLength(2);
     await backfillArchiveReads("s7", true);
-    await backfillArchiveReads("s8", true);
+    await backfillArchiveReads("s12", true);
     vi.stubEnv("OCLR_ARCHIVE_READ_MODEL", "");
     const actual = await readOnlyData(async () =>
       playerMapPerformance(await publicPlayer(91003)),

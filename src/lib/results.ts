@@ -1,3 +1,4 @@
+import { seasonSettings } from "./season-settings";
 import {
   applyPlayoffResult,
   requirePlayoffSources,
@@ -709,11 +710,15 @@ async function executeResultCommand(
     await db().transaction(async (tx) => {
       let c = command;
       if (c.action === "auto_approve") await lockRefereeIrc(tx);
-      await tx
+      const [lockedEdition] = await tx
         .select()
         .from(editionState)
         .where(eq(editionState.slug, slug))
         .for("update");
+      const playoffs = seasonSettings({
+        slug,
+        seasonSettings: lockedEdition?.configuration?.seasonSettings,
+      }).playoffs;
       await tx
         .select()
         .from(fixtures)
@@ -751,7 +756,7 @@ async function executeResultCommand(
           "publish",
         ].includes(c.action)
       )
-        await requirePlayoffSources(tx, slug, context.fixture);
+        await requirePlayoffSources(tx, slug, context.fixture, playoffs);
       let state = context.result;
       if (
         !state &&
@@ -1081,7 +1086,7 @@ async function executeResultCommand(
             "The reviewed proposal no longer matches the verified source.",
           );
         if (
-          playoffFormat(slug) &&
+          playoffFormat(slug, playoffs) &&
           context.round?.stage === "knockout" &&
           (p.series.draw || !p.series.winnerTeamId)
         )
@@ -1341,7 +1346,7 @@ async function executeResultCommand(
         (c.action === "approve_publish" || c.action === "publish") &&
         context.round?.stage === "knockout"
       )
-        await applyPlayoffResult(tx, slug, fixtureId, approver);
+        await applyPlayoffResult(tx, slug, fixtureId, approver, playoffs);
       await queueNextMatches?.();
       if (publicationChanged) {
         await queueDiscordResult(

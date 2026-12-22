@@ -43,6 +43,7 @@ import {
   statisticsFixtures,
   statisticsGameIssues,
   statisticsSeasons,
+  supportsArchiveStatistics,
   statisticsScores,
   suggestStatisticsPool,
   validStatisticsExclusions,
@@ -54,10 +55,7 @@ import type { MatchSource } from "../src/lib/match-model";
 import type { HistoricalArchive } from "../src/lib/historical-archive";
 import { HttpError } from "../src/lib/http";
 import { db, closeDb } from "../src/db";
-import {
-  editionEvents,
-  editionState,
-} from "../src/db/schema";
+import { editionEvents, editionState } from "../src/db/schema";
 import {
   syncArchiveRelations,
   lockHistoricalStatistics,
@@ -100,7 +98,7 @@ function parseArgs(argv: string[]): Options {
     else slugs.push(arg);
   }
   for (const slug of slugs)
-    if (!(statisticsSeasons as readonly string[]).includes(slug))
+    if (!supportsArchiveStatistics(slug))
       throw new Error(`Unknown statistics season ${slug}.`);
   return {
     slugs: slugs.length ? slugs : [...statisticsSeasons],

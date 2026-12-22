@@ -1,0 +1,193 @@
+"use client";
+import { useAppTranslations } from "@/i18n/shared";
+import type { CopyPreview, Section } from "@/lib/season-copy";
+import controls from "./compact-controls.module.css";
+
+export function CopyFields({
+  preview,
+  sections,
+  onChange,
+}: {
+  preview: CopyPreview;
+  sections: Section[];
+  onChange: (next: Section[]) => void;
+}) {
+  const tr = useAppTranslations();
+  const o = preview.options;
+  const { draftPreset, awards, rounds } = preview.advanced;
+  const { settings } = o;
+  const flag = (value: boolean) => (value ? tr("Enabled") : tr("Disabled"));
+  const choices: [Section, string, string][] = [
+    [
+      "general",
+      tr("Time zone and summary"),
+      [o.general.timeZone, o.general.summary].filter(Boolean).join(" · "),
+    ],
+    [
+      "rules",
+      tr("Rules and eligibility"),
+      [
+        o.rules.rules?.version,
+        ...(o.rules.rules?.sections.map((s) => s.heading) ?? []),
+        o.rules.eligibility,
+        ...Object.entries(o.rules.automaticEligibility ?? {})
+          .filter(([, n]) => n != null)
+          .map(([k, n]) => k + " " + n),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ],
+    [
+      "questions",
+      tr("Registration questions"),
+      o.questions.questionTemplate.map((q) => q.label).join(" · "),
+    ],
+    [
+      "roster",
+      tr("Roster capacity and coaches"),
+      [
+        o.roster.rosterCapacity ?? "—",
+        o.roster.coachesEnabled ? tr("Enabled") : tr("Disabled"),
+      ].join(" · "),
+    ],
+    [
+      "mods",
+      tr("FM and EZ settings"),
+      [
+        o.mods.fmMode,
+        o.mods.fmRestrictions,
+        "EZ × " + (o.mods.ezScoreMultiplier ?? 1),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ],
+    [
+      "playoffs",
+      tr("Playoffs and schedule"),
+      settings.playoffs === "standard"
+        ? tr("Standard")
+        : `${settings.playoffs} · ${settings.playoffWeeks} ${tr("weeks")}`,
+    ],
+    [
+      "rounds",
+      tr("Rounds, scoring and standings"),
+      rounds
+        .map((r) =>
+          [
+            r.name,
+            r.scoring?.series.type === "first_to"
+              ? "BO" + (r.scoring.series.wins * 2 - 1)
+              : r.scoring?.series.count,
+            r.standings?.tiebreakers.join(" → "),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        )
+        .join(" · "),
+    ],
+    [
+      "referee",
+      tr("Referee template"),
+      [
+        settings.referee,
+        sections.includes("rounds")
+          ? tr("Include compatible round policies")
+          : tr("Select rounds to include saved policies"),
+      ].join(" · "),
+    ],
+    ["ex", tr("EX lineup checks"), flag(settings.exTiers)],
+    [
+      "draft",
+      tr("Draft order and rounds"),
+      draftPreset ? `${draftPreset.mode} × ${draftPreset.rounds}` : "",
+    ],
+    [
+      "awards",
+      tr("Weekly awards"),
+      [
+        awards.policy,
+        "MVP " + awards.thresholds.mvp,
+        "MIP " + awards.thresholds.mip,
+        tr("Rookie") +
+          " " +
+          awards.thresholds.rookie +
+          " · T" +
+          awards.thresholds.rookieTier +
+          "+",
+      ].join(" · "),
+    ],
+    [
+      "ratings",
+      tr("Player ratings"),
+      [
+        tr("Import") + " " + flag(settings.ratingImport),
+        tr("Refresh") + " " + flag(settings.ratingRefresh),
+        tr("Public") + " " + flag(settings.ratings),
+      ].join(" · "),
+    ],
+    [
+      "branding",
+      tr("Artwork & branding"),
+      [
+        settings.branding,
+        ...Object.values(settings.artwork),
+        o.branding.defaultAppearance,
+        ...Object.values(o.branding.branding),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ],
+  ];
+  return (
+    <fieldset className={`settings-card form-stack ${controls.fields}`}>
+      <legend>
+        {tr("Copy preview")} · {preview.source} · v{preview.revision}
+      </legend>
+      <p className="small muted">
+        {tr(
+          "Only checked settings will be copied. Review season references and enter new dates before publishing.",
+        )}
+      </p>
+      {sections.includes("referee") &&
+        sections.includes("rounds") &&
+        rounds.some((r) => r.bound) && (
+          <p role="status">
+            {tr(
+              "Reconfigure these map-specific policies after creating the new pools:",
+            )}{" "}
+            {rounds
+              .filter((r) => r.bound)
+              .map((r) => r.name)
+              .join(", ")}
+          </p>
+        )}
+      {choices.map(([key, label, description]) => (
+        <label key={key} className="field">
+          <span>
+            <input
+              type="checkbox"
+              disabled={!description}
+              checked={sections.includes(key)}
+              onChange={(e) =>
+                onChange(
+                  e.target.checked
+                    ? [...sections, key]
+                    : sections.filter((k) => k !== key),
+                )
+              }
+            />{" "}
+            {label}
+          </span>
+          <small className="muted" style={{ overflowWrap: "anywhere" }}>
+            {description || tr("Not configured")}
+          </small>
+        </label>
+      ))}
+      <p className="small muted">
+        {tr(
+          "Registration stays closed. People, permissions, credentials, assignments, maps and results are excluded.",
+        )}
+      </p>
+    </fieldset>
+  );
+}

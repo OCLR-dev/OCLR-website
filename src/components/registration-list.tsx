@@ -11,7 +11,8 @@ import { BulkManualRegistration } from "./bulk-manual-registration";
 import { ManualRegistration } from "./manual-registration";
 import { RegistrationExport } from "./registration-export";
 import { PlayerRatingImport } from "./player-rating-import";
-import { importedRatingsEdition } from "@/lib/player-rating-import-contract";
+import { seasonSettings } from "@/lib/season-settings";
+import { getEdition } from "@/lib/content";
 import { PageHeading } from "@/components/ui";
 import styles from "./registration-list.module.css";
 
@@ -64,9 +65,10 @@ export async function RegistrationList({
       permits(access, "manage_registrations", editionSlug) &&
       currentEdition,
     );
+    const target =
+      editionSlug && canManualAdd ? await getEdition(editionSlug) : undefined;
     const canImportRatings =
-      editionSlug === importedRatingsEdition &&
-      permits(access, "manage_registrations", editionSlug);
+      target && !target.archive && seasonSettings(target).ratingImport;
     const canExport =
       total > 0 &&
       access.some((grant) =>
@@ -162,7 +164,9 @@ export async function RegistrationList({
                       ]}
                     />
                   )}
-                  {canImportRatings && <PlayerRatingImport />}
+                  {canImportRatings && (
+                    <PlayerRatingImport edition={target!.slug} />
+                  )}
                 </div>
               )}
             </div>

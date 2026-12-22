@@ -3,7 +3,7 @@ import { playerModHistorySources } from "./chat-player-mod-history";
 import { playerRatingSources } from "./chat-rating-sources";
 import { readListedPlayerRatings } from "./listed-player-ratings";
 import { eventPreview } from "./event-preview";
-import { importedRatingsEdition } from "./player-rating-import-contract";
+import { seasonSettings } from "./season-settings";
 import { artworkSources } from "./chat-artwork";
 import { registrationCount } from "./chat-registration";
 import type { Edition } from "./editions";
@@ -124,7 +124,7 @@ export async function seasonContent(
           ? null
           : await readListedPlayerRatings(
               players.map((player) => player.id),
-              e.slug === importedRatingsEdition && !archive,
+              seasonSettings(e).ratings && !archive ? [e.slug] : [],
             );
         for (const player of players) {
           const url = `/players/${player.id}?edition=${e.slug}`;

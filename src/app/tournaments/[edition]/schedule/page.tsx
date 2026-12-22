@@ -125,8 +125,9 @@ async function Issue271Page({
         f.stage === "knockout"
           ? [
               f.roundName,
-              playoffFormat(slug)?.games.find((game) => game.label === f.label)
-                ?.round,
+              playoffFormat(slug, competition?.playoffs)?.games.find(
+                (game) => game.label === f.label,
+              )?.round,
             ]
               .filter(Boolean)
               .join(" · ")
@@ -172,10 +173,13 @@ async function Issue271Page({
     <>
       {nextStart !== null && <RefreshAt time={nextStart} />}
       <ScheduleLiveRefresh edition={slug} />
-      <PlayoffStandings places={playoffStandings(slug, fixtures)} />
+      <PlayoffStandings
+        places={playoffStandings(slug, fixtures, competition?.playoffs)}
+      />
       <EventSchedule
         key={statusFilter}
         edition={slug}
+        playoffs={competition?.playoffs}
         matches={matches}
         groups={competition?.groups}
         defaultPhase={openingStage(fixtures)}

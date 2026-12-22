@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
 import type { RoundRefereeRule } from "@/lib/round-referee-policy";
 import type { RefereeMap } from "@/lib/referee-model";
-import { s11RefereeDefaults } from "@/lib/referee-defaults";
+import { refereeDefaults } from "@/lib/referee-defaults";
 import { RefereePolicyEditor } from "./referee-policy-editor";
 import styles from "./referee-policy-editor.module.css";
 import { ReadOnlyFields } from "./staff-read-only";
@@ -13,13 +13,13 @@ export function RoundRefereePolicy({
   slug,
   rule,
   maps,
-  season,
+  refereeTemplate = "standard",
   roundVersion,
 }: {
   slug: string;
   rule: RoundRefereeRule;
   maps: RefereeMap[];
-  season?: string | null;
+  refereeTemplate?: "standard" | "split-v1";
   roundVersion: number;
 }) {
   const tr = useAppTranslations();
@@ -31,7 +31,7 @@ export function RoundRefereePolicy({
     error: boolean;
     message: string;
   } | null>(null);
-  const defaults = s11RefereeDefaults(season ?? null, rule.series);
+  const defaults = refereeDefaults(refereeTemplate, saved.series);
   return (
     <div className={styles.wrapper}>
       {!saved.policy && (
@@ -39,17 +39,19 @@ export function RoundRefereePolicy({
           <p className={styles.draftBannerLead}>
             {defaults
               ? tr(
-                  "S11 rule defaults are an editable draft. Confirm the BP order and missing settings, then save to apply them to this round.",
+                  "Review the split-v1 draft before saving. Each team bans, picks, then bans again.",
                 )
-              : tr(
-                  "No referee policy is saved for this round. S11 defaults require configured BO11 or BO13 scoring rules.",
-                )}
+              : refereeTemplate === "split-v1"
+                ? tr(
+                    "No policy saved. The split-v1 template requires BO11 or BO13.",
+                  )
+                : tr("No referee policy is saved for this round.")}
           </p>
           {defaults && (
             <>
               <p className={styles.draftBannerNote}>
                 {tr(
-                  "S11 rules do not specify room size or the start countdown. The per-team disconnect replay allowance is not a per-map replay limit; leave it unset unless separately approved.",
+                  "Room size and start countdown are tool defaults. Confirm them separately from disconnect replay allowances.",
                 )}
               </p>
               <p className={styles.draftBannerNote}>
@@ -63,7 +65,7 @@ export function RoundRefereePolicy({
       )}
       <ReadOnlyFields>
         <RefereePolicyEditor
-          key={`${saved.revision}-${savedRoundVersion}`}
+          key={`${saved.revision}-${savedRoundVersion}-${refereeTemplate}`}
           policy={saved.policy}
           defaults={defaults}
           maps={maps}

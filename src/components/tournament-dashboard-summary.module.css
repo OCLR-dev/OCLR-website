@@ -21,7 +21,7 @@
   background-color: var(--site-raised);
 }
 
-.hero[data-season-art="s11"] {
+.hero[data-season-art="nebula"] {
   color: #fff;
   border-color: rgba(255, 255, 255, 0.16);
   background:
@@ -46,7 +46,7 @@
   color: var(--site-muted);
 }
 
-.hero[data-season-art="s11"] .heroEyebrow {
+.hero[data-season-art="nebula"] .heroEyebrow {
   color: rgba(237, 229, 255, 0.88);
 }
 
@@ -65,7 +65,7 @@
   text-transform: none;
 }
 
-.hero[data-season-art="s11"] .heroPill {
+.hero[data-season-art="nebula"] .heroPill {
   border-color: rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
@@ -87,7 +87,7 @@
   font-size: var(--text-small);
 }
 
-.hero[data-season-art="s11"] .heroSub {
+.hero[data-season-art="nebula"] .heroSub {
   color: rgba(235, 226, 252, 0.84);
 }
 
@@ -141,30 +141,30 @@
   color: var(--site-accent-contrast, #fff);
 }
 
-.hero[data-season-art="s11"] .heroBtn,
-:global(.themed-site) .hero[data-season-art="s11"] .heroBtn {
+.hero[data-season-art="nebula"] .heroBtn,
+:global(.themed-site) .hero[data-season-art="nebula"] .heroBtn {
   border-color: rgba(255, 255, 255, 0.26);
   background: rgba(255, 255, 255, 0.13);
   backdrop-filter: blur(8px);
   color: #fff;
 }
 
-.hero[data-season-art="s11"] .heroBtn:hover,
-:global(.themed-site) .hero[data-season-art="s11"] .heroBtn:hover {
+.hero[data-season-art="nebula"] .heroBtn:hover,
+:global(.themed-site) .hero[data-season-art="nebula"] .heroBtn:hover {
   background: rgba(255, 255, 255, 0.24);
   border-color: rgba(255, 255, 255, 0.42);
   color: #fff;
 }
 
-.hero[data-season-art="s11"] .heroBtnPrimary,
-:global(.themed-site) .hero[data-season-art="s11"] .heroBtnPrimary {
+.hero[data-season-art="nebula"] .heroBtnPrimary,
+:global(.themed-site) .hero[data-season-art="nebula"] .heroBtnPrimary {
   border-color: transparent;
   background: #fff;
   color: #241442;
 }
 
-.hero[data-season-art="s11"] .heroBtnPrimary:hover,
-:global(.themed-site) .hero[data-season-art="s11"] .heroBtnPrimary:hover {
+.hero[data-season-art="nebula"] .heroBtnPrimary:hover,
+:global(.themed-site) .hero[data-season-art="nebula"] .heroBtnPrimary:hover {
   background: #f3ecff;
   color: #241442;
 }

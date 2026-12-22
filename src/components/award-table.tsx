@@ -5,7 +5,13 @@ import { Avatar } from "./avatar";
 import { PlayerClassBadge } from "./player-class-badge";
 import { useAppTranslations } from "@/i18n/shared";
 import { awardTierLabel } from "@/lib/award-tiers";
-import { awardValue, isMraPolicy, type AwardCandidate } from "@/lib/award-model";
+import {
+  defaultAwardThresholds,
+  type AwardThresholds,
+  awardValue,
+  isMraPolicy,
+  type AwardCandidate,
+} from "@/lib/award-model";
 import styles from "./award-table.module.css";
 
 type CandidateFilter = "all" | "winners" | "mvp" | "rookie";
@@ -15,6 +21,7 @@ export function AwardTable({
   mvp,
   mip,
   rookie,
+  thresholds = defaultAwardThresholds,
   explain = false,
   policy = "relative-game-mean-v1",
   weekNumber,
@@ -24,6 +31,7 @@ export function AwardTable({
   mvp: number[];
   mip: number[];
   rookie: number[];
+  thresholds?: AwardThresholds;
   explain?: boolean;
   policy?: string;
   weekNumber?: number;
@@ -44,8 +52,9 @@ export function AwardTable({
     let rookieEligible = 0;
     for (const row of candidates) {
       if (winnerIds.has(row.userId)) winners++;
-      if (row.appearances >= 6) mvpEligible++;
-      if (row.tier !== null && row.tier >= 4) rookieEligible++;
+      if (row.appearances >= thresholds.mvp) mvpEligible++;
+      if (row.tier !== null && row.tier >= thresholds.rookieTier)
+        rookieEligible++;
     }
     return {
       all: candidates.length,
@@ -53,7 +62,7 @@ export function AwardTable({
       mvp: mvpEligible,
       rookie: rookieEligible,
     };
-  }, [candidates, winnerIds]);
+  }, [candidates, winnerIds, thresholds]);
 
   const rankedRows = useMemo(
     () => candidates.map((row, index) => ({ row, rank: index + 1 })),
@@ -80,11 +89,12 @@ export function AwardTable({
         return false;
       }
       if (filter === "winners") return winnerIds.has(row.userId);
-      if (filter === "mvp") return row.appearances >= 6;
-      if (filter === "rookie") return row.tier !== null && row.tier >= 4;
+      if (filter === "mvp") return row.appearances >= thresholds.mvp;
+      if (filter === "rookie")
+        return row.tier !== null && row.tier >= thresholds.rookieTier;
       return true;
     });
-  }, [filterable, rankedRows, search, filter, winnerIds]);
+  }, [filterable, rankedRows, search, filter, winnerIds, thresholds]);
 
   const isMipWeek = weekNumber === undefined || weekNumber >= 2;
 
@@ -101,8 +111,16 @@ export function AwardTable({
               [
                 ["all", tr("All"), counts.all],
                 ["winners", tr("Award winners"), counts.winners],
-                ["mvp", tr("MVP threshold (6+)"), counts.mvp],
-                ["rookie", tr("Rookie pool (T4+)"), counts.rookie],
+                [
+                  "mvp",
+                  tr("MVP threshold ({count}+)", { count: thresholds.mvp }),
+                  counts.mvp,
+                ],
+                [
+                  "rookie",
+                  tr("Rookie pool (T{tier}+)", { tier: thresholds.rookieTier }),
+                  counts.rookie,
+                ],
               ] as const
             ).map(([key, label, count]) => (
               <button
@@ -164,21 +182,23 @@ export function AwardTable({
               const tierKind =
                 row.tier === 0
                   ? "captain"
-                  : row.tier !== null && row.tier >= 4
+                  : row.tier !== null && row.tier >= thresholds.rookieTier
                     ? "rookie"
                     : row.tier !== null
                       ? "drafted"
                       : "none";
               const tierText = awardTierLabel(row.tier);
-              const mvpPass = row.appearances >= 6;
+              const mvpPass = row.appearances >= thresholds.mvp;
               const mipPass =
                 isMipWeek &&
-                row.appearances >= 5 &&
-                row.previousAppearances >= 5 &&
+                row.appearances >= thresholds.mip &&
+                row.previousAppearances >= thresholds.mip &&
                 row.improvement !== null &&
                 row.improvement > 0;
               const rookiePass =
-                row.appearances >= 5 && row.tier !== null && row.tier >= 4;
+                row.appearances >= thresholds.rookie &&
+                row.tier !== null &&
+                row.tier >= thresholds.rookieTier;
 
               return (
                 <tr key={row.userId} data-winner={isWinner || undefined}>
@@ -288,38 +308,42 @@ export function AwardTable({
                         <span
                           className={styles.eligChip}
                           data-pass={mvpPass}
-                          title={tr("MVP: {value0}/6 appearances", {
+                          title={tr("MVP · {value0}/{count} appearances", {
+                            count: thresholds.mvp,
                             value0: row.appearances,
                           })}
                         >
                           <span aria-hidden="true">{mvpPass ? "✓" : "·"}</span>
                           <span>
-                            {"MVP"} {row.appearances}/6
+                            {"MVP"} {row.appearances}/{thresholds.mvp}
                           </span>
                         </span>
                         <span
                           className={styles.eligChip}
                           data-pass={mipPass}
                           title={tr(
-                            "MIP: {value0}/5 current, {value1}/5 previous; positive gain required",
+                            "MIP · {value0}/{count} this week, {value1}/{count} last week, positive gain required",
                             {
                               value0: row.appearances,
                               value1: row.previousAppearances,
+                              count: thresholds.mip,
                             },
                           )}
                         >
                           <span aria-hidden="true">{mipPass ? "✓" : "·"}</span>
                           <span>
-                            {"MIP"} {row.appearances}/5 ·{" "}
-                            {row.previousAppearances}/5
+                            {"MIP"} {row.appearances}/{thresholds.mip} ·{" "}
+                            {row.previousAppearances}/{thresholds.mip}
                           </span>
                         </span>
                         <span
                           className={styles.eligChip}
                           data-pass={rookiePass}
                           title={tr(
-                            "Rookie: {value0}/5 appearances; Tier T4/T5+ required",
+                            "Rookie · {value0}/{count} appearances, T{tier}+ required",
                             {
+                              count: thresholds.rookie,
+                              tier: thresholds.rookieTier,
                               value0: row.appearances,
                             },
                           )}
@@ -328,7 +352,8 @@ export function AwardTable({
                             {rookiePass ? "✓" : "·"}
                           </span>
                           <span>
-                            {tr("Best Rookie")} {row.appearances}/5 · {tierText}
+                            {tr("Best Rookie")} {row.appearances}/
+                            {thresholds.rookie} · {tierText}
                           </span>
                         </span>
                       </div>

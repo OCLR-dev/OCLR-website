@@ -1,3 +1,4 @@
+import { participantConfiguration } from "./participant-configuration";
 import { db } from "@/db";
 import { mappools, tournamentRounds, tournamentStages } from "@/db/schema";
 import { english, type AppTranslator } from "@/i18n/translate";
@@ -44,7 +45,10 @@ async function loadNews(
       })
       .from(mappools)
       .innerJoin(tournamentRounds, eq(tournamentRounds.id, mappools.roundId))
-      .innerJoin(tournamentStages, eq(tournamentStages.id, tournamentRounds.stageId))
+      .innerJoin(
+        tournamentStages,
+        eq(tournamentStages.id, tournamentRounds.stageId),
+      )
       .where(
         and(
           isNotNull(mappools.publishedAt),
@@ -54,20 +58,23 @@ async function loadNews(
           ),
         ),
       );
-    for (const [slug, editionPools] of Object.entries(Object.groupBy(pools, (p) => p.slug))) {
+    for (const [slug, editionPools] of Object.entries(
+      Object.groupBy(pools, (p) => p.slug),
+    )) {
       const references = publicMappoolReferences(editionPools ?? []);
-      for (const p of editionPools ?? []) events.push({
-        editionSlug: slug,
-        kind: "mappool" as const,
-        id: p.id,
-        title: tr("Mappool released: {name}", { name: p.name }),
-        summary: tr("{name} for {round} is published.", {
-          name: p.name,
-          round: p.roundName,
-        }),
-        at: p.at!.toISOString(),
-        url: publicMappoolHref(slug, references.referenceFor(p.id)),
-      });
+      for (const p of editionPools ?? [])
+        events.push({
+          editionSlug: slug,
+          kind: "mappool" as const,
+          id: p.id,
+          title: tr("Mappool released: {name}", { name: p.name }),
+          summary: tr("{name} for {round} is published.", {
+            name: p.name,
+            round: p.roundName,
+          }),
+          at: p.at!.toISOString(),
+          url: publicMappoolHref(slug, references.referenceFor(p.id)),
+        });
     }
     // Reuse the existing privacy/progression projection; never publish imported or unapproved scores.
     const competitions: {
@@ -122,7 +129,7 @@ async function loadNews(
     }
   }
   return {
-    editions: editions.map((r) => r.edition),
+    editions: editions.map(({ edition }) => participantConfiguration(edition)),
     items: projectPublicNews(
       editions,
       events,

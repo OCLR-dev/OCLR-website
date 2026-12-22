@@ -1,7 +1,7 @@
 import { db, readOnlyData } from "@/db";
 import { eventPreview } from "./event-preview";
 import { getOtrRating } from "./otr-rating";
-import { importedRatingsEdition as s11 } from "./player-rating-import-contract";
+
 import { publicPlayerStillListed } from "./players";
 import { profileOtrSchema, type ProfileRatings } from "./profile-ratings-model";
 import { readListedPlayerRatings } from "./listed-player-ratings";
@@ -24,9 +24,7 @@ export async function readPublishedProfileRatings(
       .map((p) => p.editionSlug),
   );
   if (!process.env.DATABASE_URL || !candidates.size) return undefined;
-  // Prove S11 first if it is in scope. A different public edition can release
-  // current API metrics, but never an S11 CSV row.
-  const slugs = candidates.delete(s11) ? [s11, ...candidates] : [...candidates];
+  const slugs = [...candidates];
   return readOnlyData(async () => {
     for (const slug of slugs) {
       if (eventPreview(slug)) continue;
@@ -37,11 +35,7 @@ export async function readPublishedProfileRatings(
       )
         continue;
 
-      const ratings = await readListedPlayerRatings(
-        [osuId],
-        slug === s11 && !tournament.edition.archive,
-        legacy,
-      );
+      const ratings = await readListedPlayerRatings([osuId], slugs, legacy);
       const otr = profileOtrSchema.safeParse(await getOtrRating(osuId));
       return {
         otr: otr.success ? otr.data : null,

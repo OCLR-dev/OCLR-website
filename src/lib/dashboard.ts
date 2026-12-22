@@ -1,3 +1,4 @@
+import { participantConfiguration } from "./participant-configuration";
 import { db } from "@/db";
 import {
   captains,
@@ -75,7 +76,9 @@ async function databasePlayerApplications(
           captainAssigned,
           registration,
           lastOperation,
-          acknowledgedConfiguration,
+          acknowledgedConfiguration:
+            acknowledgedConfiguration &&
+            participantConfiguration(acknowledgedConfiguration),
           edition,
           withdrawable: canWithdraw(
             edition,

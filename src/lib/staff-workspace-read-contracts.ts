@@ -1,6 +1,7 @@
 import type {
   AwardPolicy,
   AwardStanding,
+  AwardThresholds,
   AwardTier,
   AwardWeek,
 } from "./award-model";
@@ -41,6 +42,7 @@ export type RoundRefereeRule = {
 export type { RoundKeyRules };
 export type AwardReport = AwardWeek &
   AwardStanding & {
+    thresholds?: AwardThresholds;
     policy: string;
     timeZone: string;
     fingerprint: string;
@@ -172,12 +174,14 @@ export type StaffWorkspaceReadContracts = {
     archived: boolean;
   };
   staffDraft: {
+    draftPreset?: import("./editions").Edition["draftPreset"];
     canConfigure: boolean;
     recordingUrl?: string | null;
     availablePool: Identity[];
     setupPoolSize: number | null;
   } & DraftRecords;
   awardWorkspace: {
+    thresholds?: AwardThresholds;
     tiers: AwardTier[];
     selectedPlayerIds?: number[];
     participants: {

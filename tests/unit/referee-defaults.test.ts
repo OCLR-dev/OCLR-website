@@ -1,7 +1,8 @@
+import { seasonSettings } from "../../src/lib/season-settings";
 import { describe, expect, it } from "vitest";
 import {
-  s11RefereeDefaults,
-  s11RefereeSteps,
+  refereeDefaults,
+  twoBanRefereeSteps,
 } from "../../src/lib/referee-defaults";
 import { refereePolicySchema } from "../../src/lib/referee-model";
 
@@ -9,7 +10,7 @@ describe("S11 editable referee defaults", () => {
   it.each([6, 7])(
     "uses the configured first-to %i without guessing the round label",
     (wins) => {
-      const defaults = s11RefereeDefaults("11", { type: "first_to", wins })!;
+      const defaults = refereeDefaults("split-v1", { type: "first_to", wins })!;
       expect(refereePolicySchema.safeParse(defaults.policy).success).toBe(true);
       expect(
         defaults.policy.steps.map((step) => step.kind).slice(0, 6),
@@ -52,20 +53,44 @@ describe("S11 editable referee defaults", () => {
       expect(defaults.commands.categoryMods.TB.freemod).toBe(true);
     },
   );
-  it("does not create defaults for other seasons or unknown series", () => {
-    expect(s11RefereeDefaults("10", { type: "first_to", wins: 6 })).toBeNull();
-    expect(s11RefereeDefaults("11", null)).toBeNull();
-    expect(s11RefereeDefaults("11", { type: "first_to", wins: 5 })).toBeNull();
+  it("prefers explicit edition templates over the legacy season fallback", () => {
+    const enabled = seasonSettings({
+      slug: "cup",
+      season: "12",
+      seasonSettings: { referee: "split-v1" },
+    });
+    const disabled = seasonSettings({
+      slug: "s11",
+      season: "11",
+      seasonSettings: { referee: "standard" },
+    });
+    const series = { type: "first_to", wins: 6 } as const;
+    expect(refereeDefaults(enabled.referee, series)).toEqual(
+      refereeDefaults(
+        seasonSettings({ slug: "s11", season: "11" }).referee,
+        series,
+      ),
+    );
+    expect(refereeDefaults(disabled.referee, series)).toBeNull();
+  });
+  it("does not create defaults for standard or unknown series", () => {
+    expect(
+      refereeDefaults("standard", { type: "first_to", wins: 6 }),
+    ).toBeNull();
+    expect(refereeDefaults("split-v1", null)).toBeNull();
+    expect(
+      refereeDefaults("split-v1", { type: "first_to", wins: 5 }),
+    ).toBeNull();
   });
   it("creates independent editable copies and supports an explicitly selected opening-ban order", () => {
-    const first = s11RefereeDefaults("11", { type: "first_to", wins: 6 })!;
+    const first = refereeDefaults("split-v1", { type: "first_to", wins: 6 })!;
     first.policy.steps.pop();
     first.commands.categoryMods.NM.mods.push("HD");
-    const second = s11RefereeDefaults("11", { type: "first_to", wins: 6 })!;
+    const second = refereeDefaults("split-v1", { type: "first_to", wins: 6 })!;
     expect(second.policy.steps.at(-1)?.kind).toBe("tb");
     expect(second.commands.categoryMods.NM.mods).toEqual([]);
     expect(
-      s11RefereeSteps(6, "opening")
+      twoBanRefereeSteps(6, "opening")
         .slice(0, 4)
         .every((step) => step.kind === "ban"),
     ).toBe(true);

@@ -107,6 +107,7 @@ export const siteRegistrationReadContracts = {
         season: nullableString,
         status: z.union(literalChoices(["upcoming", "live", "completed"])),
         published: z.boolean(),
+        brandPreset: z.enum(["standard", "nebula-v1"]).optional(),
         registrationState: z.string(),
         registration: z.union([
           z.null(),

@@ -369,6 +369,7 @@ export async function projectTeamLeaderboard(
           competition?.fixtures ?? [],
           teams.map((team) => team.id),
           slug,
+          competition?.playoffs,
         ),
       });
     }

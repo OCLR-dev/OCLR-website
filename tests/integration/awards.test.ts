@@ -78,6 +78,53 @@ describe.skipIf(!url)("edition weekly award review and publication", () => {
       week: 1,
       fingerprint,
     });
+  it("invalidates the previous release after changing thresholds and preserves the rule snapshot", async () => {
+    const { data } = await configure();
+    await publish(data.reports[0].fingerprint);
+    const thresholds = { mvp: 9, mip: 3, rookie: 2, rookieTier: 5 };
+    const next = await awardCommand(admin, "test-cup", {
+      action: "configure",
+      confirmed: true,
+      expectedVersion: 1,
+      weeks: awardWeeks,
+      thresholds,
+    });
+    const serialized = JSON.parse(JSON.stringify(next));
+    expect(extendedSchemas.awardWorkspace.parse(serialized)).toMatchObject({
+      thresholds,
+    });
+    expect(next.reports[0].thresholds).toEqual(thresholds);
+    expect(next.reports[0].fingerprint).not.toBe(data.reports[0].fingerprint);
+    expect(next.releases[0].report.thresholds).toEqual({
+      mvp: 6,
+      mip: 5,
+      rookie: 5,
+      rookieTier: 4,
+    });
+    expect((await publicAwards("test-cup"))?.[0]).toMatchObject({
+      stale: true,
+      candidates: [],
+      mvp: [],
+    });
+    const retained = await awardCommand(admin, "test-cup", {
+      action: "configure",
+      confirmed: true,
+      expectedVersion: 2,
+      weeks: awardWeeks,
+    });
+    expect(retained.thresholds).toEqual(thresholds);
+    await awardCommand(admin, "test-cup", {
+      action: "publish",
+      confirmed: true,
+      expectedVersion: retained.version,
+      week: 1,
+      fingerprint: retained.reports[0].fingerprint,
+    });
+    const published = await publicAwards("test-cup");
+    expect(extendedSchemas.publicAwards.parse(published)).toMatchObject([
+      { stale: false, thresholds },
+    ]);
+  });
   it.each(["relative-game-mean-v1", "yumu-mra-v4"] as const)(
     "invalidates %s award releases after a multiplier change while retaining their immutable snapshot",
     async (policy) => {

@@ -1,3 +1,5 @@
+import { participantConfiguration } from "./participant-configuration";
+import { publicSeasonSettings } from "./season-settings";
 import { HttpError } from "./http-error";
 import { frontendResource, assertRemoteSubject } from "./frontend-resource";
 import { remoteMode } from "./data-source";
@@ -28,12 +30,14 @@ async function databasePublicEnrollment(
   slug: string,
 ): Promise<SavedTournament | undefined> {
   const record = await readTournament(slug, db(), true);
-  if (!record?.edition.archive) return record;
+  if (!record) return;
+  const edition = participantConfiguration(record.edition);
+  if (!edition.archive) return { ...record, edition };
   return {
     ...record,
     edition: {
-      ...record.edition,
-      archive: await attachArchiveDifficulties(record.edition.archive),
+      ...edition,
+      archive: await attachArchiveDifficulties(edition.archive),
     },
   };
 }
@@ -50,8 +54,7 @@ async function databasePrivateSavedTournament(
   slug: string,
 ): Promise<SavedTournament> {
   const record = await readTournament(slug);
-  if (!record)
-    throw new HttpError(404, "Tournament not found.");
+  if (!record) throw new HttpError(404, "Tournament not found.");
   return record;
 }
 export async function privateSavedTournament(
@@ -140,9 +143,10 @@ async function databasePublicEnrollmentState(
   slug: string,
 ): Promise<PublicEnrollmentState> {
   const edition = await (await import("./content")).getPublicEdition(slug);
-  if (!edition)
-    throw new HttpError(404, "Tournament not found.");
-  return (await import("./registration-reads")).registrationAvailability(edition);
+  if (!edition) throw new HttpError(404, "Tournament not found.");
+  return (await import("./registration-reads")).registrationAvailability(
+    edition,
+  );
 }
 export async function publicEnrollmentState(
   slug: string,
@@ -180,8 +184,7 @@ async function databaseOwnEligibility(
   slug: string,
 ): Promise<OwnEligibility> {
   const record = await databasePublicEnrollment(slug);
-  if (!record)
-    throw new HttpError(404, "Tournament not found.");
+  if (!record) throw new HttpError(404, "Tournament not found.");
   const { evaluateEligibility, hasEligibilityLimits, noEligibilityLimits } =
     await import("./eligibility-model");
   const limits = record.edition.automaticEligibility ?? noEligibilityLimits;
@@ -206,8 +209,7 @@ export async function publicConfigurationModel(
   slug: string,
 ): Promise<PublicConfiguration> {
   const record = await databasePublicEnrollment(slug);
-  if (!record)
-    throw new HttpError(404, "Tournament not found.");
+  if (!record) throw new HttpError(404, "Tournament not found.");
   const {
     slug: editionSlug,
     name,
@@ -228,6 +230,9 @@ export async function publicConfigurationModel(
     ...record,
     edition: {
       slug: editionSlug,
+      ...(record.edition.seasonSettings && {
+        seasonSettings: publicSeasonSettings(record.edition.seasonSettings),
+      }),
       name,
       season,
       branding,
@@ -270,8 +275,7 @@ async function databaseOwnRegistrationForm(
 ): Promise<OwnRegistrationForm> {
   void actor; // The authenticated subject is injected by the route, never selected by a query argument.
   const record = await databasePublicEnrollment(slug);
-  if (!record)
-    throw new HttpError(404, "Tournament not found.");
+  if (!record) throw new HttpError(404, "Tournament not found.");
   return (await (
     await import("./registration-reads")
   ).registrationAvailability(record.edition)) === "open"

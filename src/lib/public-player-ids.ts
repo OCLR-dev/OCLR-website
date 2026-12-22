@@ -1,20 +1,30 @@
-import { readOnlyData } from "@/db";
+import { sealedSeasonSlugs } from "./archive-guard";
+import { db, readOnlyData } from "@/db";
 import { getPublicEditions } from "./content";
 import { historicalPlayerDirectorySeason } from "./historical-player-directory";
 import { publicPlayersForEditions } from "./players";
 
-/** IDs released in the official S1–S10 historical player directories. */
+/** Read only released historical directories and public operational identities. */
 export async function historicalDirectoryPlayerIds() {
-  const editions = await getPublicEditions();
-  return [
-    ...new Set(
+  return readOnlyData(async () => {
+    const editions = await getPublicEditions();
+    const sealed = await sealedSeasonSlugs(db());
+    const { rows } = await publicPlayersForEditions(
+      { q: "", edition: "", page: 1 },
+      editions.filter(
+        ({ slug }) => sealed.has(slug) && !slug.startsWith("dev-"),
+      ),
+    );
+    const ids = new Set(
       editions
         .filter(({ slug }) => historicalPlayerDirectorySeason(slug))
         .flatMap(
           ({ archive }) => archive?.players.map(({ osuId }) => osuId) ?? [],
         ),
-    ),
-  ].sort((a, b) => a - b);
+    );
+    for (const { osuId } of rows) ids.add(osuId);
+    return [...ids].sort((a, b) => a - b);
+  });
 }
 /**
  * Every UID released by the public directory or a published archive. Used by
@@ -34,8 +44,11 @@ export async function publicPlayerIdGroups() {
       { q: "", edition: "", page: 1 },
       editions,
     );
+    const sealed = await sealedSeasonSlugs(db());
     const currentEditions = new Set(
-      editions.filter(({ archive }) => !archive).map(({ slug }) => slug),
+      editions
+        .filter(({ archive, slug }) => !archive && !sealed.has(slug))
+        .map(({ slug }) => slug),
     );
     const currentIds = new Set<number>();
     const historicalIds = new Set<number>();

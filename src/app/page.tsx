@@ -1,3 +1,7 @@
+import { seasonCommunity } from "@/lib/season-community";
+import { featuredEdition } from "@/lib/featured-edition";
+import { editionBrand, nebulaWordmark } from "@/lib/edition-brand";
+import { seasonNumber } from "@/lib/player-timeline";
 import { QqIcon } from "@/components/qq-icon";
 import { DiscordIcon } from "@/components/discord-icon";
 import { getAppTranslations } from "@/i18n/server";
@@ -89,8 +93,11 @@ async function HomeContent() {
   const tr = await getAppTranslations();
   const editions = await frontendTournaments();
   const current = editions.filter((edition) => edition.status !== "completed");
-  const featured =
-    current.find((edition) => edition.status === "live") ?? current[0];
+  const featured = featuredEdition(current);
+  const community = seasonCommunity(featured?.slug);
+  const brand = editionBrand(featured ?? { slug: "" });
+  const number = seasonNumber(featured?.season);
+  const badge = number ? `S${number}` : null;
   const detail = featured
     ? await frontendTournament(featured.slug).catch((error: unknown) => {
         if (error instanceof RemoteDataError && error.code === "NOT_FOUND")
@@ -201,13 +208,21 @@ async function HomeContent() {
     <div className="home-redesign">
       <section
         className="home-feature home-layered-hero"
+        data-brand={brand.nebula ? "nebula" : "standard"}
         aria-labelledby="hero-title"
       >
         {/* Layers: base colour (CSS), nebula, ink mist and stars, then the
          * logo, entries and Liru in the page container. Each artwork file
          * can be swapped without touching the layout. */}
         <div className="home-hero-backdrop" aria-hidden="true">
-          <div className="home-hero-sky" />
+          <div
+            className="home-hero-sky"
+            style={
+              !brand.nebula && featured?.branding.background
+                ? { backgroundImage: `url("${featured.branding.background}")` }
+                : undefined
+            }
+          />
           <Image
             src="/branding/home-hero/ink-mist.webp"
             alt=""
@@ -237,10 +252,11 @@ async function HomeContent() {
           <div className="home-feature-left">
             <h1 id="hero-title" className="home-hero-logo">
               <span className="sr-only">
-                <span>osu! Chinese League Rookie</span> — S11
+                <span>osu! Chinese League Rookie</span>
+                {featured && ` — ${brand.numbered ? "S11" : featured.name}`}
               </span>
               <Image
-                src="/branding/home-s11/oclr-layer.svg"
+                src={brand.wordmark ?? nebulaWordmark}
                 alt=""
                 width={1200}
                 height={490}
@@ -254,12 +270,20 @@ async function HomeContent() {
                 className="home-hero-logo-layer home-hero-logo-sheen"
                 aria-hidden="true"
               />
-              <span
-                className="home-hero-logo-layer home-hero-logo-season"
-                aria-hidden="true"
-              >
-                <span />
-              </span>
+              {brand.numbered ? (
+                <span
+                  className="home-hero-logo-layer home-hero-logo-season"
+                  aria-hidden="true"
+                >
+                  <span />
+                </span>
+              ) : (
+                badge && (
+                  <span className="home-season-number" aria-hidden="true">
+                    {badge}
+                  </span>
+                )
+              )}
               <span className="home-hero-logo-sparkle" aria-hidden="true" />
               <Image
                 src="/branding/home-s11/katu-cropped.svg"
@@ -290,10 +314,7 @@ async function HomeContent() {
                 role="group"
                 aria-label={tr("Contact")}
               >
-                <a
-                  href="https://discord.gg/graS4RJHjM"
-                  className={entryStyles.contact}
-                >
+                <a href={community.discord} className={entryStyles.contact}>
                   <span className={entryStyles.iconCell}>
                     <EntryIcon kind="discord" />
                   </span>
@@ -302,18 +323,17 @@ async function HomeContent() {
                     →
                   </span>
                 </a>
-                <a
-                  href="https://qm.qq.com/q/sqIoPulwUo"
-                  className={entryStyles.contact}
-                >
-                  <span className={entryStyles.iconCell}>
-                    <EntryIcon kind="qq" />
-                  </span>
-                  <span>{tr("QQ group")}</span>
-                  <span className={entryStyles.arrow} aria-hidden="true">
-                    →
-                  </span>
-                </a>
+                {community.qq && (
+                  <a href={community.qq.href} className={entryStyles.contact}>
+                    <span className={entryStyles.iconCell}>
+                      <EntryIcon kind="qq" />
+                    </span>
+                    <span>{tr("QQ group")}</span>
+                    <span className={entryStyles.arrow} aria-hidden="true">
+                      →
+                    </span>
+                  </a>
+                )}
               </div>
               <Link
                 className={`home-registration-link ${entryStyles.registration}`}

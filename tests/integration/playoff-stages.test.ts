@@ -1,3 +1,6 @@
+import { extendedSchemas } from "../../src/lib/extended-read-resources";
+import { playoffPlacements } from "../../src/lib/playoff-placements";
+import { liveTeamPlacements } from "../../src/lib/team-placement";
 import { playoffCalendar } from "../../src/lib/playoff-calendar";
 import { zonedInstants } from "../../src/lib/edition-time";
 import { seedStoredReview } from "../fixtures/results";
@@ -18,6 +21,9 @@ import {
   users,
 } from "../../src/db/schema";
 import { assertTestDatabase } from "../database";
+import { edition } from "../fixtures/edition";
+import { seedEditions } from "../fixtures/editions";
+import { tournamentCommand } from "../../src/lib/tournaments";
 import { seedPublicDirectory } from "../fixtures/players";
 import { previewKnockout } from "../../src/lib/knockout-schedule";
 import { fixtureCommand } from "../../src/lib/fixtures";
@@ -36,8 +42,7 @@ import {
 } from "../../src/lib/pickem";
 import { doubleBracketMatches } from "../../src/lib/double-bracket-adapter";
 const url = process.env.TEST_DATABASE_URL;
-const slug = "s11",
-  admin = { osuId: 951001, username: "Synthetic playoff organizer" },
+const admin = { osuId: 951001, username: "Synthetic playoff organizer" },
   viewer = { osuId: 951002, username: "Synthetic viewer" };
 const rules = {
   version: "test-1",
@@ -52,7 +57,7 @@ const rules = {
   failedScorePolicy: "include",
   tiedMapPolicy: "require_replay",
 } as const;
-const format = playoffFormat(slug)!;
+const format = playoffFormat("s11")!;
 describe.skipIf(!url)("configured playoffs", () => {
   beforeAll(() => {
     assertTestDatabase(url);
@@ -67,6 +72,13 @@ describe.skipIf(!url)("configured playoffs", () => {
     "finishes on the single GF with the %s winner",
     async (side) => {
       await db().execute(sql`TRUNCATE edition_state, users CASCADE`);
+      const slug = side === "home" ? "s11" : "another-cup";
+      const configured = {
+        playoffs: "four-groups-v1",
+        playoffWeeks: 4,
+      } as const;
+      if (side === "away")
+        await seedEditions([{ ...edition, slug, seasonSettings: configured }]);
       const teams: string[] = [];
       for (let index = 0; index < 12; index++)
         teams.push(
@@ -198,6 +210,26 @@ describe.skipIf(!url)("configured playoffs", () => {
       };
       const made = await fixtureCommand(admin, slug, create);
       expect(made.fixtures).toHaveLength(14);
+      if (side === "away") {
+        const serialized = JSON.parse(JSON.stringify(made));
+        expect(extendedSchemas.staffFixtures.parse(serialized)).toMatchObject(
+          configured,
+        );
+        await expect(
+          tournamentCommand(admin, slug, {
+            action: "general",
+            confirmed: true,
+            expectedRevision: (await readTournament(slug))!.revision,
+            name: edition.name,
+            season: edition.season,
+            status: edition.status,
+            summary: edition.summary,
+            branding: edition.branding,
+            timeZone: edition.timeZone,
+            seasonSettings: { playoffs: "standard" },
+          }),
+        ).rejects.toThrow("playoff format is locked");
+      }
       // An explicit AB/CD draw overrides the default, still splitting the
       // two directions of each pairing between the lower halves.
       for (const [label, home, away] of [
@@ -482,10 +514,31 @@ describe.skipIf(!url)("configured playoffs", () => {
           progressionAcknowledged: true,
         });
       }
-      expect((await readTournament(slug))!.edition.status).toBe("completed");
-      const publicRows = (await publicCompetition(slug))!.fixtures;
+      expect((await readTournament(slug))!.edition).toMatchObject({
+        status: "completed",
+        registration: { enabled: false },
+      });
+      const competition = (await publicCompetition(slug))!;
+      if (side === "away") {
+        const serialized = JSON.parse(JSON.stringify(competition));
+        expect(extendedSchemas.publicCompetition.parse(serialized)).toMatchObject({
+          playoffs: configured.playoffs,
+        });
+      }
+      const { fixtures: publicRows, playoffs } = competition;
       const final = await row("GF");
-      const places = playoffStandings(slug, publicRows);
+      const places = playoffStandings(slug, publicRows, playoffs);
+      expect(playoffPlacements(slug, playoffs)).toHaveLength(7);
+      expect(liveTeamPlacements(publicRows, teams, slug, playoffs).size).toBe(
+        12,
+      );
+      expect(
+        playoffStandings(
+          slug,
+          publicRows.filter((f) => f.label !== "L5"),
+          playoffs,
+        ),
+      ).toEqual([]);
       expect(places[0].teamId).toBe(
         side === "home" ? final.homeTeamId : final.awayTeamId,
       );

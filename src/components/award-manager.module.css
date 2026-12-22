@@ -785,6 +785,20 @@
   margin: 0;
 }
 
+.thresholds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  gap: 0.85rem;
+}
+
+:global(.themed-site) .thresholds input[type="number"] {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.2rem;
+  border-radius: 0.6rem;
+}
+
 .weeksGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));

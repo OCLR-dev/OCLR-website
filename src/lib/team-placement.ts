@@ -1,4 +1,4 @@
-import { playoffFormat, playoffStandings } from "./playoff-format";
+import { playoffFormat, playoffStandings, type PlayoffVersion } from "./playoff-format";
 import { archiveTeamPlacement } from "./archive-placement";
 import {
   archiveWinner,
@@ -90,13 +90,14 @@ export function liveTeamPlacements(
   fixtures: readonly LiveFixture[],
   teamIds: readonly string[],
   slug?: string,
+  playoffs?: PlayoffVersion,
 ): Map<string, string> {
-  if (slug && playoffFormat(slug)) {
+  if (slug && playoffFormat(slug, playoffs)) {
     const matches = fixtures.filter(
       (f): f is LiveFixture & { id: string; label: string } => !!f.id && !!f.label,
     );
     return new Map(
-      playoffStandings(slug, matches).map((p) => [
+      playoffStandings(slug, matches, playoffs).map((p) => [
         p.teamId,
         placementLabel(p.start, p.end),
       ]),

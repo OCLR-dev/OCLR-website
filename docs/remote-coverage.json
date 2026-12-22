@@ -611,10 +611,11 @@
       "file": "src/app/admin/tournaments/new/page.tsx",
       "kind": "page",
       "authority": "saved-read",
-      "operations": ["getApiIdentity"],
+      "operations": ["getApiIdentity", "tournamentList"],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
+        "src/lib/tournament-reads.ts#tournamentList",
         "src/lib/public-read-models.ts / frontend-data.ts (getApiIdentity)"
       ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
@@ -674,14 +675,16 @@
     {
       "file": "src/app/amusement/liru/page.tsx",
       "kind": "page",
-      "authority": "static-or-local-interaction",
-      "operations": [],
+      "authority": "saved-read",
+      "operations": ["listPublicTournaments"],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
-      "services": [],
+      "services": [
+        "src/lib/public-read-models.ts / frontend-data.ts (listPublicTournaments)"
+      ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
       "authorization": "Existing publication/subject boundaries",
-      "adapter": "no database; repository content/navigation/preferences",
+      "adapter": "shared service wrapper → fixed v1 resource",
       "media": "Existing public assets",
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
@@ -2216,14 +2219,17 @@
     {
       "file": "src/app/docs/article/[article]/page.tsx",
       "kind": "page",
-      "authority": "static-or-local-interaction",
-      "operations": [],
+      "authority": "saved-read",
+      "operations": ["getPublicTournament", "listPublicTournaments"],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
-      "services": [],
+      "services": [
+        "src/lib/public-read-models.ts / frontend-data.ts (listPublicTournaments)",
+        "src/lib/public-read-models.ts / frontend-data.ts (getPublicTournament)"
+      ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
       "authorization": "Existing publication/subject boundaries",
-      "adapter": "no database; repository content/navigation/preferences",
+      "adapter": "shared service wrapper → fixed v1 resource",
       "media": "Existing public assets",
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
@@ -2244,14 +2250,16 @@
     {
       "file": "src/app/docs/article/page.tsx",
       "kind": "page",
-      "authority": "static-or-local-interaction",
-      "operations": [],
+      "authority": "saved-read",
+      "operations": ["listPublicTournaments"],
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
-      "services": [],
+      "services": [
+        "src/lib/public-read-models.ts / frontend-data.ts (listPublicTournaments)"
+      ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
       "authorization": "Existing publication/subject boundaries",
-      "adapter": "no database; repository content/navigation/preferences",
+      "adapter": "shared service wrapper → fixed v1 resource",
       "media": "Existing public assets",
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
@@ -2621,8 +2629,8 @@
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
-        "src/lib/public-competition.ts#publicCompetition",
         "src/lib/frontend-read-models.ts#publicEnrollment",
+        "src/lib/public-competition.ts#publicCompetition",
         "src/lib/brackets.ts#publicBracket"
       ],
       "test": "remote-e2e/full-site.spec.ts + integration/extended-read.test.ts",
@@ -2765,8 +2773,8 @@
       "commands": "Denied in remote mode; connection management and preference cookies remain separate",
       "metadata": "Same file; shared request adapter for dynamic data",
       "services": [
-        "src/lib/public-competition.ts#publicCompetition",
         "src/lib/frontend-read-models.ts#publicEnrollment",
+        "src/lib/public-competition.ts#publicCompetition",
         "src/lib/public-read-models.ts / frontend-data.ts (getApiIdentity)",
         "src/lib/mappool-reads.ts#publicMappools"
       ],

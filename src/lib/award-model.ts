@@ -6,9 +6,7 @@ import { z } from "zod";
 import { STATISTICS_SCORE_POLICY } from "./statistics-score";
 export const AWARD_POLICY = "relative-game-mean-v1";
 export type AwardPolicy =
-  | typeof AWARD_POLICY
-  | typeof YUMU_POLICY
-  | typeof MRA_V4_POLICY;
+  typeof AWARD_POLICY | typeof YUMU_POLICY | typeof MRA_V4_POLICY;
 /** Stored v1 reports stay readable; all current MRA award calculations use v4. */
 export const awardPolicySchema = z.enum([
   AWARD_POLICY,
@@ -29,9 +27,24 @@ export const awardWeekSchema = z
     (week) => Date.parse(week.startsAt) < Date.parse(week.endsAt),
     "Week end must follow its start.",
   );
+export const awardThresholdsSchema = z.strictObject({
+  mvp: z.number().int().positive(),
+  mip: z.number().int().positive(),
+  rookie: z.number().int().positive(),
+  rookieTier: z.number().int().positive(),
+});
+export type AwardThresholds = z.infer<typeof awardThresholdsSchema>;
+export const defaultAwardThresholds: AwardThresholds = {
+  mvp: 6,
+  mip: 5,
+  rookie: 5,
+  rookieTier: 4,
+};
+
 export const awardConfigurationSchema = z
   .object({
     weeks: z.array(awardWeekSchema).max(52),
+    thresholds: awardThresholdsSchema.optional(),
     policy: awardPolicySchema.default(MRA_V4_POLICY),
   })
   .strict()
@@ -99,6 +112,7 @@ export function weeklyStandings(
   tiers: AwardTier[],
   games: AwardGame[],
   policy: AwardPolicy = AWARD_POLICY,
+  thresholds: AwardThresholds = defaultAwardThresholds,
 ) {
   const totals = weeks.map(
     () => new Map<number, { units: bigint; count: number }>(),
@@ -219,18 +233,16 @@ export function weeklyStandings(
         const previousRating = index
           ? ratings[index - 1]?.players.find((p) => p.userId === userId)
           : undefined;
-        const performance =
-            isMraPolicy(policy)
-              ? Math.round((rating?.mra ?? 0) * 1e9)
-              : mean(value),
-          previousPerformance =
-            isMraPolicy(policy)
-              ? previousRating
-                ? Math.round(previousRating.mra * 1e9)
-                : null
-              : previous
-                ? mean(previous)
-                : null;
+        const performance = isMraPolicy(policy)
+            ? Math.round((rating?.mra ?? 0) * 1e9)
+            : mean(value),
+          previousPerformance = isMraPolicy(policy)
+            ? previousRating
+              ? Math.round(previousRating.mra * 1e9)
+              : null
+            : previous
+              ? mean(previous)
+              : null;
         return {
           userId,
           ...(rating ? { rating, ratingPlayerCount: rated!.playerCount } : {}),
@@ -258,15 +270,15 @@ export function weeklyStandings(
       ...week,
       candidates,
       mvp: leaders(
-        candidates.filter((row) => row.appearances >= 6),
+        candidates.filter((row) => row.appearances >= thresholds.mvp),
         "performance",
       ),
       mip: index
         ? leaders(
             candidates.filter(
               (row) =>
-                row.appearances >= 5 &&
-                row.previousAppearances >= 5 &&
+                row.appearances >= thresholds.mip &&
+                row.previousAppearances >= thresholds.mip &&
                 row.improvement !== null &&
                 row.improvement > 0,
             ),
@@ -275,7 +287,10 @@ export function weeklyStandings(
         : [],
       rookie: leaders(
         candidates.filter(
-          (row) => row.appearances >= 5 && row.tier !== null && row.tier >= 4,
+          (row) =>
+            row.appearances >= thresholds.rookie &&
+            row.tier !== null &&
+            row.tier >= thresholds.rookieTier,
         ),
         "performance",
       ),

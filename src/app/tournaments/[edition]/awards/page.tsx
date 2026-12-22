@@ -1,3 +1,4 @@
+import { defaultAwardThresholds } from "@/lib/award-model";
 import { Avatar } from "@/components/avatar";
 import { AwardPolicy } from "@/components/award-policy";
 import { AwardTable } from "@/components/award-table";
@@ -23,7 +24,9 @@ export async function generateMetadata({
   params: Promise<{ edition: string }>;
 }) {
   const tr = await getAppTranslations();
-  return { title: seasonPageTitle((await params).edition, tr("Weekly awards")) };
+  return {
+    title: seasonPageTitle((await params).edition, tr("Weekly awards")),
+  };
 }
 
 function shortRange(
@@ -59,6 +62,7 @@ async function Issue271Page({
   const requested = Number((await searchParams).week);
   const selectedRelease =
     orderedReleases.find((r) => r.week === requested) ?? orderedReleases[0];
+  const thresholds = selectedRelease?.thresholds ?? defaultAwardThresholds;
   const activePolicy = selectedRelease?.policy ?? "relative-game-mean-v1";
 
   return (
@@ -168,24 +172,30 @@ async function Issue271Page({
                     </div>
                     <div className={styles.kpiPill}>
                       <span className={styles.kpiLabel}>
-                        {tr("MVP threshold (6+)")}
+                        {tr("MVP threshold ({count}+)", {
+                          count: thresholds.mvp,
+                        })}
                       </span>
                       <span className={styles.kpiValue}>
                         {
                           selectedRelease.candidates.filter(
-                            (c) => c.appearances >= 6,
+                            (c) => c.appearances >= thresholds.mvp,
                           ).length
                         }
                       </span>
                     </div>
                     <div className={styles.kpiPill}>
                       <span className={styles.kpiLabel}>
-                        {tr("Rookie pool (T4+)")}
+                        {tr("Rookie pool (T{tier}+)", {
+                          tier: thresholds.rookieTier,
+                        })}
                       </span>
                       <span className={styles.kpiValue}>
                         {
                           selectedRelease.candidates.filter(
-                            (c) => c.tier !== null && c.tier >= 4,
+                            (c) =>
+                              c.tier !== null &&
+                              c.tier >= thresholds.rookieTier,
                           ).length
                         }
                       </span>
@@ -214,19 +224,27 @@ async function Issue271Page({
                           kind: "mvp",
                           kicker: "MOST VALUABLE PLAYER",
                           title: "MVP",
-                          rule: tr("6+ appearances"),
+                          rule: tr("{count}+ appearances", {
+                            count: thresholds.mvp,
+                          }),
                         },
                         {
                           kind: "mip",
                           kicker: "MOST IMPROVED PLAYER",
                           title: "MIP",
-                          rule: tr("Week 2+ · 5+ both weeks · positive gain"),
+                          rule: tr(
+                            "Week 2+ · {count}+ both weeks · positive gain",
+                            { count: thresholds.mip },
+                          ),
                         },
                         {
                           kind: "rookie",
                           kicker: "BEST ROOKIE",
                           title: tr("Best Rookie"),
-                          rule: tr("5+ appearances · Tier T4+"),
+                          rule: tr("{count}+ appearances · Tier T{tier}+", {
+                            count: thresholds.rookie,
+                            tier: thresholds.rookieTier,
+                          }),
                         },
                       ] as const
                     ).map(({ kind, kicker, title, rule }) => {
@@ -277,7 +295,8 @@ async function Issue271Page({
                                 const tierKind =
                                   player.tier === 0
                                     ? "captain"
-                                    : player.tier !== null && player.tier >= 4
+                                    : player.tier !== null &&
+                                        player.tier >= thresholds.rookieTier
                                       ? "rookie"
                                       : "drafted";
                                 return (
@@ -361,9 +380,7 @@ async function Issue271Page({
                                             value0: player.appearances,
                                           })}
                                         </span>
-                                        {isMraPolicy(
-                                          selectedRelease.policy,
-                                        ) &&
+                                        {isMraPolicy(selectedRelease.policy) &&
                                           player.ratingClass && (
                                             <PlayerClassBadge
                                               classification={
@@ -406,7 +423,7 @@ async function Issue271Page({
       )}
 
       <div className={styles.policySection} id="award-policy">
-        <AwardPolicy policy={activePolicy} />
+        <AwardPolicy policy={activePolicy} thresholds={thresholds} />
       </div>
     </div>
   );

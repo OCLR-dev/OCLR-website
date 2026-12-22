@@ -83,7 +83,7 @@ export async function draftCandidateSources(
     if (metric) {
       const ratings = await readListedPlayerRatings(
         candidates.map((player) => player.osuId),
-        false,
+        [],
       );
       const rated = candidates.flatMap((player) => {
         const snapshot = ratings.get(player.osuId)?.sip.api?.snapshot;

@@ -897,3 +897,18 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     transition: none;
   }
 }
+
+.home-layered-hero[data-brand="standard"] .home-hero-sky {
+  background-image: radial-gradient(ellipse at 75% 40%, #48375e, #171225 70%);
+}
+.home-season-number {
+  position: absolute;
+  left: 83%;
+  top: 54%;
+  font-size: clamp(0.9rem, 3.8vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1;
+  font-style: italic;
+  color: #ece0ff;
+  text-shadow: 0 0 0.5rem #9160f3;
+}

@@ -75,13 +75,13 @@ describe("historical MP statistics", () => {
     expect(archiveStatisticsTitle("s4", null, "Original")).toBe("Original");
     expect(archiveStatisticsTitle("s4", 99999999, "#REF!")).toBe("#99999999");
   });
-  it("shares exact S1–S10 support across public and staff entry points", () => {
+  it("keeps the default backfill bounded while supporting later numbered archives", () => {
     expect(statisticsSeasons).toEqual(
       Array.from({ length: 10 }, (_, i) => `s${i + 1}`),
     );
-    for (const slug of statisticsSeasons)
+    for (const slug of [...statisticsSeasons, "s11", "s123"])
       expect(supportsArchiveStatistics(slug)).toBe(true);
-    for (const slug of ["s0", "s11", "s5-beta", "S1", "s10-other", ""]) {
+    for (const slug of ["s0", "s011", "s5-beta", "S1", "s10-other", ""]) {
       expect(supportsArchiveStatistics(slug)).toBe(false);
     }
   });

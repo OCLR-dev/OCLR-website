@@ -48,8 +48,8 @@ The rounds, group matches and audit history are retained. Once the stage is
 empty, you can generate a new draw.
 
 In **Fixtures & results → Bracket**, open **Automatic knockout allocation**.
-Choose how to pair the published groups. For S11, use the three stages below.
-For other editions, map each wave to an existing knockout round.
+Choose how to pair the published groups. For the four-group template, use the three stages below.
+For the standard format, map each wave to an existing knockout round.
 With four groups, **Randomize group pairings** draws one of
 the three possible pairings and fills the selector for the next preview.
 Each pair starts with first place versus first place in the
@@ -69,7 +69,13 @@ complete linked brackets.
 
 ### S11 playoffs
 
-The [S11 draw](../src/lib/s11-playoffs.ts) binds each match to its bracket,
+Edition Admins can select the same versioned draw in general settings for
+another edition. An existing S11 configuration without a selection uses
+`four-groups-v1`. Other editions default to `standard`. The first knockout
+fixture locks the selection, including unpublished and manually entered games.
+The draw preview includes the selected version in its fingerprint.
+
+The [four-group draw](../src/lib/four-group-playoffs.ts) binds each match to its bracket,
 round, two entrants or sources, and pool stage. The four
 group winners enter the upper bracket. Second and third place enter the lower
 bracket. S11 defaults to A vs C and B vs D. W1 and W2 pair the group
@@ -285,10 +291,16 @@ then round their weekly mean half up to nine decimal places. Higher is better;
 percentage output has seven decimals. Missing/unverified scores and all-zero games
 require review rather than fabricated values. Excluded games do not count.
 
-MVP requires at least six appearances; MIP requires five in **both adjacent weeks**
+The default MVP threshold is six appearances. MIP requires five in **both adjacent weeks**
 and positive absolute improvement, from Week 2; Best Rookie requires five and an
 explicit Tier of T4, T5 or below. Awards are independent. Equal metrics remain tied;
 no hidden tiebreak is applied. Unknown Tier is not Rookie eligibility.
+
+Edition Admins can set the three appearance thresholds and first eligible
+Rookie Tier in the weekly award configuration. Each must be a positive integer.
+The released report retains its own thresholds. Changes mark earlier
+calculations stale until reviewed and republished. Migration 0176 leaves existing
+settings unset, preserving the historical default rules and fingerprints.
 
 Only approved, published result revisions feed the calculation. A newer unapproved
 import or correction does not replace the published revision. Admin reviews and
@@ -403,17 +415,17 @@ Conflicting recorded steps must be withdrawn in reverse order before changing
 an already-used order. Missing teams, rules, pool, policy, or stale dependencies
 are shown as missing configuration, never replaced with assumed tournament rules.
 
-S11 rounds with configured BO11/BO13 scoring offer an editable draft from the
-[published S11 v1.9 rules](https://oclr.org/tournaments/s11#rules): NF,
+The edition's `split-v1` template offers editable drafts for BO11/BO13 rounds based on the
+[published S11 v2.2 rules](https://oclr.org/tournaments/s11#rules): NF,
 60-second Ban, 90-second Pick and 120-second preparation, with the corresponding
 HD/HR/DT/FM/TB command Mods. The organizer confirmed the draft order on 2026-10-30:
 one Ban per team → one Pick per team → a second Ban per team → alternating Picks
 → TB (5:5 for BO11, 6:6 for BO13). Admins may edit this draft before saving.
-Room size and start countdown remain unset; the per-team disconnect replay
+Room size 16 and a 10-second countdown are tool defaults. Review them separately. The per-team disconnect replay
 allowance is not converted into a per-map replay cap. Disconnect adjudication,
 pauses and EX conditions still require referee review
 under the published rules; the template does not automate these judgments.
-Other seasons and existing saved policies are never replaced by S11 defaults.
+Existing saved policies take precedence. For compatibility, season 11 defaults to this template unless an Admin explicitly selects the standard editor.
 
 Round competition rules expose the sole editable **Best of (BO)** (#603).
 Required map wins are read-only and derived as `(BO + 1) / 2`; the referee form
@@ -450,7 +462,7 @@ by default. TB cannot be banned, even when a policy has no explicit TB step.
 
 **Repeated Mod Bans** controls whether the same team may Ban the same pool
 category again across the round's Ban phases. Admins may allow exception
-categories. New S11 drafts prohibit repeats except NM/FM. Existing policies
+categories. New `split-v1` drafts prohibit repeats except NM/FM. Existing policies
 without `banCategoryRules` retain allowed-repeat behavior; no backfill is applied.
 Opposing teams may Ban the same category. Only active Ban selections count;
 withdrawn selections and Picks do not. The server and the shared desktop model
@@ -736,11 +748,12 @@ its first start. Ban/TB entries, unconfigured EX counts and late declarations ar
 rejected. The versioned `declare_ex` action appends an audited `ex_declared` event
 under the existing session/fixture locks and idempotency rules. Replays retain the
 pick's EX declaration; withdrawing the pick removes it from active scoring input.
-Simulation declarations stay local. In S11 MP review, the site checks the
+Simulation declarations stay local. When EX Tier review is enabled (the default for S11 and its preview), MP review checks the
 recorded players against the official team rosters and the edition's published
 draft Tiers. Captains and T1 players are flagged by name. An unverified Tier
 requires individual review. A verified lineup can use the normal review
-suggestions. FM, usage limits, first-pick restrictions and final confirmation
+suggestions. Without this option, staff verify Tier eligibility manually.
+For S11, check the two-use allowance per side, opening picks, TB exclusion and any exceptional win manually. FM, usage limits, first-pick restrictions and final confirmation
 remain part of the existing review.
 
 MP review derives EX status from saved referee events, never from observed short

@@ -1,3 +1,4 @@
+import { getPublicEdition } from "@/lib/content";
 import { playoffFormat } from "@/lib/playoff-format";
 import { exhibitionNotice } from "@/lib/competition-stage";
 import { historicalPage } from "@/components/historical-archive";
@@ -43,7 +44,10 @@ async function Issue271Page({
     : null;
   const playoff =
     f.stage === "knockout"
-      ? playoffFormat(slug)?.games.find((game) => game.label === f.label)
+      ? playoffFormat(
+          slug,
+          (await getPublicEdition(slug))?.seasonSettings?.playoffs,
+        )?.games.find((game) => game.label === f.label)
       : undefined;
   const result = f.result;
   const nextStart = nextFixtureStart([f]);

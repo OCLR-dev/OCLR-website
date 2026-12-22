@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { WriteApiOperation } from "./write-api-contract";
 
-export const importedRatingsEdition = "s11";
 export const playerRatingCsvLimit = 2 * 1024 * 1024;
 
 export const importPlayerRatingsWrite = {
@@ -14,9 +13,9 @@ export const importPlayerRatingsWrite = {
     source: z.literal("etx"),
     csv: z.string().min(1).max(playerRatingCsvLimit),
   }),
-  summary: "Import S11 ETX ratings",
+  summary: "Import tournament ETX ratings",
   description:
-    "Requires manage_registrations in S11. Imports ETX ratings for accepted registrations matched by osu! ID. Changes and their audit event commit together.",
+    "Requires manage_registrations in an edition with ETX import enabled. Imports ETX ratings for accepted registrations matched by osu! ID. Changes and their audit event commit together.",
   successStatus: 200,
   successDescription: "Counts and a sample of unmatched CSV row numbers.",
   response: z.strictObject({
@@ -30,7 +29,7 @@ export const importPlayerRatingsWrite = {
     400: "Invalid or conflicting CSV records.",
     401: "Sign in as staff.",
     403: "Edition-scoped Admin permission and a same-origin browser are required.",
-    404: "S11 is unavailable.",
+    404: "The tournament or ETX import is unavailable.",
     409: "The tournament is archived.",
     413: "The request exceeds the import limit.",
     415: "A JSON request is required.",

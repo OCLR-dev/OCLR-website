@@ -1,9 +1,10 @@
+import { seasonSettings } from "./season-settings";
 import {
   assertPlayoffEntry,
   requirePlayoffSources,
   validatePlayoffFixture,
 } from "./playoff-operations";
-import { playoffFormat } from "./playoff-format";
+import { playoffFormat, type PlayoffVersion } from "./playoff-format";
 import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
@@ -505,6 +506,7 @@ async function bulkPublishFixtures(
   actor: User,
   slug: string,
   command: Extract<FixtureCommand, { action: "bulk_publish" }>,
+  playoffs: PlayoffVersion,
 ) {
   const ids = command.targets.map((target) => target.fixtureId);
   const rows = await tx
@@ -524,7 +526,7 @@ async function bulkPublishFixtures(
   if (!ordered.length) return;
   const official = await officialTeams(tx, slug);
   for (const before of ordered) {
-    await assertPlayoffEntry(tx, slug, before);
+    await assertPlayoffEntry(tx, slug, before, playoffs);
     if (
       (before.homeTeamId !== null &&
         !official.some((t) => t.id === before.homeTeamId)) ||
@@ -583,11 +585,15 @@ export async function fixtureCommand(
       )
         await tx.execute(sql`SELECT pg_advisory_xact_lock(17301)`);
       await tx.insert(editionState).values({ slug }).onConflictDoNothing();
-      await tx
+      const [lockedEdition] = await tx
         .select()
         .from(editionState)
         .where(eq(editionState.slug, slug))
         .for("update");
+      const playoffs = seasonSettings({
+        slug,
+        seasonSettings: lockedEdition?.configuration?.seasonSettings,
+      }).playoffs;
       await assertCapability(actor, "manage_fixtures", slug, tx);
       await assertOperationalEdition(slug, tx);
       if (c.action === "create_group_schedule") {
@@ -599,7 +605,7 @@ export async function fixtureCommand(
         return;
       }
       if (c.action === "bulk_publish") {
-        await bulkPublishFixtures(tx, actor, slug, c);
+        await bulkPublishFixtures(tx, actor, slug, c, playoffs);
         return;
       }
       if (c.action === "schedule_knockout") {
@@ -875,7 +881,7 @@ export async function fixtureCommand(
         return;
       }
       if (c.action === "publish") {
-        if (c.published) await assertPlayoffEntry(tx, slug, before!);
+        if (c.published) await assertPlayoffEntry(tx, slug, before!, playoffs);
         const official = await officialTeams(tx, slug);
         if (
           c.published &&
@@ -1114,7 +1120,7 @@ export async function fixtureCommand(
         [...allBefore.filter((f) => f.id !== candidateId), candidate],
         kinds,
       );
-      const format = playoffFormat(slug);
+      const format = playoffFormat(slug, playoffs);
       if (
         format &&
         (stage?.kind === "knockout" ||
@@ -1135,7 +1141,7 @@ export async function fixtureCommand(
           before,
         );
         if (candidate.status === "in_progress" || candidate.status === "ended")
-          await requirePlayoffSources(tx, slug, candidate);
+          await requirePlayoffSources(tx, slug, candidate, playoffs);
       }
       const pairingChanged =
         before?.publishedAt &&

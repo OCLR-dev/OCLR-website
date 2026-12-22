@@ -82,3 +82,11 @@ Apply migration `0069_commentator_tasks` before enabling these actions. Saved-re
 contract 1.17.0 adds commentary candidate/assignment fields and schedule conflict
 coverage. New Chinese action/error wording awaits organizer review. The supplied
 "解說" role name is retained.
+
+### Managing public stream rooms
+
+In the edition’s general settings, add the streamer's numeric osu! ID and
+confirmed public HTTPS room, then save. Only credited, authorized streamers
+on published fixtures receive links. The first edit replaces the legacy
+edition list, including when all rows are removed. New editions start empty.
+Archived fixtures continue to resolve rooms from their exact match credits.

@@ -1,3 +1,6 @@
+import { tournamentList } from "@/lib/tournament-reads";
+import { remoteMode } from "@/lib/data-source";
+import { previewCopy } from "@/lib/season-copy-server";
 import { CreateTournamentForm } from "@/components/tournament-editor";
 import { PageHeading } from "@/components/ui";
 import { getAppTranslations } from "@/i18n/server";
@@ -10,11 +13,22 @@ export async function generateMetadata() {
   return { title: tr("Create tournament") };
 }
 
-async function Issue271Page() {
+async function Issue271Page(source?: string) {
   const tr = await getAppTranslations();
 
   return authorizedPage(async () => {
-    await assertReadCapability(await requireUser(), "configure_tournament");
+    const actor = await requireUser();
+    await assertReadCapability(actor, "configure_tournament");
+    const sources = remoteMode()
+      ? []
+      : (await tournamentList(actor)).rows.map(({ slug, name }) => ({
+          slug,
+          name,
+        }));
+    const preview =
+      source && sources.some((s) => s.slug === source)
+        ? await previewCopy(actor, source)
+        : undefined;
     return (
       <>
         <PageHeading
@@ -23,12 +37,16 @@ async function Issue271Page() {
         >
           {tr("Start with a name. Add details when you’re ready.")}
         </PageHeading>
-        <CreateTournamentForm />
+        <CreateTournamentForm sources={sources} preview={preview} />
       </>
     );
   });
 }
 
-export default function Page() {
-  return remotePage(() => Issue271Page());
+export default function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ copyFrom?: string }>;
+}) {
+  return remotePage(async () => Issue271Page((await searchParams).copyFrom));
 }

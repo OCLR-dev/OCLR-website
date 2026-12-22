@@ -236,6 +236,7 @@ function AccountControl({
   );
 }
 export function Header({
+  tournaments = [],
   remote = false,
   user,
   themePreference,
@@ -244,6 +245,7 @@ export function Header({
   defaultAppearance = "default",
   appearancePreference,
 }: {
+  tournaments?: { href: string; label: string }[];
   remote?: boolean;
   user: Account | null;
   themePreference: ThemePreference;
@@ -263,19 +265,7 @@ export function Header({
     {
       href: "/tournaments",
       label: tr("Tournaments"),
-      children: [
-        { href: "/tournaments/s11", label: tr("S11 · Nebula Bloom") },
-        { href: "/tournaments/s10", label: tr("S10 · Skyline Pop") },
-        { href: "/tournaments/s9", label: tr("S9 · Glacier Blue") },
-        { href: "/tournaments/s8", label: tr("S8 · Sakura Circuit") },
-        { href: "/tournaments/s7", label: tr("S7 · Graphite Arena") },
-        { href: "/tournaments/s6", label: tr("S6 · Orbital Pulse") },
-        { href: "/tournaments/s5", label: tr("S5 · Prism Overture") },
-        { href: "/tournaments/s4", label: tr("S4 · Azure Brush") },
-        { href: "/tournaments/s3", label: tr("S3 · Frost Waltz") },
-        { href: "/tournaments/s2", label: tr("S2 · Verdant Prelude") },
-        { href: "/tournaments/s1", label: tr("S1 · Chromatic Origins") },
-      ],
+      children: tournaments.length ? tournaments : undefined,
     },
     {
       href: "/ranking",

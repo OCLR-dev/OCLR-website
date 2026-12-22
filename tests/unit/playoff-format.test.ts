@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { playoffFormat, playoffMatches } from "../../src/lib/playoff-format";
+import {
+  playoffFormat,
+  playoffMatches,
+  inPlayoffDraw,
+} from "../../src/lib/playoff-format";
 import { fourGroupPairings } from "../../src/lib/knockout-model";
 import { playoffCalendar } from "../../src/lib/playoff-calendar";
 import { zonedInstants } from "../../src/lib/edition-time";
 import { validatePlayoffTime } from "../../src/lib/playoff-operations";
 
-describe("S11 playoff draw", () => {
+describe("versioned four-group playoff draw", () => {
+  it("uses the selected version independently of the edition slug", () => {
+    expect(playoffFormat("summer-cup", "four-groups-v1")).toBe(
+      playoffFormat("s11"),
+    );
+    expect(playoffFormat("s11", "standard")).toBeUndefined();
+    expect(inPlayoffDraw("summer-cup", "reset", "four-groups-v1")).toBe(false);
+    expect(inPlayoffDraw("summer-cup", "reset", "standard")).toBe(true);
+    expect(inPlayoffDraw("summer-cup", "GF", "four-groups-v1")).toBe(true);
+  });
   const format = playoffFormat("s11")!;
   const groups = ["A", "B", "C", "D"].map((name) => ({
     key: name,

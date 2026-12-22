@@ -15,7 +15,11 @@ import {
   playoffFormat,
   playoffStandings,
   type PlayoffFormat,
+  type PlayoffVersion,
 } from "./playoff-format";
+import type { Edition } from "./editions";
+import { seasonSettings } from "./season-settings";
+import { readTournament } from "./tournament-reads";
 import { publicCompetition } from "./public-competition";
 import { SYSTEM_RESULT_APPROVER } from "./match-model";
 
@@ -119,6 +123,36 @@ export function validatePlayoffFixture(
   );
 }
 
+/** Caller holds the edition row lock shared by all fixture writers.
+ * Each saved game uses the edition's immutable, versioned graph. */
+export async function assertPlayoffTemplateChange(
+  tx: Tx,
+  before: Edition,
+  next: Edition,
+) {
+  if (seasonSettings(before).playoffs === seasonSettings(next).playoffs) return;
+  const [existing] = await tx
+    .select({ id: fixtures.id })
+    .from(fixtures)
+    .innerJoin(tournamentRounds, eq(fixtures.roundId, tournamentRounds.id))
+    .innerJoin(
+      tournamentStages,
+      eq(tournamentRounds.stageId, tournamentStages.id),
+    )
+    .where(
+      and(
+        eq(fixtures.editionSlug, before.slug),
+        eq(tournamentStages.kind, "knockout"),
+      ),
+    )
+    .limit(1);
+  if (existing)
+    throw new HttpError(
+      409,
+      "The playoff format is locked while knockout fixtures exist.",
+    );
+}
+
 type DrawEntry = Pick<
   Fixture,
   "roundId" | "label" | "homeSourceId" | "awaySourceId"
@@ -130,8 +164,9 @@ export async function assertPlayoffEntry(
   tx: Tx,
   slug: string,
   fixture: DrawEntry,
+  playoffs: PlayoffVersion,
 ) {
-  const format = playoffFormat(slug);
+  const format = playoffFormat(slug, playoffs);
   if (!format) return;
   const game = format.games.find((g) => g.label === fixture.label);
   if (
@@ -166,9 +201,14 @@ export async function requirePlayoffSources(
   tx: Tx,
   slug: string,
   fixture: DrawEntry & Pick<Fixture, "id" | "homeTeamId" | "awayTeamId">,
+  version?: PlayoffVersion,
 ) {
-  if (!playoffFormat(slug)) return;
-  await assertPlayoffEntry(tx, slug, fixture);
+  const playoffs =
+    version ??
+    seasonSettings((await readTournament(slug, tx))?.edition ?? { slug })
+      .playoffs;
+  if (!playoffFormat(slug, playoffs)) return;
+  await assertPlayoffEntry(tx, slug, fixture, playoffs);
   if (!fixture.homeSourceId && !fixture.awaySourceId) return;
   const live = (await publicCompetition(slug, tx))?.fixtures.find(
     (f) => f.id === fixture.id,
@@ -194,8 +234,9 @@ export async function applyPlayoffResult(
   slug: string,
   id: string,
   actorId: number,
+  playoffs: PlayoffVersion,
 ) {
-  const format = playoffFormat(slug);
+  const format = playoffFormat(slug, playoffs);
   if (!format) return;
   const live = (await publicCompetition(slug, tx))?.fixtures ?? [];
   const match = live.find((f) => f.id === id);
@@ -210,7 +251,7 @@ export async function applyPlayoffResult(
       "A playoff match needs a decisive published result.",
     );
   if (match.label === format.final) {
-    const places = playoffStandings(slug, live);
+    const places = playoffStandings(slug, live, playoffs);
     if (!places.length)
       throw new HttpError(
         409,

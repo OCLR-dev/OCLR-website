@@ -24,7 +24,7 @@ export function KnockoutScheduler({
   data: FixtureWorkspace;
 }) {
   const tr = useAppTranslations();
-  const format = playoffFormat(slug);
+  const format = playoffFormat(slug, data.playoffs);
   const sourceStages = data.stages.filter(
     ({ groupsPublishedAt, groupConfiguration, kind }) =>
       kind === "group" &&
@@ -94,10 +94,11 @@ export function KnockoutScheduler({
         </summary>
         {format ? (
           <>
-            <PlayoffGuide slug={slug} />
+            <PlayoffGuide slug={slug} playoffs={data.playoffs} />
             <PlayoffScheduler
               key={JSON.stringify([
                 data.timeZone,
+                data.playoffWeeks,
                 ...Array.from(existing.values(), (f) => [f.id, f.version]),
               ])}
               data={data}

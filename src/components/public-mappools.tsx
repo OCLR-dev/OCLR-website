@@ -1,5 +1,5 @@
 "use client";
-import { playoffFormat } from "@/lib/playoff-format";
+import { playoffFormat, type PlayoffVersion } from "@/lib/playoff-format";
 
 import Link from "next/link";
 import { useId, useMemo } from "react";
@@ -53,6 +53,7 @@ function poolStageArtwork(pool: Pool) {
 export function PublicMappools({
   pools: published,
   playoffPools = {},
+  playoffs,
   initialPoolId,
   initialBid,
   initialSlot,
@@ -63,6 +64,7 @@ export function PublicMappools({
   reviewSummaries,
 }: {
   pools: Pool[];
+  playoffs?: PlayoffVersion;
   playoffPools?: Record<string, string>;
   initialPoolId?: string;
   initialBid?: string;
@@ -76,7 +78,9 @@ export function PublicMappools({
   const tr = useAppTranslations();
   const id = useId();
   const mapped = new Set(Object.values(playoffPools));
-  const complete = playoffFormat(slug)?.pools.every((name) => mapped.has(name));
+  const complete = playoffFormat(slug, playoffs)?.pools.every((name) =>
+    mapped.has(name),
+  );
   const pools = (["group", "knockout", "exhibition"] as const).flatMap(
     (stage) =>
       published.filter(

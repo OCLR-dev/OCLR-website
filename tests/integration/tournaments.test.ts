@@ -10,6 +10,8 @@ import {
 import { and, eq, sql } from "drizzle-orm";
 import { assertTestDatabase } from "../database";
 import { db, closeDb } from "../../src/db";
+import { syntheticRefereePolicy } from "../fixtures/referee";
+import { previewCopy } from "../../src/lib/season-copy-server";
 import { createTournament, tournamentCommand } from "../../src/lib/tournaments";
 import {
   tournamentForAdmin,
@@ -24,6 +26,10 @@ import {
   editionState,
   editionRevisions,
   editionEvents,
+  tournamentStages,
+  tournamentRounds,
+  awardSettings,
+  refereeRoundPolicies,
   registrations,
   captains,
 } from "../../src/db/schema";
@@ -33,7 +39,7 @@ import {
   privateTournamentListModel,
 } from "../../src/lib/public-read-models";
 import { collectionPage } from "../../src/lib/read-api";
-import { getPublicEdition } from "../../src/lib/content";
+import { getPublicEdition, publishedResultBrand } from "../../src/lib/content";
 import { draftCommand, pickPlayer } from "../../src/lib/draft";
 import { publicDraft, staffDraft } from "../../src/lib/draft-reads";
 import { prepareDraft } from "../fixtures/draft";
@@ -129,6 +135,191 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     await closeDb();
     vi.unstubAllEnvs();
   });
+  it("copies only selected settings from an authorized current revision into one private draft", async () => {
+    const source = edition.slug;
+    const { revision, digest } = await previewCopy(admin, source);
+    const input = {
+      slug: "s12",
+      name: "Test 12",
+      season: "12",
+      confirmed: true,
+      copy: { source, revision, digest, sections: ["general", "questions"] },
+    };
+    await expect(previewCopy(mapper, source)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(
+      createTournament(admin, {
+        ...input,
+        copy: { ...input.copy, revision: revision + 1 },
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await readTournament("s12")).toBeUndefined();
+    const { edition: created } = await createTournament(admin, input);
+    expect(created).toMatchObject({
+      slug: "s12",
+      name: "Test 12",
+      season: "12",
+      published: false,
+      registration: null,
+      rules: null,
+      status: "upcoming",
+      schedule: [],
+      summary: edition.summary,
+      questionTemplate: edition.registration?.questions ?? [],
+    });
+    expect(created.streamerRooms).toBeUndefined();
+    await expect(createTournament(admin, input)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(await auditEvents()).toHaveLength(1);
+    expect((await previewCopy(admin, source)).digest).toBe(digest);
+  });
+  it("keeps the result artwork choice in the published delivery worker", async () => {
+    const settings = {
+      branding: "standard",
+      artwork: { dashboard: "nebula-v1", result: "nebula-v1" },
+      ratingImport: true,
+    };
+    await db()
+      .update(editionState)
+      .set({
+        configuration: sql`jsonb_set(${editionState.configuration}, '{seasonSettings}', ${JSON.stringify(settings)}::jsonb)`,
+      })
+      .where(eq(editionState.slug, edition.slug));
+    expect(
+      (await getPublicEdition(edition.slug))?.seasonSettings?.artwork,
+    ).not.toHaveProperty("result");
+    expect(await publishedResultBrand(edition.slug)).toEqual({
+      name: edition.name,
+      seasonSettings: {
+        branding: "standard",
+        artwork: { result: "nebula-v1" },
+      },
+    });
+    await db()
+      .update(editionState)
+      .set({
+        configuration: sql`jsonb_set(${editionState.configuration}, '{published}', 'false')`,
+      })
+      .where(eq(editionState.slug, edition.slug));
+    expect(await publishedResultBrand(edition.slug)).toBeUndefined();
+  });
+  it("rechecks dependent records and remaps copied rounds without reusing identities or award dates", async () => {
+    const source = edition.slug;
+    const [stage] = await db()
+      .insert(tournamentStages)
+      .values({ editionSlug: source, kind: "group" })
+      .returning();
+    const [round] = await db()
+      .insert(tournamentRounds)
+      .values({
+        editionSlug: source,
+        stageId: stage.id,
+        name: "Group",
+        position: 1,
+        standingsRules: {
+          version: "old",
+          winPoints: 3,
+          lossPoints: 0,
+          drawPoints: null,
+          tiebreakers: ["points", "map_difference", "maps_won"],
+        },
+      })
+      .returning();
+    const make = async () => {
+      const { revision, digest } = await previewCopy(admin, source);
+      return {
+        slug: "advanced",
+        name: "Synthetic",
+        season: "23",
+        confirmed: true,
+        copy: {
+          source,
+          revision,
+          digest,
+          sections: ["awards", "rounds", "referee", "ratings", "branding"],
+        },
+      };
+    };
+    const stale = await make();
+    const thresholds = { mvp: 7, mip: 6, rookie: 5, rookieTier: 4 };
+    await db()
+      .insert(awardSettings)
+      .values({
+        editionSlug: source,
+        thresholds,
+        weeks: [
+          {
+            number: 1,
+            startsAt: "2026-01-01T00:00:00Z",
+            endsAt: "2026-01-07T00:00:00Z",
+          },
+        ],
+      });
+    await expect(createTournament(admin, stale)).rejects.toMatchObject({
+      status: 409,
+    });
+    // Failure after inserting the new season, awards and round rolls all of them back.
+    const incompatible = structuredClone(syntheticRefereePolicy);
+    incompatible.steps.at(-1)!.tiedAt = 2;
+    await db().insert(refereeRoundPolicies).values({
+      editionSlug: source,
+      roundId: round.id,
+      revision: 4,
+      policy: incompatible,
+      updatedBy: admin.osuId,
+    });
+    await expect(createTournament(admin, await make())).rejects.toMatchObject({
+      status: expect.toBeOneOf([400, 409]),
+    });
+    expect(await readTournament("advanced")).toBeUndefined();
+    await db()
+      .update(refereeRoundPolicies)
+      .set({ policy: syntheticRefereePolicy, revision: 5 })
+      .where(eq(refereeRoundPolicies.roundId, round.id));
+    const input = await make();
+    const created = await createTournament(admin, input);
+    expect(created.edition.seasonSettings).toMatchObject({
+      ratings: false,
+      branding: "standard",
+    });
+    const [target] = await db()
+      .select()
+      .from(tournamentRounds)
+      .where(eq(tournamentRounds.editionSlug, input.slug));
+    expect(target.id).not.toBe(round.id);
+    expect(target.stageId).not.toBe(stage.id);
+    expect(target.standingsRules?.version).not.toBe("old");
+    expect(target.standingsRules?.tiebreakers).toEqual(
+      round.standingsRules?.tiebreakers,
+    );
+    const [awards] = await db()
+      .select()
+      .from(awardSettings)
+      .where(eq(awardSettings.editionSlug, input.slug));
+    expect(awards).toMatchObject({ weeks: [], tiers: [], thresholds });
+    expect(
+      await db()
+        .select()
+        .from(refereeRoundPolicies)
+        .where(eq(refereeRoundPolicies.editionSlug, input.slug)),
+    ).toMatchObject([
+      { roundId: target.id, revision: 1, policy: syntheticRefereePolicy },
+    ]);
+    await db()
+      .update(refereeRoundPolicies)
+      .set({ revision: 2 })
+      .where(eq(refereeRoundPolicies.roundId, target.id));
+    expect(
+      (
+        await db()
+          .select()
+          .from(refereeRoundPolicies)
+          .where(eq(refereeRoundPolicies.roundId, round.id))
+      )[0].revision,
+    ).toBe(5);
+  });
   it("orders authorized lists and API pagination by numeric season before slicing", async () => {
     await seedEditions(
       [10, 11, 7, 8, 9, 12, 4, 6, 3, 5].map((season) => ({
@@ -217,13 +408,16 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     };
     const path = changeTournamentWrite.path.replace("{edition}", "s12");
     const update = (extra: object = {}) =>
-      changeRoute(post(path, {
-        ...payload,
-        action: "general",
-        expectedRevision: 0,
-        confirmed: true,
-        ...extra,
-      }), { params: Promise.resolve({ edition: "s12" }) });
+      changeRoute(
+        post(path, {
+          ...payload,
+          action: "general",
+          expectedRevision: 0,
+          confirmed: true,
+          ...extra,
+        }),
+        { params: Promise.resolve({ edition: "s12" }) },
+      );
     vi.mocked(requireUser).mockResolvedValue(mapper);
     expect((await update()).status).toBe(403);
     vi.mocked(requireUser).mockResolvedValue(admin);
@@ -631,11 +825,13 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
   it("creates only an unpublished configuration, audits its actor and rejects duplicate or mutable slugs", async () => {
     vi.mocked(requireUser).mockResolvedValue(admin);
     const createThroughBrowser = () =>
-      createRoute(post(createTournamentWrite.path, {
-        ...fields,
-        slug: "s12",
-        confirmed: true,
-      }));
+      createRoute(
+        post(createTournamentWrite.path, {
+          ...fields,
+          slug: "s12",
+          confirmed: true,
+        }),
+      );
     const saved = await tournamentResponse(await createThroughBrowser(), 201);
     expect(saved.edition).toMatchObject({
       slug: "s12",
@@ -960,7 +1156,13 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     const { name, season, summary, status, timeZone, branding } = saved.edition;
     const update = () =>
       change(saved.revision, "general", {
-        name, season, summary, status, timeZone, branding, rosterCapacity: 4,
+        name,
+        season,
+        summary,
+        status,
+        timeZone,
+        branding,
+        rosterCapacity: 4,
       });
     const revisions = () =>
       db()
@@ -1000,7 +1202,10 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     const updated = await update();
     expect(updated.revision).toBe(saved.revision + 1);
     expect(updated.edition.rosterCapacity).toBe(4);
-    expect(await revisions()).toEqual([...history, { version: updated.revision }]);
+    expect(await revisions()).toEqual([
+      ...history,
+      { version: updated.revision },
+    ]);
     const after = await staffDraft(admin, slug);
     expect(after.edition?.setupVersion).toBe(before.edition!.setupVersion + 1);
     expect(after.teams.map(({ team }) => team.capacity)).toEqual([4, 4]);

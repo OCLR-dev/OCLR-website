@@ -1,4 +1,8 @@
 "use client";
+import { StreamerRoomsEditor, useStreamerRooms } from "./streamer-rooms-editor";
+import { seasonSettings, type SeasonSettings } from "@/lib/season-settings";
+import { CopyFields } from "./season-copy-fields";
+import type { CopyPreview, Section } from "@/lib/season-copy";
 import controls from "./compact-controls.module.css";
 import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
 import { ezScoreMultiplierSchema } from "@/lib/statistics-score";
@@ -260,7 +264,14 @@ function IdentityFields({
   );
 }
 
-export function CreateTournamentForm() {
+export function CreateTournamentForm({
+  sources = [],
+  preview,
+}: { sources?: { slug: string; name: string }[]; preview?: CopyPreview } = {}) {
+  const [season, setSeason] = useState("");
+  const [sections, setSections] = useState<Section[]>([]);
+  const [source, setSource] = useState(preview?.source ?? "");
+  const loading = source !== (preview?.source ?? "");
   const tr = useAppTranslations();
 
   const router = useRouter();
@@ -272,6 +283,7 @@ export function CreateTournamentForm() {
   const [error, setError] = useState("");
   async function create(event: FormEvent) {
     event.preventDefault();
+    if (loading || (preview && !sections.length)) return;
     setPending(true);
     setError("");
     try {
@@ -281,6 +293,15 @@ export function CreateTournamentForm() {
         body: JSON.stringify({
           name,
           slug,
+          ...(season.trim() && { season }),
+          ...(preview && {
+            copy: {
+              source: preview.source,
+              revision: preview.revision,
+              digest: preview.digest,
+              sections,
+            },
+          }),
           confirmed: true,
         } satisfies CreateTournamentInput),
       });
@@ -319,6 +340,15 @@ export function CreateTournamentForm() {
             }}
           />
         </label>
+        <label className="field">
+          {tr("Season")}
+          <input
+            maxLength={40}
+            value={season}
+            required={!!preview}
+            onChange={(e) => setSeason(e.target.value)}
+          />
+        </label>
         <div className={styles.slugRow}>
           <p className={styles.slugPreview} id="slug-help">
             /tournaments/{slug || "…"} {tr(" · Permanent after creation.")}
@@ -354,13 +384,62 @@ export function CreateTournamentForm() {
             </label>
           </div>
         )}
+        {sources.length > 0 && (
+          <label className="field">
+            {tr("Copy settings from")}
+            <select
+              disabled={pending}
+              value={source}
+              onChange={(e) => {
+                const next = e.target.value;
+                setSource(next);
+                setSections([]);
+                setError("");
+                router.replace(
+                  next
+                    ? `/admin/tournaments/new?copyFrom=${encodeURIComponent(next)}`
+                    : "/admin/tournaments/new",
+                  { scroll: false },
+                );
+              }}
+            >
+              <option value="">{tr("Blank tournament")}</option>
+              {sources.map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.name} ({s.slug})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {preview && !loading && (
+          <CopyFields
+            key={preview.digest}
+            preview={preview}
+            sections={sections}
+            onChange={setSections}
+          />
+        )}
         {error && (
           <p role="alert" className="notice error-text">
             {tr(error)}
           </p>
         )}
         <div className={styles.createFooter}>
-          <button className={styles.createSubmit} disabled={pending}>
+          <button
+            className={styles.createSubmit}
+            disabled={
+              pending ||
+              loading ||
+              Boolean(
+                preview &&
+                (!sections.length ||
+                  !season.trim() ||
+                  !slug ||
+                  slug === source),
+              )
+            }
+          >
             {pending ? tr("Creating…") : tr("Create private draft")}
           </button>
         </div>
@@ -438,6 +517,18 @@ function General({ data, saved }: EditorProps) {
     timeZone: data.edition.timeZone,
     branding: data.edition.branding,
   });
+  const [changes, setChanges] = useState<SeasonSettings>({});
+  const [settingsRevision, setSettingsRevision] = useState(data.revision);
+  if (settingsRevision !== data.revision) {
+    setSettingsRevision(data.revision);
+    setChanges({});
+  }
+  const selected = seasonSettings({
+    ...data.edition,
+    season: value.season,
+    seasonSettings: { ...data.edition.seasonSettings, ...changes },
+  });
+  const rooms = useStreamerRooms(data.edition);
   const [status, setStatus] = useState(data.edition.status);
   const [rosterCapacity, setRosterCapacity] = useState(
     data.edition.rosterCapacity?.toString() ?? "",
@@ -523,6 +614,104 @@ function General({ data, saved }: EditorProps) {
           </label>
         </IdentityFields>
 
+        {!data.edition.archive && (
+          <fieldset className={`settings-card form-stack ${controls.fields}`}>
+            <legend>{tr("Season templates")}</legend>
+            {(
+              [
+                [
+                  "playoffs",
+                  tr("Four groups, 12 teams, single Grand Final"),
+                  "four-groups-v1",
+                ],
+                ["referee", tr("BO11 / BO13 split bans (v1)"), "split-v1"],
+                [
+                  "exTiers",
+                  tr("Check EX lineups against published draft tiers"),
+                  true,
+                ],
+                ["branding", tr("Use Nebula Bloom artwork"), "nebula-v1"],
+                ["ratingImport", tr("Allow ETX imports"), true],
+                [
+                  "ratingRefresh",
+                  tr("Refresh SIP and ETX for accepted players"),
+                  true,
+                ],
+                ["ratings", tr("Show player ratings in this tournament"), true],
+              ] as const
+            ).map(([key, label, on]) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  checked={selected[key] === on}
+                  onChange={(e) =>
+                    setChanges({
+                      ...changes,
+                      [key]: e.target.checked
+                        ? on
+                        : on === true
+                          ? false
+                          : "standard",
+                    })
+                  }
+                />{" "}
+                {label}
+              </label>
+            ))}
+            <details>
+              <summary>{tr("Artwork by page")}</summary>
+              <div className="settings-artwork-grid">
+                {(
+                  [
+                    ["banner", tr("Tournament banner")],
+                    ["dashboard", tr("Admin dashboard")],
+                    ["draft", tr("Draft broadcast")],
+                    ["result", tr("Discord result image")],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label className="field" key={key}>
+                    {label}
+                    <select
+                      value={selected.artwork[key] ?? ""}
+                      onChange={(e) => {
+                        const artwork = { ...selected.artwork };
+                        const value = e.target.value;
+                        if (value === "standard" || value === "nebula-v1")
+                          artwork[key] = value;
+                        else delete artwork[key];
+                        setChanges({ ...changes, artwork });
+                      }}
+                    >
+                      <option value="">{tr("Use tournament default")}</option>
+                      <option value="standard">{tr("Standard")}</option>
+                      <option value="nebula-v1">
+                        {tr("S11 · Nebula Bloom")}
+                      </option>
+                    </select>
+                  </label>
+                ))}
+              </div>
+            </details>
+            {selected.playoffs === "four-groups-v1" && (
+              <label className="field">
+                {tr("Suggested playoff schedule (weeks)")}
+                <select
+                  value={selected.playoffWeeks}
+                  onChange={(e) =>
+                    setChanges({
+                      ...changes,
+                      playoffWeeks: e.target.value === "4" ? 4 : 3,
+                    })
+                  }
+                >
+                  <option>3</option>
+                  <option>4</option>
+                </select>
+              </label>
+            )}
+          </fieldset>
+        )}
+        <StreamerRoomsEditor {...rooms} />
         <div className={styles.generalCards}>
           <fieldset className="settings-card form-stack">
             <legend className={styles.visuallyHiddenLegend}>
@@ -637,6 +826,8 @@ function General({ data, saved }: EditorProps) {
           fields={{
             ...value,
             status,
+            ...(Object.keys(changes).length ? { seasonSettings: changes } : {}),
+            ...rooms.fields,
             coachesEnabled,
             fmPolicy,
             ezScoreMultiplier:
@@ -654,7 +845,7 @@ function General({ data, saved }: EditorProps) {
             defaultAppearance: appearance === "site" ? null : appearance,
           }}
           label={tr("Save general settings")}
-          disabled={!validEzMultiplier}
+          disabled={!validEzMultiplier || !rooms.valid}
           confirmation={
             status === "completed" && data.edition.status !== "completed"
           }
@@ -982,7 +1173,9 @@ function Registration({ data, saved }: EditorProps) {
   const [opensValid, setOpensValid] = useState(Boolean(opensAt));
   const [closesValid, setClosesValid] = useState(Boolean(closesAt));
   const [withdrawValid, setWithdrawValid] = useState(true);
-  const [questions, setQuestions] = useState(e.registration?.questions ?? []);
+  const [questions, setQuestions] = useState(
+    e.registration?.questions ?? e.questionTemplate ?? [],
+  );
   const [publicIntroductionQuestionId, setPublicIntroductionQuestionId] =
     useState(e.registration?.publicIntroductionQuestionId ?? "");
   const registration = configured

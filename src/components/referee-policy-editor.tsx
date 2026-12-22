@@ -14,7 +14,7 @@ import {
 import {
   defaultRefereeCommandValues,
   standardRefereeCategoryMods,
-  s11RefereeSteps,
+  twoBanRefereeSteps,
   type RefereeDefaults,
 } from "@/lib/referee-defaults";
 import { RefereeStepEditor } from "./referee-step-editor";
@@ -441,7 +441,7 @@ export function RefereePolicyEditor({
                   onChange={(event) => {
                     setPlacement(event.target.value);
                     const generated = event.target.value
-                      ? s11RefereeSteps(
+                      ? twoBanRefereeSteps(
                           wins,
                           event.target.value as "split" | "opening",
                         )

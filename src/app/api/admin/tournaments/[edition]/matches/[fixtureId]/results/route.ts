@@ -1,4 +1,3 @@
-import { playoffFormat } from "@/lib/playoff-format";
 import { withFrontendReadRequest } from "@/lib/next-frontend-request";
 import { NextResponse } from "next/server";
 import { notifyLiveSnapshot, scheduleLiveChannel } from "@/lib/live-snapshot";
@@ -47,7 +46,7 @@ export async function POST(
     );
     if (result.publicChanged) {
       revalidateCommittedPath(`/tournaments/${edition}`, "layout");
-      if (playoffFormat(edition))
+      if (result.review.context.round?.stage === "knockout")
         revalidateCommittedPath(`/admin/tournaments/${edition}`, "layout");
       await notifyLiveSnapshot(scheduleLiveChannel(edition));
       scheduleCommittedRankingRefresh();

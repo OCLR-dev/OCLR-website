@@ -1,3 +1,6 @@
+import { readCopyPreview, saveCopiedRounds } from "./season-copy-server";
+import { selectedOptions } from "./season-copy";
+import { assertPlayoffTemplateChange } from "./playoff-operations";
 import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
@@ -58,12 +61,19 @@ export async function createTournament(actor: User, input: unknown) {
   const parsed = createTournamentWrite.request.safeParse(input);
   invalid(parsed);
   if (!parsed.success) throw new HttpError(400, "Invalid tournament.");
-  const { slug: requestedSlug, confirmed: _confirmed, ...fields } = parsed.data;
+  const {
+    slug: requestedSlug,
+    confirmed: _confirmed,
+    copy,
+    ...fields
+  } = parsed.data;
   const slug =
     requestedSlug ??
     (suggestEditionSlug(fields.name) || `oclr-${randomUUID().slice(0, 8)}`);
   void _confirmed;
-  const e = editionSchema.parse({
+  if (copy && (!requestedSlug || !fields.season))
+    throw new HttpError(400, "Enter a new season and permanent slug.");
+  const blank = editionSchema.parse({
     slug,
     ...fields,
     published: false,
@@ -74,21 +84,63 @@ export async function createTournament(actor: User, input: unknown) {
     registration: null,
     schedule: [],
   });
-  const { slug: _slug, ...configuration } = e;
-  void _slug;
+
   try {
     await db().transaction(async (tx) => {
       await assertCapability(actor, "configure_tournament", undefined, tx);
-      await tx.insert(editionState).values({ slug, configuration });
+      const preview = copy && (await readCopyPreview(tx, actor, copy.source));
+      if (
+        copy &&
+        (copy.revision !== preview?.revision || copy.digest !== preview.digest)
+      )
+        throw new HttpError(
+          409,
+          "Source settings changed. Reload the preview.",
+        );
+      const chosen =
+        preview && copy
+          ? selectedOptions(preview.options, copy.sections)
+          : undefined;
+      const draftPreset = copy?.sections.includes("draft")
+        ? preview?.advanced.draftPreset
+        : undefined;
+      if (
+        copy?.sections.includes("draft") &&
+        (!draftPreset ||
+          (chosen?.fields.rosterCapacity != null &&
+            draftPreset.rounds >= chosen.fields.rosterCapacity))
+      )
+        throw new HttpError(
+          409,
+          "Check the draft order and roster capacity before copying.",
+        );
+      const { slug: _slug, ...configuration } = editionSchema.parse({
+        ...blank,
+        ...chosen?.fields,
+        ...(draftPreset && { draftPreset }),
+      });
+      void _slug;
+      await tx
+        .insert(editionState)
+        .values({ slug, configuration, ...chosen?.fm });
       await tx
         .insert(editionRevisions)
         .values({ editionSlug: slug, version: 0, configuration });
+      if (preview && copy)
+        await saveCopiedRounds(
+          tx,
+          actor,
+          slug,
+          preview.advanced,
+          copy.sections,
+        );
       await tx.insert(editionEvents).values({
         editionSlug: slug,
         actorId: actor.osuId,
         kind: "tournament_create",
         detail: {
           entity: { type: "tournament", id: slug },
+          ...(copy && { copy }),
           before: null,
           after: { configuration, revision: 0 },
         },
@@ -436,6 +488,10 @@ export async function tournamentCommand(
     if (c.action === "general")
       next = {
         ...e,
+        ...(c.seasonSettings && {
+          seasonSettings: { ...e.seasonSettings, ...c.seasonSettings },
+        }),
+        ...(c.streamerRooms && { streamerRooms: c.streamerRooms }),
         name: c.name,
         season: c.season,
         summary: c.summary,
@@ -459,6 +515,7 @@ export async function tournamentCommand(
             ? { ...e.registration, enabled: false }
             : e.registration,
       };
+    if (c.action === "general") await assertPlayoffTemplateChange(tx, e, next);
     if (c.action === "rules") {
       if (
         c.rules &&
@@ -488,6 +545,7 @@ export async function tournamentCommand(
         if (blockers.length) throw new HttpError(409, blockers.join(" "));
       }
       next = { ...e, registration: c.registration };
+      delete next.questionTemplate;
     }
     if (c.action === "schedule") next = { ...e, schedule: c.schedule };
     if (c.action === "publication")

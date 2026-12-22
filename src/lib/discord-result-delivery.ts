@@ -16,7 +16,7 @@ import { drainMatchReminders } from "./discord-match-reminders";
 import { drainDiscordNextMatches } from "./discord-next-matches";
 import { drainDiscordMappools } from "./discord-mappool-delivery";
 import { drainDiscordProposals } from "./discord-schedule-delivery";
-import { getPublicEdition } from "./content";
+import { publishedResultBrand } from "./content";
 import { remoteMode } from "./data-source";
 import { renderDiscordResultImage } from "./discord-result-image";
 import { publishedRundown } from "./discord-result-rundown";
@@ -105,7 +105,7 @@ async function sendDiscordResult(
   const edition =
     job.publishedRevision === null
       ? null
-      : await getPublicEdition(job.editionSlug);
+      : await publishedResultBrand(job.editionSlug);
   const competition = edition ? await publicCompetition(job.editionSlug) : null;
   const fixture = competition?.fixtures.find(
     (item) => item.id === job.fixtureId,
@@ -140,6 +140,7 @@ async function sendDiscordResult(
         publicScore,
         rundown.rows,
         discordTranslator(setting.locale),
+        edition!.seasonSettings,
       );
     } catch {
       console.error(

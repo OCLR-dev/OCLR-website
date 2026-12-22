@@ -1,0 +1,76 @@
+import { seasonSettings } from "./season-settings";
+import type { z } from "zod";
+import type { copyRequest } from "./tournament-write-contracts";
+import { coachingEnabled, type Edition } from "./editions";
+import type { FmPolicy } from "./mappool-model";
+
+export type CopyRequest = z.infer<typeof copyRequest>;
+export type Section = CopyRequest["sections"][number];
+
+// Only allowlisted configuration may cross the edition boundary.
+export function copyOptions(e: Edition, fm: FmPolicy) {
+  return {
+    settings: seasonSettings(e),
+    branding: { branding: e.branding, defaultAppearance: e.defaultAppearance },
+    general: { timeZone: e.timeZone, summary: e.summary },
+    rules: {
+      rules: e.rules,
+      eligibility: e.eligibility,
+      automaticEligibility: e.automaticEligibility,
+      rankGraceRange: e.rankGraceRange,
+    },
+    questions: {
+      questionTemplate: e.registration?.questions ?? e.questionTemplate ?? [],
+    },
+    roster: {
+      coachesEnabled: coachingEnabled(e),
+      rosterCapacity: e.rosterCapacity,
+    },
+    mods: { ezScoreMultiplier: e.ezScoreMultiplier, ...fm },
+  };
+}
+export type CopyOptions = ReturnType<typeof copyOptions>;
+export type CopyPreview = {
+  source: string;
+  revision: number;
+  digest: string;
+  options: CopyOptions;
+  advanced: import("./season-copy-server").AdvancedCopy;
+};
+export function selectedOptions(options: CopyOptions, sections: Section[]) {
+  const has = (section: Section) => sections.includes(section);
+  const {
+    playoffs,
+    playoffWeeks,
+    referee,
+    exTiers,
+    branding,
+    ratings,
+    ratingRefresh,
+    ratingImport,
+  } = options.settings;
+  const templates = {
+    ...(has("playoffs") && { playoffs, playoffWeeks }),
+    ...(has("referee") && { referee }),
+    ...(has("ex") && { exTiers }),
+    ...(has("branding") && { branding, artwork: options.settings.artwork }),
+    ...(has("ratings") && { ratings, ratingRefresh, ratingImport }),
+  };
+  return {
+    fields: {
+      ...(Object.keys(templates).length && { seasonSettings: templates }),
+      ...(has("branding") && options.branding),
+      ...(has("general") && options.general),
+      ...(has("rules") && options.rules),
+      ...(has("questions") && options.questions),
+      ...(has("roster") && options.roster),
+      ...(has("mods") && { ezScoreMultiplier: options.mods.ezScoreMultiplier }),
+    },
+    fm: has("mods")
+      ? {
+          fmMode: options.mods.fmMode,
+          fmRestrictions: options.mods.fmRestrictions,
+        }
+      : {},
+  };
+}

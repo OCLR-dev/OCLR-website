@@ -1,3 +1,4 @@
+import { editionBrand } from "@/lib/edition-brand";
 import { BroadcastDraft } from "@/components/broadcast-draft";
 import { getAppTranslations } from "@/i18n/server";
 import { publicBroadcastDraft } from "@/lib/broadcast";
@@ -32,8 +33,12 @@ async function Issue271Page({
   } catch {
     available = false;
   }
+  const brand = editionBrand(edition, "draft");
   return (
     <BroadcastDraft
+      editionName={brand.numbered ? "OCLR S11" : edition.name}
+      logo={brand.draft}
+      numbered={brand.numbered}
       slug={slug}
       initial={initial}
       available={available}

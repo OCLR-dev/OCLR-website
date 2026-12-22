@@ -1,3 +1,5 @@
+import { seasonSettings } from "./season-settings";
+import { readTournament } from "./tournament-reads";
 import { playoffFormat } from "./playoff-format";
 import { db, readOnlyData } from "@/db";
 import {
@@ -75,9 +77,10 @@ function staffFixtureStatus(
   >,
   now: number,
   approved: boolean,
+  playoffs: FixtureWorkspace["playoffs"],
 ) {
   const pending =
-    playoffFormat(fixture.editionSlug) &&
+    playoffFormat(fixture.editionSlug, playoffs) &&
     ((fixture.homeSourceId && !fixture.homeTeamId) ||
       (fixture.awaySourceId && !fixture.awayTeamId));
   const status = fixtureStatusAt(
@@ -105,10 +108,11 @@ function staffFixture(
   referees: FixtureWorkspace["fixtures"][number]["referees"],
   result: typeof matchResults.$inferSelect | null,
   now: number,
+  playoffs: FixtureWorkspace["playoffs"],
 ): FixtureWorkspace["fixtures"][number] {
   return {
     ...fixture,
-    ...staffFixtureStatus(fixture, now, approved),
+    ...staffFixtureStatus(fixture, now, approved, playoffs),
     ...(exhibitionSides ? { exhibitionSides } : {}),
     ...(groupSeeds ? { groupSeeds } : {}),
     referees,
@@ -359,6 +363,8 @@ async function databaseStaffFixtures(
         canManage,
         canViewAll: viewAll,
         timeZone: edition.timeZone,
+        playoffs: edition.seasonSettings?.playoffs,
+        playoffWeeks: edition.seasonSettings?.playoffWeeks,
         fixtures: rows.map((f) =>
           staffFixture(
             f,
@@ -372,6 +378,7 @@ async function databaseStaffFixtures(
               })),
             results.find((r) => r.fixtureId === f.id) ?? null,
             now,
+            edition.seasonSettings?.playoffs,
           ),
         ),
         rounds,
@@ -408,6 +415,7 @@ export async function staffFixtures(
           f,
           now,
           f.result?.state === "approved" || f.result?.publishedRevision != null,
+          data.playoffs,
         ),
       })),
     };
@@ -535,7 +543,11 @@ async function readMatchPreview<T>(
   afterProvider: boolean,
   read: (
     reader: Reader,
-    access: { canManage: boolean; canViewAll: boolean },
+    access: {
+      canManage: boolean;
+      canViewAll: boolean;
+      playoffs?: FixtureWorkspace["playoffs"];
+    },
   ) => Promise<T>,
 ) {
   const lookup = async () => {
@@ -564,9 +576,10 @@ async function readMatchPreview<T>(
       if (!assignment)
         throw new HttpError(403, "You are not assigned to this fixture.");
     }
-    await configuredEdition(slug);
+    const edition = await configuredEdition(slug);
     if (!validId) throw new HttpError(404, "Fixture not found.");
     return read(db(), {
+      playoffs: edition.seasonSettings?.playoffs,
       canManage,
       canViewAll: canRead(access, "manage_fixtures", slug),
     });
@@ -646,6 +659,7 @@ export function fixtureForMatchPreview(actor: User, slug: string, id: string) {
         referees,
         row.result,
         Date.now(),
+        access.playoffs,
       ),
       teams: await matchPreviewTeamChoices(reader, actor, slug, access),
     };
@@ -663,12 +677,13 @@ async function databaseFixtureForReview(
   if (readOnly)
     await assertReadCapability(actor, "record_results", slug, reader);
   else await assertCapability(actor, "record_results", slug, reader);
-  await configuredEdition(slug);
   if (!z.uuid().safeParse(id).success)
     throw new HttpError(404, "Fixture not found.");
   const admin = await hasCapability(actor, "manage_fixtures", slug, reader);
   const developer = readOnly && isDeveloper(await staffAccess(actor, reader));
   const read = async (tx: Reader) => {
+    const tournament = await readTournament(slug, tx);
+    if (!tournament) throw new HttpError(404, "Edition not found.");
     const [fixture] = await tx
       .select({
         ...getTableColumns(fixtures),
@@ -780,10 +795,10 @@ async function databaseFixtureForReview(
         beatmapId,
         exMode: Boolean(exMode),
       }));
-    // This qualification rule is confirmed for S11 and its synthetic preview.
+    // An absent Tier map requires manual review. An empty map flags missing evidence.
     let exLineupTiers: Record<string, number> | undefined;
     if (
-      (slug === "s11" || slug === "dev-s11") &&
+      seasonSettings(tournament.edition).exTiers &&
       round?.stage !== "exhibition" &&
       exDeclarations.some((declaration) => declaration.exMode)
     ) {

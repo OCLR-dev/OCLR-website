@@ -17,6 +17,7 @@ import {
 import { approvedRatingGames } from "./approved-rating-games";
 import {
   awardConfigurationSchema,
+  defaultAwardThresholds,
   isMraPolicy,
   weeklyStandings,
 } from "./award-model";
@@ -49,6 +50,7 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
       : MRA_V4_POLICY;
   const configuration = awardConfigurationSchema.parse({
     weeks: stored?.weeks ?? [],
+    thresholds: stored?.thresholds ?? undefined,
     policy,
   });
   const [session] = await reader
@@ -132,6 +134,7 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
     tiers,
     games,
     configuration.policy,
+    configuration.thresholds,
   ).map((standing): AwardReport => {
     const identities = standing.candidates.map((c) => {
       const participant = participants.find((p) => p.userId === c.userId);
@@ -141,7 +144,12 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
         public: participant?.status === "accepted",
       };
     });
+    // Preserve the historical fingerprint when the effective rules are unchanged.
+    const thresholds = configuration.thresholds ?? defaultAwardThresholds;
     const report = {
+      ...(JSON.stringify(thresholds) !== JSON.stringify(defaultAwardThresholds)
+        ? { thresholds }
+        : {}),
       ...standing,
       ...(configuration.policy === MRA_V4_POLICY
         ? {
@@ -193,6 +201,7 @@ export async function calculateAwardWorkspace(slug: string, reader: Reader) {
     };
     return {
       ...report,
+      thresholds,
       fingerprint: createHash("sha256")
         .update(JSON.stringify(report))
         .digest("hex"),

@@ -93,7 +93,11 @@ export function fixtureBracket(
       id: round.id,
       label: round.name,
       matches: data.fixtures
-        .filter((f) => f.roundId === round.id && inPlayoffDraw(slug, f.label))
+        .filter(
+          (f) =>
+            f.roundId === round.id &&
+            inPlayoffDraw(slug, f.label, data.playoffs),
+        )
         .sort((a, b) => a.position - b.position)
         .map((f) => ({
           id: f.id,

@@ -1,9 +1,14 @@
+import { publicSeasonSettings, seasonSettings } from "./season-settings";
 import { isActiveFixtureStatus } from "./fixture-status";
 import { compareTournamentSeasons } from "./tournament-order";
 import { db, readOnlyData } from "@/db";
-import { importedPlayerRatings, sipRatingCache } from "@/db/schema";
+import {
+  registrations,
+  importedPlayerRatings,
+  sipRatingCache,
+} from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
-import { importedRatingsEdition } from "./player-rating-import-contract";
+
 import {
   readTournament,
   readTournamentSummaries,
@@ -112,6 +117,9 @@ function summary(
     slug: fields.slug,
     name: fields.name,
     season: fields.season,
+    ...(row.edition.seasonSettings && {
+      seasonSettings: publicSeasonSettings(row.edition.seasonSettings),
+    }),
     summary: fields.summary,
     status: fields.status,
     timeZone: fields.timeZone,
@@ -542,11 +550,36 @@ async function readPublicPlayerDirectory(
     number,
     NonNullable<PublicPlayer["importedRatings"]>
   >();
-  if (slug === importedRatingsEdition && result.rows.length) {
+  const directory = new Map<number, PublicPlayer["directoryRatings"]>();
+  if (seasonSettings(row.edition).ratings && result.rows.length) {
     const ids = result.rows.map((player) => player.osuId);
+    const otr = await db()
+      .transaction(() => readCachedOtrRatings(ids))
+      .catch(() => undefined);
+    const etx = await db()
+      .transaction(() => readDirectoryEtxRatings(ids))
+      .catch(() => undefined);
+    for (const id of ids)
+      directory.set(id, {
+        otr: otr?.get(id)?.value ?? null,
+        etx: etx?.get(id),
+      });
     const rows = await db()
-      .select()
+      .select({
+        userId: importedPlayerRatings.userId,
+        value: importedPlayerRatings.value,
+        provisional: importedPlayerRatings.provisional,
+        outdated: importedPlayerRatings.outdated,
+      })
       .from(importedPlayerRatings)
+      .innerJoin(
+        registrations,
+        and(
+          eq(registrations.userId, importedPlayerRatings.userId),
+          eq(registrations.editionSlug, slug),
+          eq(registrations.status, "accepted"),
+        ),
+      )
       .where(
         and(
           eq(importedPlayerRatings.editionSlug, slug),
@@ -576,6 +609,9 @@ async function readPublicPlayerDirectory(
       return publicPlayerSchema.parse({
         ...player,
         ...(importedRatings && { importedRatings }),
+        ...(directory.has(player.osuId) && {
+          directoryRatings: directory.get(player.osuId),
+        }),
         previousUsernames: aliases
           .filter((n) => n.osuId === player.osuId)
           .map((n) => n.username),

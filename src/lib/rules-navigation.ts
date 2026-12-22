@@ -1,3 +1,5 @@
+import type { PublicTournament } from "./read-api-contract";
+
 /** Deterministic Unicode anchors; duplicate/colliding headings never duplicate IDs. */
 export function rulesSectionIds(headings: string[]) {
   const used = new Set<string>();
@@ -45,4 +47,16 @@ export function rulesBodyText(text: string, archiveSeason?: string) {
   return archiveSeason === "8"
     ? text.replace(/\n(?:[ \t]*\n){2,}/g, "\n\n").trim()
     : text.trim();
+}
+
+export function tournamentRuleSections(
+  edition: Pick<PublicTournament, "rules" | "eligibility">,
+  eligibilityHeading: string,
+) {
+  return [
+    ...(edition.eligibility
+      ? [{ heading: eligibilityHeading, body: edition.eligibility }]
+      : []),
+    ...(edition.rules?.sections ?? []),
+  ].map((section, index) => ({ ...section, id: `rules-${index + 1}` }));
 }
