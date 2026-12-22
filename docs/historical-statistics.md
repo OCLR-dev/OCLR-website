@@ -113,3 +113,12 @@ Draft-first is the default. Existing published sources with the same archive key
 The script only proposes a review it can prove: it excludes confirmed non-participant lobby records (`reason: "non-participant"`, or a zero-fingerprint record when that reason does not apply), can relax the pool check for an organizer-confirmed incomplete pool, drops superseded replays and empty-team games, and trims to the shortest chronological game window that reproduces the recorded series score. A candidate is accepted only when `fixtureStatisticsIssues` reports no problems and exactly one candidate reconciles; otherwise the import stays a draft.
 
 `--publish` re-runs the same validation inside the write and appends a `statistics_backfill` event with a null actor plus the fixture, MP and applied rules. It is the explicit operational step; drafts remain private. Fixtures whose MP evidence contradicts the recorded series score stay drafts for an edition Admin to adjudicate through the normal Approve & publish flow — the archive result is never rewritten. `--dry-run` prints the same decisions without writing.
+
+## Later numbered seasons
+
+After S10, the same historical directory, verified bracket and statistics
+readers accept any canonical numbered season (for example `s12`) with a
+published archive. Missing advancement records and unreleased scores remain
+unavailable. Merely completing a live edition does not select archive reads.
+The default batch for `db:backfill-statistics` stays at S1–S10. Pass a later
+imported archive slug explicitly to include it.

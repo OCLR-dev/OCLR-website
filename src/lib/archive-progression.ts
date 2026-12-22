@@ -1,3 +1,4 @@
+import { numberedSeason } from "./numbered-season";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -12,14 +13,12 @@ export type HistoricalBracketPlan = {
   advancements: (typeof historicalBracketAdvancements.$inferSelect)[];
 };
 
-export function supportsArchiveProgression(slug: string) {
-  return /^s(?:[1-9]|10)$/.test(slug);
-}
+export { numberedSeason as supportsArchiveProgression } from "./numbered-season";
 
 export async function readArchiveProgression(
   slug: string,
 ): Promise<HistoricalBracketPlan | null> {
-  if (!supportsArchiveProgression(slug)) return null;
+  if (!numberedSeason(slug)) return null;
   return readSavedArchiveProgression(db(), slug);
 }
 

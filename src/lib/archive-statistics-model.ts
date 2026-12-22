@@ -2,6 +2,7 @@ import type { HistoricalArchive } from "./historical-archive";
 import type { MatchGame, MatchScore, MatchSource } from "./match-model";
 import { statisticsScore } from "./statistics-score";
 
+/** Keep unattended backfills bounded to the original import batch. */
 export const statisticsSeasons = [
   "s1",
   "s2",
@@ -15,9 +16,7 @@ export const statisticsSeasons = [
   "s10",
 ] as const;
 /** Shared by navigation and saved-statistics reads; availability is not publication. */
-export function supportsArchiveStatistics(slug: string) {
-  return (statisticsSeasons as readonly string[]).includes(slug);
-}
+export { numberedSeason as supportsArchiveStatistics } from "./numbered-season";
 export type { StatisticsSnapshot } from "./statistics-snapshot";
 import {
   statisticsSnapshotSchema,

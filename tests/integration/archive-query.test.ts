@@ -133,12 +133,20 @@ describe.skipIf(!url)("bounded historical queries", () => {
   });
   it("preserves multi-season profile analysis within a shared read-only snapshot", async () => {
     const f = archiveQueryFixture();
-    f.archive.editionSlug = "s8";
+    f.archive.editionSlug = "s12";
+    f.archive.players.push({
+      osuId: 93001,
+      username: "Synthetic S12 reserve",
+      teamId: "alpha",
+      role: "player",
+      tier: null,
+      source: "Synthetic roster",
+    });
     const key = statisticsArchiveKey(f.archive);
     await seedEditions([
       {
         ...edition,
-        slug: "s8",
+        slug: "s12",
         status: "completed",
         registration: null,
         archive: f.archive,
@@ -149,18 +157,33 @@ describe.skipIf(!url)("bounded historical queries", () => {
       .values(
         f.rows.map((row) => ({
           ...row,
-          editionSlug: "s8",
+          editionSlug: "s12",
           draft: { ...row.draft, archiveKey: key },
           published: { ...row.published, archiveKey: key },
         })),
       );
+    const { publicPlayerDirectoryModel } =
+      await import("../../src/lib/public-read-models");
+    const { historicalDirectoryPlayerIds } =
+      await import("../../src/lib/public-player-ids");
+    const { readArchiveProgression } =
+      await import("../../src/lib/archive-progression");
+    const directory = await publicPlayerDirectoryModel(
+      "s12",
+      "",
+      undefined,
+      true,
+    );
+    expect(directory.rows.map((p) => p.osuId)).toContain(91003);
+    expect(await readArchiveProgression("s12")).toBeNull();
+    expect(await historicalDirectoryPlayerIds()).toContain(93001);
     vi.stubEnv("OCLR_ARCHIVE_READ_MODEL", "jsonb");
     const expected = await readOnlyData(async () =>
       playerMapPerformance(await publicPlayer(91003)),
     );
     expect(expected.editions).toHaveLength(2);
     await backfillArchiveReads("s7", true);
-    await backfillArchiveReads("s8", true);
+    await backfillArchiveReads("s12", true);
     vi.stubEnv("OCLR_ARCHIVE_READ_MODEL", "");
     const actual = await readOnlyData(async () =>
       playerMapPerformance(await publicPlayer(91003)),

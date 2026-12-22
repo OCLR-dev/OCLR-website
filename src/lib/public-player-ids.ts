@@ -3,7 +3,7 @@ import { getPublicEditions } from "./content";
 import { historicalPlayerDirectorySeason } from "./historical-player-directory";
 import { publicPlayersForEditions } from "./players";
 
-/** IDs released in the official S1–S10 historical player directories. */
+/** IDs released in the official numbered historical player directories. */
 export async function historicalDirectoryPlayerIds() {
   const editions = await getPublicEditions();
   return [

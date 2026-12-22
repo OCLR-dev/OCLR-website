@@ -9,7 +9,7 @@ vi.mock("../../src/i18n/shared", () => ({
     Object.assign((text: string) => text, { locale: "en" }),
 }));
 describe("historical statistics navigation", () => {
-  it.each(statisticsSeasons)(
+  it.each([...statisticsSeasons, "s12"])(
     "keeps %s legacy and menu links in the selected edition",
     (slug) => {
       location.path = `/tournaments/${slug}/statistics`;
@@ -36,13 +36,13 @@ describe("historical statistics navigation", () => {
       expect(
         renderToStaticMarkup(
           <TournamentNavigation
-            slug="s11"
+            slug="dev-archive"
             liveDraft={false}
             archived
             mobileMenu={mobileMenu}
           />,
         ),
-      ).not.toContain('href="/tournaments/s11/statistics"');
+      ).not.toContain('href="/tournaments/dev-archive/statistics"');
     }
     expect(
       renderToStaticMarkup(
