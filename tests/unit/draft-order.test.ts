@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  copiedOrderProblem,
+  copiedTurnSequence,
+  draftPresetForCopy,
+  draftPresetSchema,
   detectDraftOrder,
   generateTurnSequence,
   initialDraftOrderMode,
@@ -100,5 +104,74 @@ describe("explicit draft order generation", () => {
         2,
       ),
     ).toBeNull();
+  });
+});
+
+describe("draft orders copied into another edition", () => {
+  const ids = ["old-a", "old-b", "old-c"];
+  it("preserves single-round ambiguity and keeps reusable multi-round modes", () => {
+    const single = draftPresetForCopy(ids, undefined, ids);
+    expect(single).toEqual({
+      mode: "custom",
+      positions: [1, 2, 3],
+      teamCount: 3,
+      rounds: 1,
+    });
+    expect(draftPresetForCopy([], single, [])).toEqual(single);
+    expect(
+      draftPresetForCopy([...ids, ...ids.toReversed()], undefined, ids),
+    ).toEqual({ mode: "snake", rounds: 2 });
+    expect(draftPresetForCopy([...ids, ...ids], undefined, ids)).toEqual({
+      mode: "forward",
+      rounds: 2,
+    });
+    expect(draftPresetForCopy(["old-d"], single, ids)).toBeUndefined();
+  });
+
+  it("remaps custom picks by captain position including teams that never picked", () => {
+    const preset = draftPresetForCopy(
+      ["old-c", "old-a", "old-c"],
+      undefined,
+      ids,
+    )!;
+    expect(preset).toEqual({
+      mode: "custom",
+      positions: [3, 1, 3],
+      teamCount: 3,
+      rounds: 2,
+    });
+    expect(JSON.stringify(preset)).not.toContain("old-");
+    expect(draftPresetSchema.safeParse(preset).success).toBe(true);
+    for (const invalid of [
+      { positions: [0, 1] },
+      { positions: [4, 1, 4] },
+      { rounds: 1 },
+      { turns: ids },
+    ])
+      expect(
+        draftPresetSchema.safeParse({ ...preset, ...invalid }).success,
+      ).toBe(false);
+    const teams = ["A", "B", "C"].map((id) => ({
+      id,
+      capacity: 3,
+      members: 1,
+    }));
+    const sequence = copiedTurnSequence(
+      preset,
+      teams.map((t) => t.id),
+    );
+    expect(sequence).toEqual(["C", "A", "C"]);
+    expect(copiedOrderProblem(preset, sequence, teams, 3)).toBeNull();
+    expect(copiedOrderProblem(preset, sequence, teams.slice(0, 2), 3)).toMatch(
+      /number of captain teams/,
+    );
+    expect(copiedOrderProblem(preset, sequence, teams.toReversed(), 3)).toMatch(
+      /captain order/,
+    );
+    expect(copiedOrderProblem(preset, sequence, teams, 2)).toMatch(
+      /eligible pool/,
+    );
+    teams[2].members++;
+    expect(copiedOrderProblem(preset, sequence, teams, 3)).toMatch(/capacity/);
   });
 });

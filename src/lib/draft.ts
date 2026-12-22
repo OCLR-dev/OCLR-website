@@ -16,7 +16,10 @@ import type { User } from "./auth/sessions";
 import { assertCapability, hasCapability } from "./auth/staff";
 import { hashToken } from "./auth/tokens";
 import { getEdition, getPublicEdition } from "./content";
-import { turnSequenceStructureProblem } from "./draft-order";
+import {
+  copiedOrderProblem,
+  turnSequenceStructureProblem,
+} from "./draft-order";
 import { buildDraftSnapshots, unassignedPlayers } from "./draft-board";
 import { acceptedPlayers, readDraftData, type DraftData } from "./draft-data";
 import { staffDraft } from "./draft-reads";
@@ -299,10 +302,25 @@ export async function draftCommand(actor: User, slug: string, input: unknown) {
           "Captain/team setup changed. Refresh before saving the order.",
         );
       const data = await readDraftData(tx, slug);
-      const problem = turnSequenceStructureProblem(
-        command.turnSequence,
-        sequenceTeams(data),
-      );
+      if (
+        command.useCopiedOrder &&
+        (session.turnSequence.length || session.state !== "setup")
+      )
+        throw new HttpError(
+          409,
+          "The copied order is unavailable. Refresh and check the captain order.",
+        );
+      const problem = command.useCopiedOrder
+        ? copiedOrderProblem(
+            edition.configuration?.draftPreset,
+            command.turnSequence,
+            sequenceTeams(data),
+            unassignedPlayers(await acceptedPlayers(tx, slug), data).length,
+          )
+        : turnSequenceStructureProblem(
+            command.turnSequence,
+            sequenceTeams(data),
+          );
       if (problem) throw new HttpError(409, problem);
       if (
         data.picks.some(

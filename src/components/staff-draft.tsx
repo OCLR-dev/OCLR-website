@@ -86,7 +86,11 @@ function Controls({ slug, data }: { slug: string; data: StaffDraft }) {
         </p>
       </header>
       {(state === "setup" || (state === "paused" && editing)) && (
-        <DraftOrderEditor slug={slug} data={data} />
+        <DraftOrderEditor
+          key={`${data.edition?.setupVersion}:${data.session?.version}`}
+          slug={slug}
+          data={data}
+        />
       )}
       {allowed.length > 0 && (
         <div className={styles.actions}>
