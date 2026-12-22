@@ -33,6 +33,14 @@ export const copySection = z.enum([
   "questions",
   "roster",
   "mods",
+  "playoffs",
+  "referee",
+  "rounds",
+  "ex",
+  "awards",
+  "draft",
+  "ratings",
+  "branding",
 ]);
 export const copyRequest = z.strictObject({
   source: editionSlugSchema,

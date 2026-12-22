@@ -14,6 +14,9 @@ export function CopyFields({
 }) {
   const tr = useAppTranslations();
   const o = preview.options;
+  const { draftPreset, awards, rounds } = preview.advanced;
+  const { settings } = o;
+  const flag = (value: boolean) => (value ? tr("Enabled") : tr("Disabled"));
   const choices: [Section, string, string][] = [
     [
       "general",
@@ -58,6 +61,82 @@ export function CopyFields({
         .filter(Boolean)
         .join(" · "),
     ],
+    [
+      "playoffs",
+      tr("Playoffs and schedule"),
+      settings.playoffs === "standard"
+        ? tr("Standard")
+        : `${settings.playoffs} · ${settings.playoffWeeks} ${tr("weeks")}`,
+    ],
+    [
+      "rounds",
+      tr("Rounds, scoring and standings"),
+      rounds
+        .map((r) =>
+          [
+            r.name,
+            r.scoring?.series.type === "first_to"
+              ? "BO" + (r.scoring.series.wins * 2 - 1)
+              : r.scoring?.series.count,
+            r.standings?.tiebreakers.join(" → "),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        )
+        .join(" · "),
+    ],
+    [
+      "referee",
+      tr("Referee template"),
+      [
+        settings.referee,
+        sections.includes("rounds")
+          ? tr("Include compatible round policies")
+          : tr("Select rounds to include saved policies"),
+      ].join(" · "),
+    ],
+    ["ex", tr("EX lineup checks"), flag(settings.exTiers)],
+    [
+      "draft",
+      tr("Draft order and rounds"),
+      draftPreset ? `${draftPreset.mode} × ${draftPreset.rounds}` : "",
+    ],
+    [
+      "awards",
+      tr("Weekly awards"),
+      [
+        awards.policy,
+        "MVP " + awards.thresholds.mvp,
+        "MIP " + awards.thresholds.mip,
+        tr("Rookie") +
+          " " +
+          awards.thresholds.rookie +
+          " · T" +
+          awards.thresholds.rookieTier +
+          "+",
+      ].join(" · "),
+    ],
+    [
+      "ratings",
+      tr("Player ratings"),
+      [
+        tr("Import") + " " + flag(settings.ratingImport),
+        tr("Refresh") + " " + flag(settings.ratingRefresh),
+        tr("Public") + " " + flag(settings.ratings),
+      ].join(" · "),
+    ],
+    [
+      "branding",
+      tr("Artwork & branding"),
+      [
+        settings.branding,
+        ...Object.values(settings.artwork),
+        o.branding.defaultAppearance,
+        ...Object.values(o.branding.branding),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ],
   ];
   return (
     <fieldset className={`settings-card form-stack ${controls.fields}`}>
@@ -69,6 +148,19 @@ export function CopyFields({
           "Only checked settings will be copied. Review season references and enter new dates before publishing.",
         )}
       </p>
+      {sections.includes("referee") &&
+        sections.includes("rounds") &&
+        rounds.some((r) => r.bound) && (
+          <p role="status">
+            {tr(
+              "Reconfigure these map-specific policies after creating the new pools:",
+            )}{" "}
+            {rounds
+              .filter((r) => r.bound)
+              .map((r) => r.name)
+              .join(", ")}
+          </p>
+        )}
       {choices.map(([key, label, description]) => (
         <label key={key} className="field">
           <span>

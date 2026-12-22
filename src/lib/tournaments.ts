@@ -1,4 +1,4 @@
-import { readCopyPreview } from "./season-copy-server";
+import { readCopyPreview, saveCopiedRounds } from "./season-copy-server";
 import { selectedOptions } from "./season-copy";
 import { assertPlayoffTemplateChange } from "./playoff-operations";
 import { prepareNextMatchNotices } from "./discord-next-match-queue";
@@ -101,9 +101,23 @@ export async function createTournament(actor: User, input: unknown) {
         preview && copy
           ? selectedOptions(preview.options, copy.sections)
           : undefined;
+      const draftPreset = copy?.sections.includes("draft")
+        ? preview?.advanced.draftPreset
+        : undefined;
+      if (
+        copy?.sections.includes("draft") &&
+        (!draftPreset ||
+          (chosen?.fields.rosterCapacity != null &&
+            draftPreset.rounds >= chosen.fields.rosterCapacity))
+      )
+        throw new HttpError(
+          409,
+          "Check the draft order and roster capacity before copying.",
+        );
       const { slug: _slug, ...configuration } = editionSchema.parse({
         ...blank,
         ...chosen?.fields,
+        ...(draftPreset && { draftPreset }),
       });
       void _slug;
       await tx
@@ -112,6 +126,14 @@ export async function createTournament(actor: User, input: unknown) {
       await tx
         .insert(editionRevisions)
         .values({ editionSlug: slug, version: 0, configuration });
+      if (preview && copy)
+        await saveCopiedRounds(
+          tx,
+          actor,
+          slug,
+          preview.advanced,
+          copy.sections,
+        );
       await tx.insert(editionEvents).values({
         editionSlug: slug,
         actorId: actor.osuId,

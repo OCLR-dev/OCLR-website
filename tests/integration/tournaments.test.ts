@@ -25,6 +25,10 @@ import {
   editionState,
   editionRevisions,
   editionEvents,
+  tournamentStages,
+  tournamentRounds,
+  awardSettings,
+  refereeRoundPolicies,
   registrations,
   captains,
 } from "../../src/db/schema";
@@ -169,6 +173,89 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     });
     expect(await auditEvents()).toHaveLength(1);
     expect((await previewCopy(admin, source)).digest).toBe(digest);
+  });
+  it("rechecks dependent records and remaps copied rounds without reusing identities or award dates", async () => {
+    const source = edition.slug;
+    const [stage] = await db()
+      .insert(tournamentStages)
+      .values({ editionSlug: source, kind: "group" })
+      .returning();
+    const [round] = await db()
+      .insert(tournamentRounds)
+      .values({
+        editionSlug: source,
+        stageId: stage.id,
+        name: "Group",
+        position: 1,
+        standingsRules: {
+          version: "old",
+          winPoints: 3,
+          lossPoints: 0,
+          drawPoints: null,
+          tiebreakers: ["points", "map_difference", "maps_won"],
+        },
+      })
+      .returning();
+    const make = async () => {
+      const { revision, digest } = await previewCopy(admin, source);
+      return {
+        slug: "advanced",
+        name: "Synthetic",
+        season: "23",
+        confirmed: true,
+        copy: {
+          source,
+          revision,
+          digest,
+          sections: ["awards", "rounds", "referee", "ratings", "branding"],
+        },
+      };
+    };
+    const stale = await make();
+    const thresholds = { mvp: 7, mip: 6, rookie: 5, rookieTier: 4 };
+    await db()
+      .insert(awardSettings)
+      .values({
+        editionSlug: source,
+        thresholds,
+        weeks: [
+          {
+            number: 1,
+            startsAt: "2026-01-01T00:00:00Z",
+            endsAt: "2026-01-07T00:00:00Z",
+          },
+        ],
+      });
+    await expect(createTournament(admin, stale)).rejects.toMatchObject({
+      status: 409,
+    });
+    const input = await make();
+    const created = await createTournament(admin, input);
+    expect(created.edition.seasonSettings).toMatchObject({
+      ratings: false,
+      branding: "standard",
+    });
+    const [target] = await db()
+      .select()
+      .from(tournamentRounds)
+      .where(eq(tournamentRounds.editionSlug, input.slug));
+    expect(target.id).not.toBe(round.id);
+    expect(target.stageId).not.toBe(stage.id);
+    expect(target.standingsRules?.version).not.toBe("old");
+    expect(target.standingsRules?.tiebreakers).toEqual(
+      round.standingsRules?.tiebreakers,
+    );
+    const [awards] = await db()
+      .select()
+      .from(awardSettings)
+      .where(eq(awardSettings.editionSlug, input.slug));
+    expect(awards).toMatchObject({ weeks: [], tiers: [], thresholds });
+    expect(
+      await db()
+        .select()
+        .from(refereeRoundPolicies)
+        .where(eq(refereeRoundPolicies.editionSlug, input.slug)),
+    ).toEqual([]);
   });
   it("orders authorized lists and API pagination by numeric season before slicing", async () => {
     await seedEditions(
