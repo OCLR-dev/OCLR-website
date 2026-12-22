@@ -39,7 +39,7 @@ import {
   privateTournamentListModel,
 } from "../../src/lib/public-read-models";
 import { collectionPage } from "../../src/lib/read-api";
-import { getPublicEdition } from "../../src/lib/content";
+import { getPublicEdition, publishedResultBrand } from "../../src/lib/content";
 import { draftCommand, pickPlayer } from "../../src/lib/draft";
 import { publicDraft, staffDraft } from "../../src/lib/draft-reads";
 import { prepareDraft } from "../fixtures/draft";
@@ -174,6 +174,36 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     });
     expect(await auditEvents()).toHaveLength(1);
     expect((await previewCopy(admin, source)).digest).toBe(digest);
+  });
+  it("keeps the result artwork choice in the published delivery worker", async () => {
+    const settings = {
+      branding: "standard",
+      artwork: { dashboard: "nebula-v1", result: "nebula-v1" },
+      ratingImport: true,
+    };
+    await db()
+      .update(editionState)
+      .set({
+        configuration: sql`jsonb_set(${editionState.configuration}, '{seasonSettings}', ${JSON.stringify(settings)}::jsonb)`,
+      })
+      .where(eq(editionState.slug, edition.slug));
+    expect(
+      (await getPublicEdition(edition.slug))?.seasonSettings?.artwork,
+    ).not.toHaveProperty("result");
+    expect(await publishedResultBrand(edition.slug)).toEqual({
+      name: edition.name,
+      seasonSettings: {
+        branding: "standard",
+        artwork: { result: "nebula-v1" },
+      },
+    });
+    await db()
+      .update(editionState)
+      .set({
+        configuration: sql`jsonb_set(${editionState.configuration}, '{published}', 'false')`,
+      })
+      .where(eq(editionState.slug, edition.slug));
+    expect(await publishedResultBrand(edition.slug)).toBeUndefined();
   });
   it("rechecks dependent records and remaps copied rounds without reusing identities or award dates", async () => {
     const source = edition.slug;

@@ -60,6 +60,19 @@ const publishedEdition = cache(async (slug: string) => {
   if (!process.env.DATABASE_URL) return undefined;
   return (await readTournament(slug, db(), true))?.edition;
 });
+// Result artwork can be selected independently of public page artwork.
+export async function publishedResultBrand(slug: string) {
+  const edition = await publishedEdition(slug);
+  if (!edition) return;
+  const { name, seasonSettings } = edition;
+  return {
+    name,
+    seasonSettings: {
+      branding: seasonSettings?.branding,
+      artwork: { result: seasonSettings?.artwork?.result },
+    },
+  };
+}
 export async function publishedFixtureSettings(slug: string) {
   const edition = await publishedEdition(slug);
   if (!edition) return;
