@@ -103,6 +103,7 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
   const [award] = await tx
     .select({
       weeks: awardSettings.weeks,
+      sourceVersion: awardSettings.version,
       policy: awardSettings.policy,
       thresholds: awardSettings.thresholds,
     })
@@ -193,12 +194,13 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
   );
   return {
     pickem: predictions?.enabled ?? e.pickemPreset ?? false,
-    discordLocale: discord?.locale,
+    discordLocale: discord ? discord.locale : undefined,
     groups,
-    keyRules: template?.items ?? null,
+    keyRules: template ? template.items : null,
     draftPreset,
     awards: {
       ...awards,
+      sourceVersion: award?.sourceVersion ?? 0,
       awardWeekTemplate: copyAwardWeekTemplate(
         award?.weeks ?? [],
         e.awardWeekTemplate,
