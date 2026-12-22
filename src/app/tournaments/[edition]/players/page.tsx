@@ -24,7 +24,7 @@ import { after } from "next/server";
 import { refreshDirectoryStatistics } from "@/lib/osu-profiles";
 import { getDirectoryOtrRatings } from "@/lib/otr-rating";
 import { readDirectoryEtxRatings } from "@/lib/etx-rating";
-import { importedRatingsEdition } from "@/lib/player-rating-import-contract";
+import { seasonSettings } from "@/lib/season-settings";
 import { seasonPageTitle } from "@/lib/season-page-title";
 import { playerReactionDirectory } from "@/lib/tournament-player-reactions";
 
@@ -53,16 +53,19 @@ async function PlayersContent({
   const tr = await getAppTranslations();
 
   const { edition } = await params;
+  let showRatings: boolean;
   const remote = remoteMode();
   if (remote) {
     const archivePage = await historicalPage(edition, "players");
     if (archivePage) return archivePage;
     const tournament = await frontendTournament(edition);
     if (!tournament) notFound();
+    showRatings = seasonSettings(tournament).ratings;
   } else {
     // The edition layout already uses this request-scoped read.
     const currentEdition = await getPublicEdition(edition);
     if (!currentEdition) notFound();
+    showRatings = seasonSettings(currentEdition).ratings;
     if (currentEdition.archive)
       return (
         <HistoricalArchiveView
@@ -77,11 +80,7 @@ async function PlayersContent({
     return (
       <>
         <PageHeading title={tr("Players")} />
-        <EventPlayers
-          edition={edition}
-          players={preview.players}
-          preview
-        />
+        <EventPlayers edition={edition} players={preview.players} preview />
       </>
     );
   const base = `/tournaments/${edition}/players`;
@@ -107,7 +106,7 @@ async function PlayersContent({
   }
   // Filtering runs over the complete public collection, including remote pages.
   const { rows, refreshIds } = await frontendPlayers(edition);
-  const showRatings = edition === importedRatingsEdition;
+
   const osuIds = rows.map((player) => player.osuId);
   const otrRatings =
     showRatings && !remote ? getDirectoryOtrRatings(osuIds) : undefined;

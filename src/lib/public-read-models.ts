@@ -4,7 +4,7 @@ import { compareTournamentSeasons } from "./tournament-order";
 import { db, readOnlyData } from "@/db";
 import { importedPlayerRatings, sipRatingCache } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
-import { importedRatingsEdition } from "./player-rating-import-contract";
+import { seasonSettings } from "./season-settings";
 import {
   readTournament,
   readTournamentSummaries,
@@ -546,7 +546,7 @@ async function readPublicPlayerDirectory(
     number,
     NonNullable<PublicPlayer["importedRatings"]>
   >();
-  if (slug === importedRatingsEdition && result.rows.length) {
+  if (seasonSettings(row.edition).ratings && result.rows.length) {
     const ids = result.rows.map((player) => player.osuId);
     const rows = await db()
       .select()
