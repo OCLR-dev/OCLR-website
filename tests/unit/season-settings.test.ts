@@ -1,3 +1,4 @@
+import { editionBrand } from "../../src/lib/edition-brand";
 import { it, expect } from "vitest";
 import {
   seasonSettings,
@@ -24,4 +25,16 @@ it("preserves distinct legacy defaults and honors explicit overrides", () => {
   expect(
     publicSeasonSettings({ ratings: true, ratingImport: true }),
   ).not.toHaveProperty("ratingImport");
+});
+
+it("separates the draft preset from the site and private artwork overrides", () => {
+  const edition = {
+    slug: "s12",
+    seasonSettings: { artwork: { draft: "nebula-v1", result: "standard" } },
+  } as const;
+  expect(editionBrand(edition).nebula).toBe(false);
+  expect(editionBrand(edition, "draft").draft).toMatch(/oclr-layer/);
+  expect(
+    publicSeasonSettings(edition.seasonSettings)?.artwork,
+  ).not.toHaveProperty("result");
 });

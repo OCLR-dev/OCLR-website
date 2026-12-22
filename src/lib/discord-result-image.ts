@@ -79,7 +79,7 @@ export async function renderDiscordResultImage(
     .png()
     .toBuffer({ resolveWithObject: true });
   const layers: (OverlayOptions & { left: number })[] = [];
-  const brand = editionBrand({ slug, seasonSettings });
+  const brand = editionBrand({ slug, seasonSettings }, "result");
   const logo = brand.result
     ? await sharp(path.join(root, brand.result))
         .resize(870, brand.numbered ? 88 : 60, { fit: "inside" })

@@ -39,7 +39,7 @@ async function OverviewContent({
   if (archivePage) return archivePage;
   const edition = await frontendTournament(slug);
   const base = `/tournaments/${slug}`;
-  const { banner } = editionBrand(edition);
+  const { banner } = editionBrand(edition, "banner");
   const preview =
     edition.overview.kind === "preview" ? edition.overview.document : null;
   if (preview)

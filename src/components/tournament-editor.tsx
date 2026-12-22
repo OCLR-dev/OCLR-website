@@ -658,6 +658,40 @@ function General({ data, saved }: EditorProps) {
                 {label}
               </label>
             ))}
+            <details>
+              <summary>{tr("Artwork by page")}</summary>
+              <div className="settings-artwork-grid">
+                {(
+                  [
+                    ["banner", tr("Tournament banner")],
+                    ["dashboard", tr("Admin dashboard")],
+                    ["draft", tr("Draft broadcast")],
+                    ["result", tr("Discord result image")],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label className="field" key={key}>
+                    {label}
+                    <select
+                      value={selected.artwork[key] ?? ""}
+                      onChange={(e) => {
+                        const artwork = { ...selected.artwork };
+                        const value = e.target.value;
+                        if (value === "standard" || value === "nebula-v1")
+                          artwork[key] = value;
+                        else delete artwork[key];
+                        setChanges({ ...changes, artwork });
+                      }}
+                    >
+                      <option value="">{tr("Use tournament default")}</option>
+                      <option value="standard">{tr("Standard")}</option>
+                      <option value="nebula-v1">
+                        {tr("S11 · Nebula Bloom")}
+                      </option>
+                    </select>
+                  </label>
+                ))}
+              </div>
+            </details>
             {selected.playoffs === "four-groups-v1" && (
               <label className="field">
                 {tr("Suggested playoff schedule (weeks)")}

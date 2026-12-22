@@ -7,7 +7,9 @@ export function participantConfiguration(edition: Edition): Edition;
 export function participantConfiguration(
   edition: EditionConfiguration,
 ): EditionConfiguration;
-export function participantConfiguration(edition: EditionConfiguration) {
+export function participantConfiguration(
+  edition: EditionConfiguration,
+): EditionConfiguration {
   const {
     draftPreset,
     questionTemplate,

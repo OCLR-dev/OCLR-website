@@ -33,7 +33,7 @@ async function Issue271Page({
   } catch {
     available = false;
   }
-  const brand = editionBrand(edition);
+  const brand = editionBrand(edition, "draft");
   return (
     <BroadcastDraft
       editionName={brand.numbered ? "OCLR S11" : edition.name}

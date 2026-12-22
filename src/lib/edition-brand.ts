@@ -12,11 +12,17 @@ export const nebulaWordmark = "/branding/home-s11/oclr-layer.svg";
 
 // Winter artwork contains a literal S11. Reuse the unnumbered layers when
 // another edition opts into the same palette and illustrations.
-export function editionBrand(edition: EditionIdentity) {
+export function editionBrand(
+  edition: EditionIdentity,
+  surface?: "banner" | "dashboard" | "draft" | "result",
+) {
+  const override = surface && edition.seasonSettings?.artwork?.[surface];
   const numbered = edition.slug === "s11" || edition.slug === "dev-s11";
   const legacyWinter =
-    edition.seasonSettings?.branding === undefined && edition.season === "11";
-  const nebula = seasonSettings(edition).branding === "nebula-v1";
+    !override &&
+    edition.seasonSettings?.branding === undefined &&
+    edition.season === "11";
+  const nebula = (override ?? seasonSettings(edition).branding) === "nebula-v1";
   return {
     nebula,
     numbered: numbered && nebula,
