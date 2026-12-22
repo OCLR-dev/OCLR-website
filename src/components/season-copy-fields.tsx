@@ -4,6 +4,10 @@ import type { CopyPreview, Section } from "@/lib/season-copy";
 import { copyWarnings } from "@/lib/season-copy-warnings";
 import controls from "./compact-controls.module.css";
 
+export function initialCopySections(source?: string): Section[] {
+  return source ? ["community"] : [];
+}
+
 export function CopyFields({
   preview,
   sections,
@@ -24,6 +28,18 @@ export function CopyFields({
       "general",
       tr("Time zone and summary"),
       [o.general.timeZone, o.general.summary].filter(Boolean).join(" · "),
+    ],
+    [
+      "community",
+      tr("Community invitations"),
+      [
+        tr("QQ group") +
+          " " +
+          (o.community.qq
+            ? o.community.qq.id + " · " + o.community.qq.href
+            : tr("Disabled")),
+        "Discord " + (o.community.discord ?? tr("Disabled")),
+      ].join(" · "),
     ],
     [
       "rules",

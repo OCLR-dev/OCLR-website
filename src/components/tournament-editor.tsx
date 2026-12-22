@@ -5,7 +5,7 @@ import { CommunityEditor, useCommunity } from "./community-editor";
 import { TimelineEditor, useTimeline } from "./timeline-editor";
 import { StreamerRoomsEditor, useStreamerRooms } from "./streamer-rooms-editor";
 import { seasonSettings, type SeasonSettings } from "@/lib/season-settings";
-import { CopyFields } from "./season-copy-fields";
+import { CopyFields, initialCopySections } from "./season-copy-fields";
 import type { CopyPreview, Section } from "@/lib/season-copy";
 import controls from "./compact-controls.module.css";
 import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
@@ -330,7 +330,9 @@ export function CreateTournamentForm({
   preview,
 }: { sources?: { slug: string; name: string }[]; preview?: CopyPreview } = {}) {
   const [season, setSeason] = useState("");
-  const [sections, setSections] = useState<Section[]>([]);
+  const [sections, setSections] = useState<Section[]>(() =>
+    initialCopySections(preview?.source),
+  );
   const [source, setSource] = useState(preview?.source ?? "");
   const loading = source !== (preview?.source ?? "");
   const tr = useAppTranslations();
@@ -454,7 +456,7 @@ export function CreateTournamentForm({
               onChange={(e) => {
                 const next = e.target.value;
                 setSource(next);
-                setSections([]);
+                setSections(initialCopySections(next));
                 setError("");
                 router.replace(
                   next

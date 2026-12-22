@@ -34,6 +34,7 @@ const version = {
 };
 export const copySection = z.enum([
   "general",
+  "community",
   "rules",
   "questions",
   "roster",

@@ -3,6 +3,7 @@ import {
   type ArtworkSlot,
   isUploadedArtwork,
 } from "./edition-artwork-model";
+import { seasonCommunity } from "./season-community";
 import { seasonSettings } from "./season-settings";
 import type { z } from "zod";
 import type { copyRequest } from "./tournament-write-contracts";
@@ -25,7 +26,11 @@ export function copyOptions(e: Edition, fm: FmPolicy) {
       branding[slot] = null;
     }
   }
+  // Resolve legacy edition defaults before the slug changes. A hidden link
+  // must stay hidden even if the destination has a default invitation.
+  const links = seasonCommunity(e.slug, e.community);
   return {
+    community: { qq: links.qq ?? null, discord: links.discord ?? null },
     sourceSeason: e.season,
     omittedArtwork,
     settings: seasonSettings(e),
@@ -79,6 +84,7 @@ export function selectedOptions(options: CopyOptions, sections: Section[]) {
       ...(Object.keys(templates).length && { seasonSettings: templates }),
       ...(has("branding") && options.branding),
       ...(has("general") && options.general),
+      ...(has("community") && { community: options.community }),
       ...(has("rules") && options.rules),
       ...(has("questions") && options.questions),
       ...(has("roster") && options.roster),

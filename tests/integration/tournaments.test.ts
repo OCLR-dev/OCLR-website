@@ -270,7 +270,7 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
       upload.artworkUploads.logo,
     );
   });
-  it("publishes only the selected season invitations, supports withdrawal and excludes invitations from copies", async () => {
+  it("copies selected community links into an independent private draft and supports withdrawal", async () => {
     const community = {
       qq: { id: "123456", href: "https://qm.qq.com/q/TestQQ" },
       discord: "https://discord.gg/test-12",
@@ -302,16 +302,29 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         source: "s12",
         revision,
         digest,
-        sections: ["general", "branding"],
+        sections: ["general", "branding", "community"],
       },
       confirmed: true,
     });
-    expect(draft.edition.community).toBeUndefined();
+    expect(draft.edition).toMatchObject({ community, published: false });
+    expect(
+      (await publicTournamentListModel()).some((r) => r.slug === "s13"),
+    ).toBe(false);
     await change(2, "general", {
       ...general,
       community: { qq: null, discord: null },
     });
     expect((await record())?.community).toEqual({ qq: null, discord: null });
+    expect((await readTournament("s13"))?.edition.community).toEqual(community);
+    await expect(
+      createTournament(admin, {
+        slug: "s14",
+        season: "14",
+        name: "Stale copy",
+        confirmed: true,
+        copy: { source: "s12", revision, digest, sections: ["community"] },
+      }),
+    ).rejects.toMatchObject({ status: 409 });
     await change(3, "publication", { published: false });
     expect(await record()).toBeUndefined();
   });
