@@ -3,6 +3,7 @@ import { edition } from "../fixtures/edition";
 import { editionSchema } from "../../src/lib/editions";
 import { portableEdition } from "../../src/lib/historical-season-json";
 import { participantConfiguration } from "../../src/lib/participant-configuration";
+import { copyOptions, selectedOptions } from "../../src/lib/season-copy";
 import { applyRegistrationSettings } from "../../src/lib/registration-template";
 
 const question = {
@@ -24,6 +25,23 @@ const windowSettings = {
   questions: [question],
   publicIntroductionQuestionId: question.id,
 };
+
+it("copies only the question definitions and suggestion from a configured window or a pending draft", () => {
+  for (const source of [{ ...edition, registration: windowSettings }, draft]) {
+    const options = copyOptions(source, {
+      fmMode: "free_mod",
+      fmRestrictions: "",
+    });
+    const selected = selectedOptions(options, ["questions"]);
+    expect(selected.fields).toEqual({
+      questionTemplate: [question],
+      introductionTemplateId: question.id,
+    });
+    expect(selectedOptions(options, ["rules"]).fields).not.toHaveProperty(
+      "introductionTemplateId",
+    );
+  }
+});
 
 it("saves pending public use privately until the organizer confirms the new question", () => {
   const saved = applyRegistrationSettings(draft, {
