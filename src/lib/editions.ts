@@ -129,6 +129,7 @@ export const editionSchema = z
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
+    questionTemplate: z.array(questionSchema).max(16).optional(),
     streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),
     defaultAppearance: z.enum(appearances).nullable().optional(),

@@ -27,9 +27,27 @@ const version = {
   expectedRevision: z.number().int().nonnegative(),
   confirmed: z.literal(true),
 };
+export const copySection = z.enum([
+  "general",
+  "rules",
+  "questions",
+  "roster",
+  "mods",
+]);
+export const copyRequest = z.strictObject({
+  source: editionSlugSchema,
+  revision: z.number().int().nonnegative(),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  sections: z
+    .array(copySection)
+    .min(1)
+    .max(16)
+    .refine((v) => new Set(v).size === v.length),
+});
 const createSchema = z
   .object({
     ...identity,
+    copy: copyRequest.optional(),
     slug: shape.slug
       .refine((s) => s !== "new", "This slug is reserved")
       .optional(),
@@ -192,14 +210,15 @@ export const createTournamentWrite = {
   request: createSchema,
   summary: "Create an unpublished tournament draft",
   description:
-    "Requires global configure_tournament and confirmation. A name alone can supply the default slug; new is reserved. The new draft starts unpublished at revision zero. Its slug is permanent. An existing or retired slug conflicts. Check the tournament list before retrying an uncertain response.",
+    "Requires global configure_tournament and confirmation. A name alone can supply the default slug; new is reserved. Copying requires a permanent slug and a preview of an authorized source revision. The new draft starts unpublished at revision zero. Its slug is permanent. An existing or retired slug conflicts. Check the tournament list before retrying an uncertain response.",
   successStatus: 201,
   successDescription: "The private admin workspace for the new tournament.",
   response: workspace,
   errors: {
     ...errors,
     400: "Invalid tournament identity or configuration.",
-    409: "The tournament slug already exists.",
+    404: "Source tournament unavailable.",
+    409: "Slug conflict or outdated copy preview.",
   },
   consumers: [editor],
 } as const satisfies WriteApiOperation;

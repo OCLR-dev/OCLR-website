@@ -1,6 +1,8 @@
 "use client";
 import { StreamerRoomsEditor, useStreamerRooms } from "./streamer-rooms-editor";
 import { seasonSettings, type SeasonSettings } from "@/lib/season-settings";
+import { CopyFields } from "./season-copy-fields";
+import type { CopyPreview, Section } from "@/lib/season-copy";
 import controls from "./compact-controls.module.css";
 import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
 import { ezScoreMultiplierSchema } from "@/lib/statistics-score";
@@ -262,7 +264,14 @@ function IdentityFields({
   );
 }
 
-export function CreateTournamentForm() {
+export function CreateTournamentForm({
+  sources = [],
+  preview,
+}: { sources?: { slug: string; name: string }[]; preview?: CopyPreview } = {}) {
+  const [season, setSeason] = useState("");
+  const [sections, setSections] = useState<Section[]>([]);
+  const [source, setSource] = useState(preview?.source ?? "");
+  const loading = source !== (preview?.source ?? "");
   const tr = useAppTranslations();
 
   const router = useRouter();
@@ -274,6 +283,7 @@ export function CreateTournamentForm() {
   const [error, setError] = useState("");
   async function create(event: FormEvent) {
     event.preventDefault();
+    if (loading || (preview && !sections.length)) return;
     setPending(true);
     setError("");
     try {
@@ -283,6 +293,15 @@ export function CreateTournamentForm() {
         body: JSON.stringify({
           name,
           slug,
+          ...(season.trim() && { season }),
+          ...(preview && {
+            copy: {
+              source: preview.source,
+              revision: preview.revision,
+              digest: preview.digest,
+              sections,
+            },
+          }),
           confirmed: true,
         } satisfies CreateTournamentInput),
       });
@@ -321,6 +340,15 @@ export function CreateTournamentForm() {
             }}
           />
         </label>
+        <label className="field">
+          {tr("Season")}
+          <input
+            maxLength={40}
+            value={season}
+            required={!!preview}
+            onChange={(e) => setSeason(e.target.value)}
+          />
+        </label>
         <div className={styles.slugRow}>
           <p className={styles.slugPreview} id="slug-help">
             /tournaments/{slug || "…"} {tr(" · Permanent after creation.")}
@@ -356,13 +384,62 @@ export function CreateTournamentForm() {
             </label>
           </div>
         )}
+        {sources.length > 0 && (
+          <label className="field">
+            {tr("Copy settings from")}
+            <select
+              disabled={pending}
+              value={source}
+              onChange={(e) => {
+                const next = e.target.value;
+                setSource(next);
+                setSections([]);
+                setError("");
+                router.replace(
+                  next
+                    ? `/admin/tournaments/new?copyFrom=${encodeURIComponent(next)}`
+                    : "/admin/tournaments/new",
+                  { scroll: false },
+                );
+              }}
+            >
+              <option value="">{tr("Blank tournament")}</option>
+              {sources.map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.name} ({s.slug})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {preview && !loading && (
+          <CopyFields
+            key={preview.digest}
+            preview={preview}
+            sections={sections}
+            onChange={setSections}
+          />
+        )}
         {error && (
           <p role="alert" className="notice error-text">
             {tr(error)}
           </p>
         )}
         <div className={styles.createFooter}>
-          <button className={styles.createSubmit} disabled={pending}>
+          <button
+            className={styles.createSubmit}
+            disabled={
+              pending ||
+              loading ||
+              Boolean(
+                preview &&
+                (!sections.length ||
+                  !season.trim() ||
+                  !slug ||
+                  slug === source),
+              )
+            }
+          >
             {pending ? tr("Creating…") : tr("Create private draft")}
           </button>
         </div>
@@ -1062,7 +1139,9 @@ function Registration({ data, saved }: EditorProps) {
   const [opensValid, setOpensValid] = useState(Boolean(opensAt));
   const [closesValid, setClosesValid] = useState(Boolean(closesAt));
   const [withdrawValid, setWithdrawValid] = useState(true);
-  const [questions, setQuestions] = useState(e.registration?.questions ?? []);
+  const [questions, setQuestions] = useState(
+    e.registration?.questions ?? e.questionTemplate ?? [],
+  );
   const [publicIntroductionQuestionId, setPublicIntroductionQuestionId] =
     useState(e.registration?.publicIntroductionQuestionId ?? "");
   const registration = configured
