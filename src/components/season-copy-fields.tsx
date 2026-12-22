@@ -128,7 +128,18 @@ export function CopyFields({
     [
       "draft",
       tr("Draft order and rounds"),
-      draftPreset ? `${draftPreset.mode} × ${draftPreset.rounds}` : "",
+      draftPreset?.mode === "custom"
+        ? [
+            tr("Custom"),
+            tr("{count} captain teams", { count: draftPreset.teamCount }),
+            draftPreset.positions.join(" → "),
+            tr(
+              "Confirm the order against the new captain positions before saving.",
+            ),
+          ].join(" · ")
+        : draftPreset
+          ? `${draftPreset.mode === "snake" ? tr("Snake") : tr("Repeat forward")} × ${draftPreset.rounds}`
+          : "",
     ],
     [
       "awards",

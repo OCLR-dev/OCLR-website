@@ -1,3 +1,4 @@
+import { draftPresetSchema } from "./draft-order";
 import { uploadedArtworkPath } from "./edition-artwork-model";
 import { streamerRoomsSchema } from "./streamer-room-model";
 import { communitySchema } from "./community-model";
@@ -140,12 +141,7 @@ export const editionSchema = z
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
-    draftPreset: z
-      .strictObject({
-        mode: z.enum(["snake", "forward"]),
-        rounds: z.number().int().min(1).max(4096),
-      })
-      .optional(),
+    draftPreset: draftPresetSchema.optional(),
     questionTemplate: z.array(questionSchema).max(16).optional(),
     introductionTemplateId: questionFields.id.optional(),
     streamerRooms: streamerRoomsSchema.optional(),
