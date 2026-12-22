@@ -1,4 +1,4 @@
-import { seasonNumber } from "./edition-timeline";
+import { editionTimelineSchema, seasonNumber } from "./edition-timeline";
 import { z } from "zod";
 import content from "@/content/season-timeline.json" with { type: "json" };
 import { seasonAppearances, type SeasonAppearance } from "./preferences";
@@ -8,9 +8,9 @@ import { seasonAppearances, type SeasonAppearance } from "./preferences";
  *
  * The axis always starts at osu!'s release month (July 2007) and ends at the
  * request time, so every mark and period is placed on one absolute scale. Season
- * windows come from the organizer-editable `src/content/season-timeline.json`;
- * until a season has both bounds, a player who played it falls back to the span
- * of their own recorded matches and the span is flagged as inferred.
+ * windows use the published edition's setting, then historical defaults.
+ * A single bound becomes a point. Match dates can supply an inferred span
+ * for players of a season without an authored date.
  */
 
 const DAY = 86_400_000;
@@ -113,7 +113,7 @@ export type TimelineMark = { kind: TimelineMarkKind; at: string };
 export type TimelineSpan = {
   key: string;
   season: number;
-  /** Registered theme of that season, when the file names one. */
+  /** Registered theme of that season, when configured. */
   appearance: SeasonAppearance | null;
   /** Authored edition name, when the player took part in that edition. */
   editionName: string | null;
@@ -160,11 +160,13 @@ export type TimelineEditionRef = {
   artwork?: string | null;
   defaultAppearance?: string | null;
   registrationClose?: string | null;
+  published?: boolean;
+  timeline?: z.infer<typeof editionTimelineSchema> | null;
 };
 
 const configuredWindows = readSeasonWindows(content);
 
-/** The season theme configured in the same file the profile timeline reads. */
+/** Historical theme used when there is no explicit edition override. */
 export function seasonAppearanceFor(
   season: string | number | null | undefined,
 ): SeasonAppearance | null {
@@ -224,10 +226,16 @@ export function buildPlayerTimeline({
 }: TimelineInput): PlayerTimeline {
   const end = Math.max(timelineOrigin + DAY, now.getTime());
 
+  const published = editionPool.filter(
+    (edition) => edition.published !== false,
+  );
+  const seasonWindows = new Map(
+    windows.map((window) => [window.season, window]),
+  );
   const publishedSlug = new Map<number, string>();
   const publishedArtwork = new Map<number, string>();
   const publishedThemes = new Map<number, SeasonAppearance>();
-  for (const edition of editionPool) {
+  for (const edition of published) {
     const season = seasonNumber(edition.season);
     if (season === null || publishedSlug.has(season)) continue;
     publishedSlug.set(season, edition.slug);
@@ -235,6 +243,22 @@ export function buildPlayerTimeline({
       (item) => item === edition.defaultAppearance,
     );
     if (theme) publishedThemes.set(season, theme);
+    if (edition.timeline) {
+      const configured = editionTimelineSchema.safeParse(edition.timeline);
+      if (configured.success) {
+        const { start, end, appearance } = configured.data;
+        seasonWindows.set(season, {
+          season,
+          start: boundary(start, "start"),
+          end: boundary(end, "end"),
+          appearance:
+            appearance ??
+            seasonWindows.get(season)?.appearance ??
+            theme ??
+            null,
+        });
+      }
+    }
     if (edition.artwork) publishedArtwork.set(season, edition.artwork);
   }
 
@@ -249,7 +273,7 @@ export function buildPlayerTimeline({
 
   const spans: TimelineSpan[] = [];
   const covered = new Set<number>();
-  for (const window of windows) {
+  for (const window of seasonWindows.values()) {
     covered.add(window.season);
     const participants = bySeason.get(window.season) ?? [];
     const participated = participants.length > 0;
@@ -303,7 +327,7 @@ export function buildPlayerTimeline({
   }
   // Prefer recorded matches for new seasons. Until a player has match
   // evidence, show a published registration deadline as a dated point.
-  for (const edition of editionPool) {
+  for (const edition of published) {
     const season = seasonNumber(edition.season);
     if (
       !season ||

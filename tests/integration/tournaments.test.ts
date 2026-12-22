@@ -11,6 +11,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { assertTestDatabase } from "../database";
 import { db, closeDb } from "../../src/db";
 import { syntheticRefereePolicy } from "../fixtures/referee";
+import { publicConfigurationModel } from "../../src/lib/frontend-read-models";
 import { previewCopy } from "../../src/lib/season-copy-server";
 import { createTournament, tournamentCommand } from "../../src/lib/tournaments";
 import {
@@ -219,6 +220,47 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     expect((await record())?.community).toEqual({ qq: null, discord: null });
     await change(3, "publication", { published: false });
     expect(await record()).toBeUndefined();
+  });
+  it("checks the timeline and only releases it with its edition", async () => {
+    await create();
+    const general = { ...fields, status: "upcoming" };
+    const timeline = {
+      start: "2027-02-28",
+      end: "2027-03-21",
+      appearance: "nebula-bloom",
+    };
+    for (const invalid of [
+      { ...timeline, end: "2027-02-27" },
+      { ...timeline, start: "2027-02-29" },
+      { ...timeline, appearance: "retro-arcade" },
+      { ...timeline, appearance: "unregistered" },
+    ]) {
+      await expect(
+        change(0, "general", { ...general, timeline: invalid }),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    await expect(
+      change(0, "general", { ...general, timeline, season: null }),
+    ).rejects.toMatchObject({ status: 400 });
+    const saved = await change(0, "general", { ...general, timeline });
+    expect(saved.edition.timeline).toEqual(timeline);
+    await expect(publicConfigurationModel("s12")).rejects.toMatchObject({
+      status: 404,
+    });
+    await change(1, "publication", { published: true });
+    expect((await publicConfigurationModel("s12")).edition.timeline).toEqual(
+      timeline,
+    );
+    expect(
+      (await publicTournamentListModel()).find((row) => row.slug === "s12")
+        ?.timeline,
+    ).toEqual(timeline);
+    await change(2, "general", { ...general, summary: "Changed summary" });
+    expect((await getPublicEdition("s12"))?.timeline).toEqual(timeline);
+    await change(3, "general", { ...general, timeline: null });
+    expect(
+      (await publicConfigurationModel("s12")).edition.timeline,
+    ).toBeUndefined();
   });
   it("keeps the result artwork choice in the published delivery worker", async () => {
     const settings = {
