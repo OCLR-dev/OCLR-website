@@ -3,6 +3,7 @@ import {
   type ArtworkSlot,
   isUploadedArtwork,
 } from "./edition-artwork-model";
+import { copySchedule } from "./copy-calendar";
 import { legacyStreamerRooms } from "./streamer-channels";
 import { seasonCommunity } from "./season-community";
 import { seasonSettings } from "./season-settings";
@@ -33,6 +34,7 @@ export function copyOptions(e: Edition, fm: FmPolicy) {
   return {
     community: { qq: links.qq ?? null, discord: links.discord ?? null },
     streamerRooms: e.streamerRooms ?? legacyStreamerRooms(e.slug),
+    schedule: copySchedule(e.schedule),
     sourceSeason: e.season,
     omittedArtwork,
     settings: seasonSettings(e),
@@ -91,6 +93,7 @@ export function selectedOptions(options: CopyOptions, sections: Section[]) {
       ...(has("general") && options.general),
       ...(has("community") && { community: options.community }),
       ...(has("streamerRooms") && { streamerRooms: options.streamerRooms }),
+      ...(has("schedule") && { schedule: options.schedule }),
       ...(has("rules") && options.rules),
       ...(has("questions") && options.questions),
       ...(has("roster") && options.roster),
