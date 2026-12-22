@@ -12,12 +12,22 @@ import styles from "./player-profile-ratings.module.css";
 
 type Props = { ratings?: ProfileRatings | null };
 
+function csvTimeLabel(
+  slug: string | undefined,
+  tr: ReturnType<typeof useAppTranslations>,
+) {
+  if (!slug) return tr("S11 CSV · OCLR import time");
+  return tr("{edition} CSV · OCLR import time", {
+    edition: /^s\d+$/.test(slug) ? slug.toUpperCase() : slug,
+  });
+}
+
 function etxTimeLabel(
   etx: ProfileRatings["etx"] | undefined,
   tr: ReturnType<typeof useAppTranslations>,
 ) {
   if (etx?.source === "api") return tr("Elitebotix API · OCLR fetch time");
-  if (etx?.source === "csv") return tr("S11 CSV · OCLR import time");
+  if (etx?.source === "csv") return csvTimeLabel(etx.editionSlug, tr);
   return tr("Last updated");
 }
 
@@ -222,7 +232,7 @@ function PlayerRatingNote({
                   {tr("Overall SIP rating")}: {number(tr.locale, csv.value)}
                 </p>
                 <RatingObservation
-                  label={tr("S11 CSV · OCLR import time")}
+                  label={csvTimeLabel(csv.editionSlug, tr)}
                   time={csv.importedAt}
                 />
               </>

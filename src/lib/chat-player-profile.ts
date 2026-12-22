@@ -198,7 +198,7 @@ export async function chatPlayerProfile(
               snapshot: ratings.sip.api.snapshot,
             }),
           },
-          s11SipImport: ratings.sip.csv,
+          sipImport: ratings.sip.csv,
           etx: ratings.etx,
         },
       }),

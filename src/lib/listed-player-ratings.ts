@@ -1,12 +1,14 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, asc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  editionState,
   importedPlayerRatings,
   registrations,
   sipRatingCache,
 } from "@/db/schema";
 import { readEtxRatingSnapshots } from "./etx-rating";
-import { importedRatingsEdition as s11 } from "./player-rating-import-contract";
+import { seasonSettings, type SeasonSettings } from "./season-settings";
+import { eventPreview } from "./event-preview";
 import {
   legacyProfileEtxSchema,
   profileCsvTotalSchema,
@@ -15,9 +17,11 @@ import {
   type ProfileRatings,
 } from "./profile-ratings-model";
 
-async function acceptedCsv(osuIds: number[]) {
+async function acceptedCsv(osuIds: number[], slugs: string[]) {
   return db()
     .select({
+      slug: importedPlayerRatings.editionSlug,
+      settings: sql<SeasonSettings | null>`${editionState.configuration}->'seasonSettings'`,
       osuId: importedPlayerRatings.userId,
       source: importedPlayerRatings.source,
       value: importedPlayerRatings.value,
@@ -28,6 +32,13 @@ async function acceptedCsv(osuIds: number[]) {
     })
     .from(importedPlayerRatings)
     .innerJoin(
+      editionState,
+      and(
+        eq(editionState.slug, importedPlayerRatings.editionSlug),
+        sql`${editionState.configuration}->>'published' = 'true' AND NOT (${editionState.configuration} ? 'archive')`,
+      ),
+    )
+    .innerJoin(
       registrations,
       and(
         eq(registrations.editionSlug, importedPlayerRatings.editionSlug),
@@ -37,25 +48,39 @@ async function acceptedCsv(osuIds: number[]) {
     )
     .where(
       and(
-        eq(importedPlayerRatings.editionSlug, s11),
+        inArray(importedPlayerRatings.editionSlug, slugs),
         inArray(importedPlayerRatings.userId, osuIds),
       ),
+    )
+    .orderBy(
+      sql`${importedPlayerRatings.importedAt} ASC NULLS FIRST`,
+      asc(importedPlayerRatings.editionSlug),
     );
 }
 
 /** Caller supplies only IDs from a publication-checked profile or season directory,
- * in the same read snapshot. CSV eligibility also requires accepted S11 status. */
+ * in the same read snapshot. CSV eligibility also requires an accepted registration in the source season. */
 export async function readListedPlayerRatings(
   osuIds: number[],
-  includeS11Csv: boolean,
+  csvEditions: string[],
   legacy = false,
 ) {
   const result = new Map<number, Pick<ProfileRatings, "sip" | "etx">>();
   if (!osuIds.length) return result;
-  const csv = includeS11Csv ? await acceptedCsv(osuIds) : [];
+  const csv = csvEditions.length ? await acceptedCsv(osuIds, csvEditions) : [];
+  // The overall view uses the most recent eligible observation per provider.
+  // A selected edition never inherits another edition's fallback.
   const imported = new Map(
-    csv.map((row) => [row.osuId + ":" + row.source, row]),
+    csv
+      .filter(
+        ({ slug, settings }) =>
+          !eventPreview(slug) &&
+          seasonSettings({ slug, seasonSettings: settings ?? undefined })
+            .ratings,
+      )
+      .map((row) => [row.osuId + ":" + row.source, row]),
   );
+
   const etxSnapshots = await readEtxRatingSnapshots(osuIds);
   const sipRows = await db()
     .select({
@@ -83,6 +108,7 @@ export async function readListedPlayerRatings(
     const csvTotal = profileCsvTotalSchema.safeParse(
       sip && {
         value: sip.value,
+        ...(!legacy && { editionSlug: sip.slug }),
         importedAt: sip.importedAt?.toISOString() ?? null,
       },
     );
@@ -107,7 +133,7 @@ export async function readListedPlayerRatings(
             outdated: etx.outdated,
             importedAt: etx.importedAt?.toISOString() ?? null,
             mods: etx.mods,
-            ...(!legacy && { source: "csv" }),
+            ...(!legacy && { source: "csv", editionSlug: etx.slug }),
           },
         );
     result.set(osuId, {

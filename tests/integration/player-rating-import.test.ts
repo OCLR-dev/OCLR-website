@@ -216,6 +216,70 @@ describe.skipIf(!url)("S11 imported player ratings", () => {
     });
   });
 
+  it("confines CSV fallbacks to published accepted source editions", async () => {
+    const userId = player.osuId;
+    const second = edition.slug;
+    const read = async (scope?: string) =>
+      (
+        await publishedPlayerProfile(
+          String(userId),
+          "osu",
+          scope,
+          undefined,
+          true,
+          undefined,
+          undefined,
+          true,
+        )
+      ).ratings?.etx;
+    await db().insert(registrations).values({
+      editionSlug: second,
+      userId,
+      status: "accepted",
+      rulesVersion: "test-v1",
+      answers: {},
+    });
+    await db()
+      .insert(importedPlayerRatings)
+      .values([
+        { editionSlug: slug, userId, source: "etx", value: 4 },
+        {
+          editionSlug: second,
+          userId,
+          source: "etx",
+          value: 6,
+          importedAt: new Date(),
+        },
+      ]);
+    expect(await read(second)).toBeNull();
+    await db()
+      .update(editionState)
+      .set({ configuration: { ...edition, seasonSettings: { ratings: true } } })
+      .where(eq(editionState.slug, second));
+    expect(await read(second)).toMatchObject({
+      value: 6,
+      editionSlug: second,
+      source: "csv",
+    });
+    expect(await read(slug)).toMatchObject({
+      value: 4,
+      editionSlug: slug,
+      source: "csv",
+    });
+    expect(await read()).toMatchObject({ value: 6, editionSlug: second });
+    await db()
+      .update(editionState)
+      .set({
+        configuration: {
+          ...edition,
+          seasonSettings: { ratings: true },
+          published: false,
+        },
+      })
+      .where(eq(editionState.slug, second));
+    expect(await read()).toMatchObject({ value: 4, editionSlug: slug });
+  });
+
   it("merges only supplied mod columns and timestamps only observed ratings", async () => {
     const load = (columns: string, line: string) =>
       importPlayerRatings(admin, slug, {

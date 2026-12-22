@@ -29,6 +29,8 @@ export function playerRatingSources(
         provider: "ETX",
         unit: "stars",
         source: etx.source,
+        editionSlug: etx.editionSlug,
+        observedAt: etx.importedAt,
         scope: "current public profile",
         provisional: etx.provisional,
         outdated: etx.outdated,

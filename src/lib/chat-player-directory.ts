@@ -13,7 +13,7 @@ import {
   selectDirectoryPlayers,
   type DirectoryMetric,
 } from "./player-directory";
-import { importedRatingsEdition } from "./player-rating-import-contract";
+import { seasonSettings } from "./season-settings";
 import { publicPlayerDirectoryModel } from "./public-read-models";
 
 const metricLabels: Record<DirectoryMetric, string> = {
@@ -63,9 +63,8 @@ export function playerDirectoryRequest(
 export async function chatDirectoryPlayers(edition: Edition) {
   return readOnlyData(async () => {
     const { rows } = await publicPlayerDirectoryModel(edition.slug);
-    // These extra caches are released on the live Season 11 directory.
     const useRatings =
-      edition.slug === importedRatingsEdition &&
+      seasonSettings(edition).ratings &&
       !edition.archive &&
       !eventPreview(edition.slug);
     const ids = rows.map((player) => player.osuId);
