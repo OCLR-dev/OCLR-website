@@ -654,7 +654,7 @@ export function RoundManager({
                           </div>
                           <div className={styles.subCardBody}>
                             <RoundRefereePolicy
-                              key={`${round.id}-${round.version}-${refRule.revision}`}
+                              key={`${round.id}-${round.version}-${refRule.revision}-${refRule.pending?.digest ?? ""}`}
                               slug={slug}
                               roundVersion={round.version}
                               refereeTemplate={refereeTemplate}
@@ -668,7 +668,8 @@ export function RoundManager({
                                   ),
                                 )
                                 .map(
-                                  ({ id, beatmapId, category, position }) => ({
+                                  ({ id, beatmapId, category, position, poolId }) => ({
+                                    poolName: refereeData?.pools.find((pool) => pool.id === poolId)?.name,
                                     id,
                                     beatmapId,
                                     category,

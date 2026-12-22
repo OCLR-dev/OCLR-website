@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { confirmBoundDraft } from "./copy-referee";
 import {
   editionState,
   editionEvents,
@@ -46,6 +47,7 @@ export async function persistRoundRefereePolicy(
     typeof roundRefereePolicyWrite.request
   >["seriesChange"],
   validateUnchanged = false,
+  expectedDraft?: string,
 ) {
   await assertCapability(actor, "manage_fixtures", slug, tx);
   await assertOperationalEdition(slug, tx);
@@ -129,7 +131,13 @@ export async function persistRoundRefereePolicy(
     );
   const entries = pools.length
     ? await tx
-        .select({ id: mappoolEntries.id })
+        .select({
+          id: mappoolEntries.id,
+          poolId: mappoolEntries.poolId,
+          category: mappoolEntries.category,
+          position: mappoolEntries.position,
+          beatmapId: mappoolEntries.beatmapId,
+        })
         .from(mappoolEntries)
         .where(
           inArray(
@@ -138,6 +146,15 @@ export async function persistRoundRefereePolicy(
           ),
         )
     : [];
+  await confirmBoundDraft(
+    tx,
+    slug,
+    round,
+    pools,
+    entries,
+    policy,
+    expectedDraft,
+  );
   if (
     policy.steps.some((step) =>
       step.entryIds.some((id) => !entries.some((entry) => entry.id === id)),
@@ -237,7 +254,12 @@ export async function persistRoundRefereePolicy(
     actorId: actor.osuId,
     action: "round_referee_policy",
     before: before ?? null,
-    after: { roundId, revision, policy },
+    after: {
+      roundId,
+      revision,
+      policy,
+      ...(expectedDraft && { expectedDraft }),
+    },
   });
   return revision;
 }
@@ -270,6 +292,8 @@ export async function saveRoundRefereePolicy(
       command.data.expectedRevision,
       command.data.policy,
       command.data.seriesChange,
+      false,
+      command.data.expectedDraft,
     );
     const [round] = await tx
       .select({

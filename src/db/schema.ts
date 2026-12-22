@@ -1966,6 +1966,22 @@ export const contributorEvents = pgTable(
 );
 
 // Private referee work records are deliberately separate from official results.
+export const refereeBindingDrafts = pgTable(
+  "referee_binding_drafts",
+  {
+    roundId: uuid("round_id").primaryKey(),
+    editionSlug: text("edition_slug").notNull(),
+    draft: jsonb("draft")
+      .$type<import("../lib/copy-referee").BoundRefereeDraft>()
+      .notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.roundId, t.editionSlug],
+      foreignColumns: [tournamentRounds.id, tournamentRounds.editionSlug],
+    }).onDelete("cascade"),
+  ],
+);
 export const refereeRoundPolicies = pgTable(
   "referee_round_policies",
   {

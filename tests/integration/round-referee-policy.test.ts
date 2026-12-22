@@ -13,6 +13,7 @@ import { db, closeDb } from "../../src/db";
 import {
   fixtures,
   editionEvents,
+  mappoolEntries,
   mappoolEvents,
   mappools,
   refereeSessions,
@@ -30,6 +31,9 @@ import {
   syntheticRefereePolicy as policy,
 } from "../fixtures/referee";
 import { assertTestDatabase } from "../database";
+import { createTournament } from "../../src/lib/tournaments";
+import { previewCopy } from "../../src/lib/season-copy-server";
+import { rebindRefereePolicy } from "../../src/lib/referee-binding";
 import { fixtureCommand } from "../../src/lib/fixtures";
 import { twoBanRefereeSteps } from "../../src/lib/referee-defaults";
 import { POST as policyRoute } from "../../src/app/api/admin/tournaments/[edition]/rounds/[roundId]/referee-policy/route";
@@ -81,6 +85,80 @@ describe.skipIf(!url)("round referee policies independent of fixtures", () => {
       confirmed: true,
     });
   }
+  it("keeps bound BP drafts inactive across copies until the current round slots are confirmed", async () => {
+    const original = structuredClone(policy);
+    const sourceMap = w.maps.find((m) => m.category === "NM")!;
+    original.steps[1].categories = ["NM"];
+    original.steps[1].entryIds = [sourceMap.id];
+    original.maxReplaysPerMap = 2;
+    await save(0, original);
+    const slug = "next-cup";
+    const copy = async (source: string, target: string, season: string) => {
+      const { revision, digest } = await previewCopy(admin, source);
+      await createTournament(admin, {
+        slug: target,
+        name: "Synthetic cup " + season,
+        season,
+        confirmed: true,
+        copy: { source, revision, digest, sections: ["rounds", "pools", "referee"] },
+      });
+      return digest;
+    };
+    const digest = await copy("test-cup", slug, "12");
+    const read = () => mappoolWorkspace(admin, slug);
+    const workspace = await read();
+    const rule = workspace.refereeRules![0];
+    const pending = rule.pending!;
+    expect(rule).toMatchObject({ revision: 0, policy: null });
+    expect(pending.bindings).toMatchObject([
+      { step: 1, category: "NM", position: sourceMap.position },
+    ]);
+    expect(JSON.stringify(pending)).not.toContain(sourceMap.id);
+    await copy(slug, "third-cup", "13");
+    expect((await mappoolWorkspace(admin, "third-cup")).refereeRules).toMatchObject([
+      { policy: null, pending: { policy: pending.policy, bindings: pending.bindings } },
+    ]);
+    const [entry] = await db().select().from(mappoolEntries)
+      .where(eq(mappoolEntries.id, sourceMap.id));
+    const maps = await db().insert(mappoolEntries).values(
+      (["NM", "HD"] as const).map((category, i) => ({
+        poolId: workspace.pools[0].id,
+        category,
+        position: 2,
+        beatmapId: 70001 + i,
+        metadata: entry.metadata,
+      })),
+    ).returning();
+    const current = (await read()).refereeRules![0].pending!;
+    const rebound = rebindRefereePolicy(current, maps, [maps[0].id])!;
+    const apply = (expectedDraft?: string, next = rebound) =>
+      saveRoundRefereePolicy(admin, slug, rule.roundId, {
+        expectedRevision: 0, policy: next, expectedDraft,
+      });
+    await expect(apply()).rejects.toMatchObject({ status: 409 });
+    await expect(apply(pending.digest)).rejects.toMatchObject({ status: 409 });
+    await expect(apply(current.digest, original)).rejects.toMatchObject({ status: 400 });
+    const wrongCategory = structuredClone(rebound);
+    wrongCategory.steps[1].entryIds = [maps[1].id];
+    await expect(apply(current.digest, wrongCategory)).rejects.toMatchObject({ status: 400 });
+    await expect(apply(current.digest, policy)).rejects.toMatchObject({ status: 400 });
+    await expect(apply(current.digest, { ...rebound, commands: null }))
+      .rejects.toMatchObject({ status: 400 });
+    expect((await read()).refereeRules![0].policy).toBeNull();
+    await apply(current.digest);
+    const saved = (await read()).refereeRules![0];
+    expect(saved.pending).toBeUndefined();
+    const expected = structuredClone(original);
+    expected.steps[1].entryIds = [maps[0].id];
+    expect(saved).toMatchObject({ revision: 1, policy: expected });
+    await expect(apply(current.digest)).rejects.toMatchObject({ status: 409 });
+    expect((await previewCopy(admin, "test-cup")).digest).toBe(digest);
+    const audit = await db().select().from(mappoolEvents)
+      .where(eq(mappoolEvents.editionSlug, slug));
+    expect(audit.map((row) => row.action)).toEqual(
+      expect.arrayContaining(["round_referee_draft", "round_referee_policy"]),
+    );
+  });
   it("links the scoring BO, BP picks and TB atomically through the sole round rules entry", async () => {
     await save();
     await saveBO(7);

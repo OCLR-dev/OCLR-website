@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { pendingConfirmation } from "./copy-referee";
 import {
   editionState,
   mappoolBeatmapCache,
@@ -7,6 +8,7 @@ import {
   mappoolShowcaseAccess,
   mappoolShowcaseRecordings,
   mappools,
+  refereeBindingDrafts,
   refereeKeyRulesTemplates,
   refereeRoundKeyRules,
   refereeRoundPolicies,
@@ -181,11 +183,17 @@ async function databaseMappoolWorkspace(
       const refereeRules = await tx
         .select({
           roundId: tournamentRounds.id,
+          version: tournamentRounds.version,
+          draft: refereeBindingDrafts.draft,
           policy: refereeRoundPolicies.policy,
           revision: refereeRoundPolicies.revision,
           rules: tournamentRounds.scoringRules,
         })
         .from(tournamentRounds)
+        .leftJoin(
+          refereeBindingDrafts,
+          eq(refereeBindingDrafts.roundId, tournamentRounds.id),
+        )
         .leftJoin(
           refereeRoundPolicies,
           eq(refereeRoundPolicies.roundId, tournamentRounds.id),
@@ -251,8 +259,18 @@ async function databaseMappoolWorkspace(
         entries: entries.map(historicalSourceRead),
         ...({
           refereeRules: refereeRules.map(
-            ({ roundId, policy, revision, rules }) => ({
+            ({ roundId, policy, revision, rules, draft, version }) => ({
               roundId,
+              ...(canManageKeyRules &&
+                draft &&
+                !policy && {
+                  pending: pendingConfirmation(
+                    draft,
+                    { id: roundId, version },
+                    pools,
+                    entries,
+                  ),
+                }),
               policy,
               revision: revision ?? 0,
               series: rules?.series ?? null,

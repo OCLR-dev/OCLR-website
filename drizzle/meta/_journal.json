@@ -1247,6 +1247,13 @@
       "when": 1798031000000,
       "tag": "0177_edition_artwork",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798032000000,
+      "tag": "0178_referee_binding_drafts",
+      "breakpoints": true
     }
   ]
 }
