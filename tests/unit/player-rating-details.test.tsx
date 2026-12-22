@@ -46,7 +46,7 @@ it("labels rating sources and keeps dashboard and profile ETX precision", () => 
   expect(html).toMatch(/<dt>SIP<\/dt><dd[^>]*>-4</);
   for (const text of [
     "SkillIssue API · OCLR fetch time",
-    "S11 CSV · OCLR import time",
+    "CSV · OCLR import time",
     "Elitebotix API · OCLR fetch time",
     `dateTime="${sipFetchedAt}"`,
     `dateTime="${etxFetchedAt}"`,

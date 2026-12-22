@@ -17,7 +17,7 @@ function csvTimeLabel(
   tr: ReturnType<typeof useAppTranslations>,
 ) {
   const source = csv.editionSeason ?? csv.editionSlug;
-  if (!source) return tr("S11 CSV · OCLR import time");
+  if (!source) return tr("CSV · OCLR import time");
   const number = /^(?:s(?:eason)?\s*)?(\d+)$/i.exec(source)?.[1];
   return tr("{edition} CSV · OCLR import time", {
     edition: number ? `S${number}` : source,

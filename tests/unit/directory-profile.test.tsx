@@ -10,11 +10,15 @@ import {
   cachedDirectoryStatistics,
   refreshDirectoryStatistics,
 } from "../../src/lib/osu-profiles";
-import { getDirectoryOtrRatings } from "../../src/lib/otr-rating";
+import { readCachedOtrRatings } from "../../src/lib/otr-rating-cache";
 import { english } from "../../src/i18n/translate";
 import messages from "../../messages/en";
 import { edition } from "../fixtures/edition";
-import { etxRatingCache, sipRatingCache } from "../../src/db/schema";
+import {
+  sipRatingCache,
+  importedPlayerRatings,
+  registrations,
+} from "../../src/db/schema";
 const callbacks = vi.hoisted(() => [] as (() => Promise<void>)[]);
 const importedRows = vi.hoisted(() => vi.fn());
 const sipRows = vi.hoisted(() => vi.fn());
@@ -56,14 +60,17 @@ vi.mock("../../src/db", () => ({
   db: () => ({
     transaction: (read: () => unknown) => read(),
     select: () => ({
-      from: (table: unknown) => ({
-        where:
-          table === sipRatingCache
-            ? sipRows
-            : table === etxRatingCache
-              ? async () => []
-              : importedRows,
-      }),
+      from: (table: unknown) => {
+        if (table === importedPlayerRatings) {
+          return {
+            innerJoin: (joined: unknown) => {
+              expect(joined).toBe(registrations);
+              return { where: importedRows };
+            },
+          };
+        }
+        return { where: table === sipRatingCache ? sipRows : async () => [] };
+      },
     }),
   }),
   readOnlyData: (read: () => unknown) => read(),
@@ -85,8 +92,8 @@ vi.mock("../../src/lib/osu-profiles", () => ({
   cachedDirectoryStatistics: vi.fn(),
   refreshDirectoryStatistics: vi.fn(),
 }));
-vi.mock("../../src/lib/otr-rating", () => ({
-  getDirectoryOtrRatings: vi.fn(),
+vi.mock("../../src/lib/otr-rating-cache", () => ({
+  readCachedOtrRatings: vi.fn(),
 }));
 function result() {
   return {
@@ -167,7 +174,7 @@ describe("cache-first edition player cards", () => {
       undefined,
     );
     expect(refreshDirectoryStatistics).not.toHaveBeenCalled();
-    expect(getDirectoryOtrRatings).not.toHaveBeenCalled();
+    expect(readCachedOtrRatings).not.toHaveBeenCalled();
     expect(callbacks).toHaveLength(1);
     await callbacks[0]();
     expect(refreshDirectoryStatistics).toHaveBeenCalledExactlyOnceWith(
@@ -216,31 +223,48 @@ describe("cache-first edition player cards", () => {
       "Clear filters",
     );
     expect(cachedDirectoryStatistics).not.toHaveBeenCalled();
-    expect(getDirectoryOtrRatings).not.toHaveBeenCalled();
+    expect(readCachedOtrRatings).not.toHaveBeenCalled();
   });
-  it("loads o!TR and displays saved SIP and ETX for the public S11 directory", async () => {
-    vi.mocked(getPublicEdition).mockResolvedValue({ ...edition, slug: "s11" });
-    vi.mocked(getDirectoryOtrRatings).mockResolvedValue({ 1220001: 1572.48 });
-    sipRows.mockResolvedValue([{ osuId: 1220001, value: -2563 }]);
-    importedRows.mockResolvedValue([
-      {
-        userId: 1220001,
-        value: 6.15,
-        provisional: true,
-        outdated: false,
-      },
-    ]);
+  it.each([
+    { slug: "s11" },
+    { slug: "winter-cup", seasonSettings: { ratings: true } },
+  ])(
+    "loads o!TR and displays saved SIP and ETX for the public $slug directory",
+    async (current) => {
+      vi.mocked(getPublicEdition).mockResolvedValue({ ...edition, ...current });
+      vi.mocked(readCachedOtrRatings).mockResolvedValue(
+        new Map([
+          [
+            1220001,
+            {
+              value: 1572.48,
+              fetchedAt: "2026-10-23T00:00:00Z",
+              profileUrl: "https://example.org/player/1220001",
+            },
+          ],
+        ]),
+      );
+      sipRows.mockResolvedValue([{ osuId: 1220001, value: -2563 }]);
+      importedRows.mockResolvedValue([
+        {
+          userId: 1220001,
+          value: 6.15,
+          provisional: true,
+          outdated: false,
+        },
+      ]);
 
-    const page = await html({}, "s11");
-    // o!TR resolves in a client effect; SSR retains its loading placeholder.
-    expect(metricText(page, "o!TR")).toBe("…");
-    expect(page).toContain("Synthetic Player");
-    expect(metricText(page, "SIP")).toBe("-2,563");
-    expect(metricText(page, "ETX")).toBe("6.15* (Provisional rating)");
-    expect(page).toContain('aria-label="Provisional rating"');
-    expect(page).not.toContain("* Provisional rating");
-    expect(getDirectoryOtrRatings).toHaveBeenCalledExactlyOnceWith([1220001]);
-  });
+      const page = await html({}, current.slug);
+      // o!TR resolves in a client effect; SSR retains its loading placeholder.
+      expect(metricText(page, "o!TR")).toBe("…");
+      expect(page).toContain("Synthetic Player");
+      expect(metricText(page, "SIP")).toBe("-2,563");
+      expect(metricText(page, "ETX")).toBe("6.15* (Provisional rating)");
+      expect(page).toContain('aria-label="Provisional rating"');
+      expect(page).not.toContain("* Provisional rating");
+      expect(readCachedOtrRatings).toHaveBeenCalledExactlyOnceWith([1220001]);
+    },
+  );
 });
 
 it("renders one historical list and ignores legacy team controls", () => {
