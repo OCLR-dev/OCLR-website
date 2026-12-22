@@ -304,3 +304,42 @@ transactional automatic audits protect saves; remote Developer views remain
 read-only. The shared read schema and generated OpenAPI expose the additive
 fields. Chinese additions (including extraction of two existing private-media
 error messages) await organizer wording review.
+
+## Copy settings to a new season
+
+1. As a global tournament administrator, open **New tournament**. Enter a
+   distinct name, season and permanent slug. Choose a source under **Copy
+   settings from** or keep the blank option. The same account must have
+   permission to configure the source.
+2. Review the source revision and check only the sections to carry forward.
+   The summary, eligibility text and rules are literal. Review season names,
+   thresholds, prizes, links and dates in that text before publishing.
+   Question definitions remain a private draft until a new registration
+   window is configured. Choose the public introduction question again.
+3. Review the optional rules and artwork. The four-group format supports
+   three or four suggested weekends. Round copies receive new identifiers
+   and rule versions. To include compatible saved BP policies, check both
+   rounds and the referee template. Policies tied to source map slots are
+   skipped and listed for reconfiguration. Verify BO, EX, FM, EZ, TB,
+   group ranking order and disconnect decisions with the organizer.
+4. A recognized snake or forward order supplies only a mode and round count.
+   Define the teams and turn order again. Ambiguous or custom sequences
+   need manual setup. Award thresholds and policy are independent of week
+   dates. For ratings, check ETX import, background refresh and public
+   directory visibility separately.
+5. Check the preview and create the private draft. A changed source requires
+   a fresh preview. A repeated slug cannot create a second draft. Creation
+   records the source revision, selected sections and preview digest in
+   the audit event. Edits in one season do not update the other.
+6. Configure fresh registration and milestone dates, staff grants, teams,
+   mappools, fixtures, stream rooms and notification destinations. Check
+   that registration is closed and no results or participant records were
+   inherited. Verify the public-facing text and branding before release.
+
+Season templates use registered artwork. The Nebula preset uses the S11
+numbered files only on S11 and its preview, with unnumbered layers elsewhere.
+Choose a new season's approved logo, key visual and background separately.
+Additional asset families need registration in the website. Public community
+links are maintained in [season-community.ts](../src/lib/season-community.ts).
+Completing a season and [sealing a reviewed release](s11-archive-relational-design.md)
+are separate operations. An active season can start before the last is sealed.

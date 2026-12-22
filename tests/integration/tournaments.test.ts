@@ -10,6 +10,7 @@ import {
 import { and, eq, sql } from "drizzle-orm";
 import { assertTestDatabase } from "../database";
 import { db, closeDb } from "../../src/db";
+import { syntheticRefereePolicy } from "../fixtures/referee";
 import { previewCopy } from "../../src/lib/season-copy-server";
 import { createTournament, tournamentCommand } from "../../src/lib/tournaments";
 import {
@@ -229,6 +230,24 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     await expect(createTournament(admin, stale)).rejects.toMatchObject({
       status: 409,
     });
+    // Failure after inserting the new season, awards and round rolls all of them back.
+    const incompatible = structuredClone(syntheticRefereePolicy);
+    incompatible.steps.at(-1)!.tiedAt = 2;
+    await db().insert(refereeRoundPolicies).values({
+      editionSlug: source,
+      roundId: round.id,
+      revision: 4,
+      policy: incompatible,
+      updatedBy: admin.osuId,
+    });
+    await expect(createTournament(admin, await make())).rejects.toMatchObject({
+      status: expect.toBeOneOf([400, 409]),
+    });
+    expect(await readTournament("advanced")).toBeUndefined();
+    await db()
+      .update(refereeRoundPolicies)
+      .set({ policy: syntheticRefereePolicy, revision: 5 })
+      .where(eq(refereeRoundPolicies.roundId, round.id));
     const input = await make();
     const created = await createTournament(admin, input);
     expect(created.edition.seasonSettings).toMatchObject({
@@ -255,7 +274,21 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
         .select()
         .from(refereeRoundPolicies)
         .where(eq(refereeRoundPolicies.editionSlug, input.slug)),
-    ).toEqual([]);
+    ).toMatchObject([
+      { roundId: target.id, revision: 1, policy: syntheticRefereePolicy },
+    ]);
+    await db()
+      .update(refereeRoundPolicies)
+      .set({ revision: 2 })
+      .where(eq(refereeRoundPolicies.roundId, target.id));
+    expect(
+      (
+        await db()
+          .select()
+          .from(refereeRoundPolicies)
+          .where(eq(refereeRoundPolicies.roundId, round.id))
+      )[0].revision,
+    ).toBe(5);
   });
   it("orders authorized lists and API pagination by numeric season before slicing", async () => {
     await seedEditions(
