@@ -1,3 +1,4 @@
+import { publicSeasonSettings } from "./season-settings";
 import { db } from "@/db";
 import { mappools, tournamentRounds, tournamentStages } from "@/db/schema";
 import { english, type AppTranslator } from "@/i18n/translate";
@@ -123,9 +124,9 @@ async function loadNews(
   }
   return {
     editions: editions.map(({ edition }) => {
-      const { streamerRooms, ...publicFields } = edition;
+      const { streamerRooms, seasonSettings, ...publicFields } = edition;
       void streamerRooms;
-      return publicFields;
+      return { ...publicFields, ...(seasonSettings && {seasonSettings: publicSeasonSettings(seasonSettings)}) };
     }),
     items: projectPublicNews(
       editions,

@@ -1,3 +1,4 @@
+import { editionBrand } from "@/lib/edition-brand";
 import { displayTimeZone, formatTimeZoneLabel } from "@/lib/edition-time";
 import { getAppTranslations } from "@/i18n/server";
 import { registrationStateLabel } from "@/i18n/registration-state";
@@ -65,7 +66,14 @@ async function Issue271Page({
         <header
           className={styles.hero}
           data-season-art={
-            slug === "s11" || slug === "dev-s11" ? "s11" : undefined
+            editionBrand(
+              data?.edition ?? {
+                slug,
+                seasonSettings: { branding: row.brandPreset },
+              },
+            ).dashboard
+              ? "nebula"
+              : undefined
           }
         >
           <div>

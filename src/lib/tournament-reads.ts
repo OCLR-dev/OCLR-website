@@ -203,6 +203,7 @@ async function databaseTournamentList(actor: User): Promise<TournamentList> {
         season: row.edition.season,
         status: row.edition.status,
         published: row.edition.published,
+        brandPreset: row.edition.seasonSettings?.branding,
         registrationState: !row.edition.registration
           ? "not_configured"
           : row.registrationPaused ||

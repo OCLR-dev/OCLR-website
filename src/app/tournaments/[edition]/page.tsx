@@ -1,3 +1,4 @@
+import { editionBrand } from "@/lib/edition-brand";
 import { PlayoffGuide } from "@/components/playoff-guide";
 import { playoffFormat } from "@/lib/playoff-format";
 import { frontendTournament } from "@/lib/frontend-data";
@@ -38,16 +39,13 @@ async function OverviewContent({
   if (archivePage) return archivePage;
   const edition = await frontendTournament(slug);
   const base = `/tournaments/${slug}`;
-  const winterBanner =
-    ["s11", "dev-s11"].includes(slug) || edition.season === "11"
-      ? "/branding/oclr-s11-winter-banner.svg"
-      : null;
+  const { banner } = editionBrand(edition);
   const preview =
     edition.overview.kind === "preview" ? edition.overview.document : null;
   if (preview)
     return (
       <InformationDocument
-        document={winterBanner ? { ...preview, banner: winterBanner } : preview}
+        document={banner ? { ...preview, banner } : preview}
         stages={preview.schedule
           .filter((_, index) => index !== 1)
           .map((row, index) => ({
@@ -94,7 +92,7 @@ async function OverviewContent({
   const document: Omit<TournamentInformation, "teams"> = {
     name: edition.name,
     intro: publicEditionSummary(edition.summary) ?? "",
-    banner: winterBanner ?? edition.branding.background,
+    banner: banner ?? edition.branding.background,
     timeZone: timeline.timeZoneLabel,
     schedule: timeline.schedule,
     prizes: [],
