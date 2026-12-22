@@ -89,7 +89,10 @@ describe.skipIf(!url)("edition weekly award review and publication", () => {
       weeks: awardWeeks,
       thresholds,
     });
-    expect(next.thresholds).toEqual(thresholds);
+    const serialized = JSON.parse(JSON.stringify(next));
+    expect(extendedSchemas.awardWorkspace.parse(serialized)).toMatchObject({
+      thresholds,
+    });
     expect(next.reports[0].thresholds).toEqual(thresholds);
     expect(next.reports[0].fingerprint).not.toBe(data.reports[0].fingerprint);
     expect(next.releases[0].report.thresholds).toEqual({
@@ -110,6 +113,17 @@ describe.skipIf(!url)("edition weekly award review and publication", () => {
       weeks: awardWeeks,
     });
     expect(retained.thresholds).toEqual(thresholds);
+    await awardCommand(admin, "test-cup", {
+      action: "publish",
+      confirmed: true,
+      expectedVersion: retained.version,
+      week: 1,
+      fingerprint: retained.reports[0].fingerprint,
+    });
+    const published = await publicAwards("test-cup");
+    expect(extendedSchemas.publicAwards.parse(published)).toMatchObject([
+      { stale: false, thresholds },
+    ]);
   });
   it.each(["relative-game-mean-v1", "yumu-mra-v4"] as const)(
     "invalidates %s award releases after a multiplier change while retaining their immutable snapshot",
