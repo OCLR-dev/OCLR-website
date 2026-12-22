@@ -10,7 +10,11 @@ import {
 } from "@/db/schema";
 import { detectDraftOrder } from "./draft-order";
 import { draftTurnSequence } from "./live-season-columns";
-import { scoringRulesSchema, standingsRulesSchema } from "./competition-model";
+import {
+  groupConfigurationInputSchema,
+  scoringRulesSchema,
+  standingsRulesSchema,
+} from "./competition-model";
 import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
 import { persistRoundKeyRules } from "./round-key-rules";
 import { refereePolicySchema } from "./referee-model";
@@ -22,7 +26,7 @@ import {
 import type { Edition } from "./editions";
 import type { Section } from "./season-copy";
 import { createHash, randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { editionState } from "@/db/schema";
 import type { User } from "./auth/sessions";
@@ -91,6 +95,16 @@ async function advancedOptions(tx: Tx, e: Edition) {
     policy: award?.policy,
     thresholds: award?.thresholds ?? defaultAwardThresholds,
   });
+  const [stage] = await tx
+    .select({ configuration: tournamentStages.groupConfiguration })
+    .from(tournamentStages)
+    .where(
+      and(
+        eq(tournamentStages.editionSlug, e.slug),
+        eq(tournamentStages.kind, "group"),
+      ),
+    );
+  const groups = stage?.configuration?.groups.map((g) => g.name) ?? [];
   const [template] = await tx
     .select({ items: refereeKeyRulesTemplates.items })
     .from(refereeKeyRulesTemplates)
@@ -137,6 +151,7 @@ async function advancedOptions(tx: Tx, e: Edition) {
     },
   );
   return {
+    groups,
     keyRules: template?.items ?? null,
     draftPreset,
     awards: {
@@ -170,19 +185,35 @@ export async function saveCopiedRounds(
     await tx
       .insert(refereeKeyRulesTemplates)
       .values({ editionSlug: slug, ...saved });
-    await tx
-      .insert(mappoolEvents)
-      .values({
-        editionSlug: slug,
-        actorId: actor.osuId,
-        action: "key_rules_template",
-        before: null,
-        after: saved,
-      });
+    await tx.insert(mappoolEvents).values({
+      editionSlug: slug,
+      actorId: actor.osuId,
+      action: "key_rules_template",
+      before: null,
+      after: saved,
+    });
+  }
+  const stages = new Map<string, string>();
+  if (sections.includes("groups") && advanced.groups.length) {
+    await assertCapability(actor, "manage_fixtures", slug, tx);
+    const groupConfiguration = {
+      version: randomUUID(),
+      groups: advanced.groups.map((name) => ({
+        name,
+        key: randomUUID(),
+        teamIds: [],
+      })),
+    };
+    if (!groupConfigurationInputSchema.safeParse(groupConfiguration).success)
+      throw new HttpError(409, "Check the source groups before copying.");
+    const [stage] = await tx
+      .insert(tournamentStages)
+      .values({ editionSlug: slug, kind: "group", groupConfiguration })
+      .returning({ id: tournamentStages.id });
+    stages.set("group", stage.id);
   }
   if (!sections.includes("rounds")) return;
   await assertCapability(actor, "manage_fixtures", slug, tx);
-  const stages = new Map<string, string>();
   for (const row of advanced.rounds) {
     const scoring = row.scoring && scoringRulesSchema.safeParse(row.scoring);
     const standings =

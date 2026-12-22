@@ -48,6 +48,7 @@ export const copySection = z.enum([
   "ratings",
   "streamerRooms",
   "keyRules",
+  "groups",
   "branding",
 ]);
 export const copyRequest = z.strictObject({
