@@ -742,11 +742,12 @@ its first start. Ban/TB entries, unconfigured EX counts and late declarations ar
 rejected. The versioned `declare_ex` action appends an audited `ex_declared` event
 under the existing session/fixture locks and idempotency rules. Replays retain the
 pick's EX declaration; withdrawing the pick removes it from active scoring input.
-Simulation declarations stay local. In S11 MP review, the site checks the
+Simulation declarations stay local. When EX Tier review is enabled (the default for S11 and its preview), MP review checks the
 recorded players against the official team rosters and the edition's published
 draft Tiers. Captains and T1 players are flagged by name. An unverified Tier
 requires individual review. A verified lineup can use the normal review
-suggestions. FM, usage limits, first-pick restrictions and final confirmation
+suggestions. Without this option, staff verify Tier eligibility manually.
+For S11, check the two-use allowance per side, opening picks, TB exclusion and any exceptional win manually. FM, usage limits, first-pick restrictions and final confirmation
 remain part of the existing review.
 
 MP review derives EX status from saved referee events, never from observed short

@@ -1,3 +1,4 @@
+import { seasonSettings } from "../../src/lib/season-settings";
 import { describe, expect, it } from "vitest";
 import {
   analyzeGameMods,
@@ -359,7 +360,15 @@ describe("match-review-auto mod picker and auto-check engine", () => {
       ],
     };
 
-    // Older review backends and other editions retain manual eligibility review.
+    // The same recorded players can have different Tiers in another edition.
+    expect(
+      seasonSettings({ slug: "s11", seasonSettings: { exTiers: false } })
+        .exTiers,
+    ).toBe(false);
+    expect(
+      seasonSettings({ slug: "cup", seasonSettings: { exTiers: true } })
+        .exTiers,
+    ).toBe(true);
     const cleanExSource = makeSource([
       makeExGame(1, 1001, [102, 103, 104], [202, 203, 204]),
     ]);
@@ -398,6 +407,14 @@ describe("match-review-auto mod picker and auto-check engine", () => {
       previewNewMpReview(cleanExSource, incompleteTiers),
       incompleteTiers,
     ).byGame[1];
+    expect(
+      buildAutoReviewPlan(
+        previewNewMpReview(cleanExSource, declaredCtx),
+        declaredCtx,
+      ).byGame[1].lineupIssues,
+    ).toEqual([
+      "Verify EX lineup eligibility against the tournament rules manually.",
+    ]);
     expect(flagged.action).toBe("manual");
     expect(flagged.exLineupVerified).toBeUndefined();
     expect(flagged.lineupIssues).toEqual([

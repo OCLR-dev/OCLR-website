@@ -607,6 +607,13 @@ function SourceReview({
             </div>
           </div>
         )}
+        {!exhibition && preview.games.some((game) => game.exMode) && (
+          <p className="muted small">
+            {tr(
+              "Check EX usage limits, opening picks, TB, FM and exceptional wins against this edition’s rules. Lineup checks cover the recorded players and declared player count.",
+            )}
+          </p>
+        )}
         {source.games.length > 0 && !visibleIds.size && (
           <p role="status" className="muted">
             {tr("No games match this filter.")}

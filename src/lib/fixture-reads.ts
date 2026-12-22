@@ -1,3 +1,5 @@
+import { seasonSettings } from "./season-settings";
+import { readTournament } from "./tournament-reads";
 import { playoffFormat } from "./playoff-format";
 import { db, readOnlyData } from "@/db";
 import {
@@ -675,12 +677,13 @@ async function databaseFixtureForReview(
   if (readOnly)
     await assertReadCapability(actor, "record_results", slug, reader);
   else await assertCapability(actor, "record_results", slug, reader);
-  await configuredEdition(slug);
   if (!z.uuid().safeParse(id).success)
     throw new HttpError(404, "Fixture not found.");
   const admin = await hasCapability(actor, "manage_fixtures", slug, reader);
   const developer = readOnly && isDeveloper(await staffAccess(actor, reader));
   const read = async (tx: Reader) => {
+    const tournament = await readTournament(slug, tx);
+    if (!tournament) throw new HttpError(404, "Edition not found.");
     const [fixture] = await tx
       .select({
         ...getTableColumns(fixtures),
@@ -792,10 +795,10 @@ async function databaseFixtureForReview(
         beatmapId,
         exMode: Boolean(exMode),
       }));
-    // This qualification rule is confirmed for S11 and its synthetic preview.
+    // An absent Tier map requires manual review. An empty map flags missing evidence.
     let exLineupTiers: Record<string, number> | undefined;
     if (
-      (slug === "s11" || slug === "dev-s11") &&
+      seasonSettings(tournament.edition).exTiers &&
       round?.stage !== "exhibition" &&
       exDeclarations.some((declaration) => declaration.exMode)
     ) {
