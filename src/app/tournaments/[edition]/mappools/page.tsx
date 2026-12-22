@@ -1,3 +1,4 @@
+import { getPublicEdition } from "@/lib/content";
 import { playoffFormat } from "@/lib/playoff-format";
 import { publicCompetition } from "@/lib/public-competition";
 import { historicalPage } from "@/components/historical-archive";
@@ -50,7 +51,8 @@ async function Issue271Page({
   );
   if (archivePage) return archivePage;
   const localReviews = !remoteMode();
-  const format = playoffFormat(edition);
+  const playoffs = (await getPublicEdition(edition))?.seasonSettings?.playoffs;
+  const format = playoffFormat(edition, playoffs);
   const [pools, replays, viewer, reviewSummaries, competition] =
     await Promise.all([
       publicMappools(edition),
@@ -70,6 +72,7 @@ async function Issue271Page({
   return pools.length ? (
     <PublicMappools
       pools={pools}
+      playoffs={playoffs}
       playoffPools={playoffPools}
       initialPoolId={poolId}
       initialBid={bid}

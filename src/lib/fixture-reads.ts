@@ -362,6 +362,7 @@ async function databaseStaffFixtures(
         canViewAll: viewAll,
         timeZone: edition.timeZone,
         playoffs: edition.seasonSettings?.playoffs,
+        playoffWeeks: edition.seasonSettings?.playoffWeeks,
         fixtures: rows.map((f) =>
           staffFixture(
             f,

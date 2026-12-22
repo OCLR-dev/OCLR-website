@@ -179,6 +179,7 @@ export type RefereeBasis = Pick<
 
 export type FixtureReadContracts = {
   staffFixtures: {
+    playoffWeeks?: 3 | 4;
     playoffs?: "standard" | "four-groups-v1";
     eligibleReferees: Identity[];
     stages: {

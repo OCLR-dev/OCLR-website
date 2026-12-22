@@ -126,7 +126,12 @@ export function PlayoffScheduler({
   allocate: (schedule?: Schedule, invalid?: boolean) => ReactNode;
 }) {
   const tr = useAppTranslations();
-  const [scheduleIndex, setScheduleIndex] = useState(0);
+  const [scheduleIndex, setScheduleIndex] = useState(() =>
+    Math.max(
+      0,
+      format.schedules.findIndex((weeks) => weeks.length === data.playoffWeeks),
+    ),
+  );
   const [start, setStart] = useState("");
   const [first, setFirst] = useState("19:00");
   const [interval, setInterval] = useState("60");

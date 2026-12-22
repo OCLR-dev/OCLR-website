@@ -76,7 +76,7 @@ async function OverviewContent({
     );
 
   if (edition.overview.kind !== "database") notFound();
-  const format = playoffFormat(slug);
+  const format = playoffFormat(slug, edition.seasonSettings?.playoffs);
   const ruleSections = tournamentRuleSections(edition, tr("Eligibility"));
   const {
     draft,
@@ -166,7 +166,12 @@ async function OverviewContent({
         ruleSections={ruleSections}
         rulesContent={
           <>
-            {format && <PlayoffGuide slug={slug} />}
+            {format && (
+              <PlayoffGuide
+                slug={slug}
+                playoffs={edition.seasonSettings?.playoffs}
+              />
+            )}
             <TournamentRules
               edition={edition}
               sections={ruleSections}

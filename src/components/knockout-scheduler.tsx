@@ -98,6 +98,7 @@ export function KnockoutScheduler({
             <PlayoffScheduler
               key={JSON.stringify([
                 data.timeZone,
+                data.playoffWeeks,
                 ...Array.from(existing.values(), (f) => [f.id, f.version]),
               ])}
               data={data}
