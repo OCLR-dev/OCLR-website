@@ -31,7 +31,7 @@ import {
 } from "../fixtures/referee";
 import { assertTestDatabase } from "../database";
 import { fixtureCommand } from "../../src/lib/fixtures";
-import { s11RefereeSteps } from "../../src/lib/referee-defaults";
+import { twoBanRefereeSteps } from "../../src/lib/referee-defaults";
 import { POST as policyRoute } from "../../src/app/api/admin/tournaments/[edition]/rounds/[roundId]/referee-policy/route";
 import { roundRefereePolicyWrite } from "../../src/lib/fixture-write-contracts";
 const origin = "https://oclr.example.test";
@@ -193,7 +193,7 @@ describe.skipIf(!url)("round referee policies independent of fixtures", () => {
       .select()
       .from(tournamentRounds)
       .where(eq(tournamentRounds.id, w.round.id));
-    const nextPolicy = { ...policy, steps: s11RefereeSteps(3, "split") };
+    const nextPolicy = { ...policy, steps: twoBanRefereeSteps(3, "split") };
     const post = (input: unknown) =>
       policyRoute(
         new Request(

@@ -409,17 +409,17 @@ Conflicting recorded steps must be withdrawn in reverse order before changing
 an already-used order. Missing teams, rules, pool, policy, or stale dependencies
 are shown as missing configuration, never replaced with assumed tournament rules.
 
-S11 rounds with configured BO11/BO13 scoring offer an editable draft from the
-[published S11 v1.9 rules](https://oclr.org/tournaments/s11#rules): NF,
+The edition's `split-v1` template offers editable drafts for BO11/BO13 rounds based on the
+[published S11 v2.2 rules](https://oclr.org/tournaments/s11#rules): NF,
 60-second Ban, 90-second Pick and 120-second preparation, with the corresponding
 HD/HR/DT/FM/TB command Mods. The organizer confirmed the draft order on 2026-10-30:
 one Ban per team → one Pick per team → a second Ban per team → alternating Picks
 → TB (5:5 for BO11, 6:6 for BO13). Admins may edit this draft before saving.
-Room size and start countdown remain unset; the per-team disconnect replay
+Room size 16 and a 10-second countdown are tool defaults. Review them separately. The per-team disconnect replay
 allowance is not converted into a per-map replay cap. Disconnect adjudication,
 pauses and EX conditions still require referee review
 under the published rules; the template does not automate these judgments.
-Other seasons and existing saved policies are never replaced by S11 defaults.
+Existing saved policies take precedence. For compatibility, season 11 defaults to this template unless an Admin explicitly selects the standard editor.
 
 Round competition rules expose the sole editable **Best of (BO)** (#603).
 Required map wins are read-only and derived as `(BO + 1) / 2`; the referee form
@@ -456,7 +456,7 @@ by default. TB cannot be banned, even when a policy has no explicit TB step.
 
 **Repeated Mod Bans** controls whether the same team may Ban the same pool
 category again across the round's Ban phases. Admins may allow exception
-categories. New S11 drafts prohibit repeats except NM/FM. Existing policies
+categories. New `split-v1` drafts prohibit repeats except NM/FM. Existing policies
 without `banCategoryRules` retain allowed-repeat behavior; no backfill is applied.
 Opposing teams may Ban the same category. Only active Ban selections count;
 withdrawn selections and Picks do not. The server and the shared desktop model

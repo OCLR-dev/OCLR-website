@@ -8,7 +8,7 @@ import {
 } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { RoundManager } from "../../src/components/round-manager";
 import { StaffReadOnlyContext } from "../../src/components/staff-read-only";
-import { s11RefereeDefaults } from "../../src/lib/referee-defaults";
+import { refereeDefaults } from "../../src/lib/referee-defaults";
 import type { RefereePolicy } from "../../src/lib/referee-model";
 import en from "../../messages/en";
 import hans from "../../messages/zh-Hans";
@@ -19,7 +19,7 @@ import "../../src/app/workspace.css";
 const params = new URLSearchParams(location.search);
 const stage = params.has("exhibition") ? "exhibition" : "group";
 const wins = params.has("bo13") ? 7 : 6;
-const defaults = s11RefereeDefaults("11", { type: "first_to", wins })!;
+const defaults = refereeDefaults("split-v1", { type: "first_to", wins })!;
 const roundId = "00000000-0000-4000-8000-000000000001";
 const savedPolicy: RefereePolicy = {
   ...defaults.policy,
@@ -101,7 +101,7 @@ function Harness() {
               slug="synthetic"
               initialStage={stage}
               initialRoundId={roundId}
-              season={params.has("other-season") ? "12" : "11"}
+              refereeTemplate={params.has("other-season") ? "standard" : "split-v1"}
               canManageRefereePolicy
               competitionData={
                 {

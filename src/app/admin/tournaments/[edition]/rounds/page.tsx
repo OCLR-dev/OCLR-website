@@ -1,3 +1,4 @@
+import { seasonSettings } from "@/lib/season-settings";
 import { staffFixtures } from "@/lib/fixture-reads";
 import { RoundManager } from "@/components/round-manager";
 import { PageHeading } from "@/components/ui";
@@ -49,7 +50,9 @@ async function Issue271Page({
           rounds={rounds}
           refereeData={workspace}
           competitionData={competition}
-          season={tournament?.season}
+          refereeTemplate={
+            seasonSettings(tournament ?? { slug: edition }).referee
+          }
           canManageRefereePolicy={canManageRefereePolicy}
           initialRoundId={selected?.id}
           initialStage={

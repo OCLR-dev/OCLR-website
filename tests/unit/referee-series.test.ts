@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { s11RefereeDefaults } from "../../src/lib/referee-defaults";
+import { refereeDefaults } from "../../src/lib/referee-defaults";
 import { refereePolicyForWins } from "../../src/lib/referee-series";
 import { refereePolicySchema } from "../../src/lib/referee-model";
 
 describe("BO-linked BP and tiebreaker", () => {
   it("grows BO11 to BO13 and shrinks back without changing Bans, kept restrictions or other settings", () => {
-    const policy = s11RefereeDefaults("11", {
+    const policy = refereeDefaults("split-v1", {
       type: "first_to",
       wins: 6,
     })!.policy;
@@ -31,7 +31,7 @@ describe("BO-linked BP and tiebreaker", () => {
     expect(policy).toEqual(original);
   });
   it("adds the reserved TB when missing and alternates newly appended picks", () => {
-    const policy = s11RefereeDefaults("11", {
+    const policy = refereeDefaults("split-v1", {
       type: "first_to",
       wins: 6,
     })!.policy;
@@ -49,7 +49,7 @@ describe("BO-linked BP and tiebreaker", () => {
     });
   });
   it("handles BO1 and rejects invalid win targets", () => {
-    const policy = s11RefereeDefaults("11", {
+    const policy = refereeDefaults("split-v1", {
       type: "first_to",
       wins: 6,
     })!.policy;
