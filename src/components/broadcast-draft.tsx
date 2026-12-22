@@ -297,11 +297,17 @@ function StatRoll({ id, text }: { id: string; text: string }) {
 
 export function BroadcastDraft({
   slug,
+  editionName,
+  logo,
+  numbered,
   initial,
   available,
   background,
 }: {
   slug: string;
+  editionName: string;
+  logo: string | null;
+  numbered: boolean;
   initial: BroadcastBoard | null;
   available: boolean;
   background: "opaque" | "transparent";
@@ -324,11 +330,12 @@ export function BroadcastDraft({
       refreshBroadcastProfile: true,
     },
   );
-  const seasonEleven = slug === "s11" || slug === "dev-s11";
+  const [logoFailed, setLogoFailed] = useState(false);
+  const branded = logo !== null && !logoFailed;
   const complete = isDraftComplete(board);
-  const endsWithClosing = seasonEleven && board?.state === "finalized";
+  const endsWithClosing = branded && board?.state === "finalized";
   const [closing, setClosing] = useState<"direct" | "transition" | null>(() =>
-    seasonEleven && initial?.state === "finalized" ? "direct" : null,
+    branded && initial?.state === "finalized" ? "direct" : null,
   );
   if (!endsWithClosing && closing !== null) setClosing(null);
   const showClosing = endsWithClosing && closing !== null;
@@ -512,10 +519,9 @@ export function BroadcastDraft({
   ]);
   const latest = showClosing ? undefined : board?.picks.at(-1);
   const waitingForFirstPick = !latest && board?.state === "live";
-  const showStageHeadline =
-    showClosing || (seasonEleven && waitingForFirstPick);
+  const showStageHeadline = showClosing || (branded && waitingForFirstPick);
   const showHeaderLiru =
-    seasonEleven &&
+    branded &&
     latest !== undefined &&
     (board?.state === "live" || board?.state === "paused" || complete);
   const ratings = latest?.ratings;
@@ -528,7 +534,7 @@ export function BroadcastDraft({
   const order = board?.turnCount
     ? Math.min(board.turnIndex + (complete ? 0 : 1), board.turnCount)
     : null;
-  const awaitingFinalization = seasonEleven && complete && !showClosing;
+  const awaitingFinalization = branded && complete && !showClosing;
   const showPickingIndicator =
     connected &&
     (awaitingFinalization ||
@@ -550,14 +556,20 @@ export function BroadcastDraft({
       <header className={styles.header}>
         <div className={styles.branding}>
           <div className={styles.brand}>
-            {seasonEleven ? (
-              <Image
-                src="/branding/oclr-s11-logo.svg"
-                alt="OCLR S11"
-                width={1200}
-                height={490}
-                unoptimized
-              />
+            {branded ? (
+              <>
+                <Image
+                  src={logo}
+                  onError={() => setLogoFailed(true)}
+                  alt={numbered ? editionName : ""}
+                  width={1200}
+                  height={490}
+                  unoptimized
+                />
+                {!numbered && (
+                  <span className={styles.editionName}>{editionName}</span>
+                )}
+              </>
             ) : (
               <>
                 OCLR<span>osu! Chinese League Rookie</span>
@@ -863,7 +875,8 @@ export function BroadcastDraft({
                 data-closing-message
               >
                 {tr(
-                  "Captains, gather your teams.\nLiru wishes you success in OCLR S11!",
+                  "Captains, gather your teams.\nLiru wishes you success in {edition}!",
+                  { edition: editionName },
                 )}
               </h2>
             </>

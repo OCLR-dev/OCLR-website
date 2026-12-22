@@ -46,6 +46,8 @@ describe("published broadcast reconciliation", () => {
     };
     const finalized = { ...completed, state: "finalized" as const, version: 5 };
     expect(draftClosingAction(live, completed, true)).toBeNull();
+    for (const state of ["paused", "aborted"] as const)
+      expect(draftClosingAction(live, { ...live, state }, true)).toBeNull();
     expect(draftClosingAction(completed, finalized, true)).toBe("curtain");
     expect(draftClosingAction(live, finalized, true)).toBe("reveal");
     expect(

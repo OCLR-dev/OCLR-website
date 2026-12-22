@@ -135,6 +135,12 @@
   margin-top: 12px;
   font-weight: 400;
 }
+.brand .editionName {
+  max-width: clamp(8rem, 12vw, 14rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .branding h1 {
   font-size: clamp(26px, 3vw, 52px);
   line-height: 1.1;
@@ -483,6 +489,7 @@
   text-align: center;
   white-space: pre-line;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
   .ratings[data-draft-closing] {
