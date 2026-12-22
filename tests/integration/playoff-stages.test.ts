@@ -1,3 +1,4 @@
+import { extendedSchemas } from "../../src/lib/extended-read-resources";
 import { playoffPlacements } from "../../src/lib/playoff-placements";
 import { liveTeamPlacements } from "../../src/lib/team-placement";
 import { playoffCalendar } from "../../src/lib/playoff-calendar";
@@ -210,7 +211,10 @@ describe.skipIf(!url)("configured playoffs", () => {
       const made = await fixtureCommand(admin, slug, create);
       expect(made.fixtures).toHaveLength(14);
       if (side === "away") {
-        expect(made).toMatchObject(configured);
+        const serialized = JSON.parse(JSON.stringify(made));
+        expect(extendedSchemas.staffFixtures.parse(serialized)).toMatchObject(
+          configured,
+        );
         await expect(
           tournamentCommand(admin, slug, {
             action: "general",
@@ -514,8 +518,14 @@ describe.skipIf(!url)("configured playoffs", () => {
         status: "completed",
         registration: { enabled: false },
       });
-      const { fixtures: publicRows, playoffs } =
-        (await publicCompetition(slug))!;
+      const competition = (await publicCompetition(slug))!;
+      if (side === "away") {
+        const serialized = JSON.parse(JSON.stringify(competition));
+        expect(extendedSchemas.publicCompetition.parse(serialized)).toMatchObject({
+          playoffs: configured.playoffs,
+        });
+      }
+      const { fixtures: publicRows, playoffs } = competition;
       const final = await row("GF");
       const places = playoffStandings(slug, publicRows, playoffs);
       expect(playoffPlacements(slug, playoffs)).toHaveLength(7);
