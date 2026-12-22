@@ -3,6 +3,11 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, expect, it, vi } from "vitest";
 import { closeDb, db } from "../../src/db";
 import {
+  awardSettings,
+  discordResultSettings,
+  pickemSettings,
+  refereeKeyRulesTemplates,
+  refereeRoundKeyRules,
   editionEvents,
   fixtures,
   mappoolEntries,
@@ -15,7 +20,13 @@ import {
 } from "../../src/db/schema";
 import { updateCaptains } from "../../src/lib/captains";
 import { draftCommand, pickPlayer } from "../../src/lib/draft";
-import { generateTurnSequence } from "../../src/lib/draft-order";
+import { copySection } from "../../src/lib/tournament-write-contracts";
+import { awardCommand } from "../../src/lib/awards";
+import { awardWorkspace } from "../../src/lib/award-reads";
+import { rebuildAwardWeeks } from "../../src/lib/copy-calendar";
+import { pickemAdminRead, pickemEnabled } from "../../src/lib/pickem";
+import { participantConfiguration } from "../../src/lib/participant-configuration";
+import { copiedTurnSequence } from "../../src/lib/draft-order";
 import { publicDraft, staffDraft } from "../../src/lib/draft-reads";
 import { fixtureCommand } from "../../src/lib/fixtures";
 import { previewGroupSchedule } from "../../src/lib/group-schedule";
@@ -97,6 +108,35 @@ async function seedPreviousSeason() {
       ...edition,
       status: "completed",
       season: "11",
+      registration: {
+        ...edition.registration!,
+        enabled: false,
+        questions: [
+          {
+            id: "intro",
+            label: "Synthetic intro",
+            required: false,
+            type: "text",
+            maxLength: 200,
+          },
+        ],
+        publicIntroductionQuestionId: "intro",
+      },
+      streamerRooms: [
+        { osuId: referee.osuId, url: "https://example.org/room" },
+      ],
+      community: {
+        qq: { id: "123456", href: "https://qm.qq.com/q/test" },
+        discord: "https://discord.gg/test",
+      },
+      schedule: [
+        {
+          label: "group_stage",
+          kind: "group",
+          at: "2025-01-01T00:00:00Z",
+          endAt: "2025-01-02T00:00:00Z",
+        },
+      ],
       rosterCapacity: 2,
       draftPreset: { mode: "snake", rounds: 1 },
       seasonSettings: { playoffs: "four-groups-v1" },
@@ -114,11 +154,68 @@ async function seedPreviousSeason() {
       },
     })
     .where(eq(tournamentRounds.id, previous.context.round.id));
+  const base = { editionSlug: edition.slug };
+  await db()
+    .update(tournamentStages)
+    .set({
+      groupConfiguration: {
+        version: "old",
+        groups: ["A", "B", "C", "D"].map((name, i) => ({
+          key: "old-" + i,
+          name,
+          teamIds: i === 0 ? [previous.home.teamId] : [],
+        })),
+      },
+    })
+    .where(eq(tournamentStages.editionSlug, edition.slug));
+  const reminders = {
+    ...base,
+    revision: 4,
+    items: [{ id: "test", title: "Roll", content: "Synthetic reminder" }],
+  };
+  await db().insert(refereeKeyRulesTemplates).values(reminders);
+  await db()
+    .insert(refereeRoundKeyRules)
+    .values({
+      ...reminders,
+      roundId: previous.context.round.id,
+      updatedBy: admin.osuId,
+    });
+  await db()
+    .insert(pickemSettings)
+    .values({ ...base, enabled: true, version: 4 });
+  await db()
+    .insert(discordResultSettings)
+    .values({
+      ...base,
+      revision: 3,
+      locale: "zh-Hant",
+      destinationId: randomUUID(),
+      sealedUrl: "synthetic-inaccessible",
+      enabled: true,
+    });
+  await db()
+    .insert(awardSettings)
+    .values({
+      ...base,
+      thresholds: { mvp: 7, mip: 6, rookie: 5, rookieTier: 4 },
+      weeks: [
+        {
+          number: 1,
+          startsAt: "2025-01-01T00:00:00Z",
+          endsAt: "2025-01-08T00:00:00Z",
+        },
+      ],
+    });
+  await db()
+    .update(mappools)
+    .set({ referenceSr: 5.1, plannedSlotCounts: { NM: 3 } })
+    .where(eq(mappools.id, previous.poolId!));
   const [stage] = await db()
     .insert(tournamentStages)
     .values({ editionSlug: edition.slug, kind: "knockout" })
     .returning();
-  await db()
+  const elimination = await db()
     .insert(tournamentRounds)
     .values(
       format.pools.map((name, i) => ({
@@ -128,19 +225,42 @@ async function seedPreviousSeason() {
         name,
         scoringRules: syntheticScoringRules,
       })),
+    )
+    .returning();
+  await db()
+    .insert(mappools)
+    .values(
+      elimination.map((r) => ({
+        ...base,
+        name: r.name,
+        roundId: r.id,
+        referenceSr: 5.5,
+        plannedSlotCounts: { NM: 3 },
+      })),
     );
   return previous;
 }
 
 async function registerPlayers(returningCaptain: number) {
   const current = (await readTournament(slug))!.edition;
-  const registration = edition.registration!;
+  const registration = {
+    ...edition.registration!,
+    questions: current.questionTemplate!,
+    publicIntroductionQuestionId: current.introductionTemplateId,
+  };
   await tournament({
     action: "registration",
     registration: { ...registration, enabled: false },
   });
   await tournament({ action: "publication", published: true });
-  const active = await tournament({ action: "registration", registration });
+  await expect(
+    tournament({ action: "registration", registration }),
+  ).rejects.toMatchObject({ status: 409 });
+  const active = await tournament({
+    action: "registration",
+    registration,
+    confirmPublicIntroduction: true,
+  });
   const players = Array.from({ length: 32 }, (_, i) => ({
     osuId: i ? 9520000 + i : returningCaptain,
     username: "Synthetic Player " + i,
@@ -152,7 +272,7 @@ async function registerPlayers(returningCaptain: number) {
       rulesVersion: current.rules!.version,
       rulesAcknowledged: true,
       eligibilityAcknowledged: true,
-      answers: {},
+      answers: { intro: "Synthetic introduction" },
     });
     expect(application.status).toBe("pending");
     await reviewApplication(admin, application.id, {
@@ -219,15 +339,18 @@ async function draftTeams(
     .where(eq(teams.editionSlug, slug))
     .orderBy(asc(teams.captainId));
   const ids = rows.map((t) => t.id);
-  const { mode, rounds } = current.draftPreset!;
-  const turnSequence = generateTurnSequence(ids, rounds, mode);
+  const turnSequence = copiedTurnSequence(current.draftPreset!, ids);
   const draft = async (action: string, fields: object = {}) =>
     draftCommand(admin, slug, {
       expectedVersion: (await state()).session?.version ?? 0,
       confirmed: true,
       command: { action, ...fields },
     });
-  await draft("configure", { turnSequence, expectedSetupVersion: version });
+  await draft("configure", {
+    useCopiedOrder: true,
+    turnSequence,
+    expectedSetupVersion: version,
+  });
   for (const action of ["ready", "start", "publish"]) await draft(action);
   for (const [i, id] of turnSequence.entries()) {
     const session = (await state()).session!;
@@ -270,16 +393,43 @@ async function preparePools(templatePoolId: string) {
   const knockout = rounds.filter((r) => r.stageId !== group.stageId);
   // Synthetic pool contents match the three games provided by seedStoredReview.
   const pools = await db()
-    .insert(mappools)
-    .values(
-      rounds.map((r) => ({
-        name: r.name,
-        roundId: r.id,
-        editionSlug: slug,
-        publishedAt: new Date(),
-      })),
-    )
-    .returning();
+    .select()
+    .from(mappools)
+    .where(eq(mappools.editionSlug, slug));
+  expect(pools).toHaveLength(4);
+  for (const p of pools) {
+    expect(p).toMatchObject({
+      plannedSlotCounts: { NM: 3 },
+      referenceSr: p.roundId === group.id ? 5.1 : 5.5,
+      publishedAt: null,
+      lockedAt: null,
+      mappackUrl: null,
+    });
+    expect(
+      await db()
+        .select()
+        .from(mappoolEntries)
+        .where(eq(mappoolEntries.poolId, p.id)),
+    ).toHaveLength(0);
+  }
+  const [reminder] = await db()
+    .select()
+    .from(refereeRoundKeyRules)
+    .where(eq(refereeRoundKeyRules.editionSlug, slug));
+  expect(reminder).toMatchObject({
+    roundId: group.id,
+    revision: 1,
+    items: [{ title: "Roll" }],
+  });
+  const [template] = await db()
+    .select()
+    .from(refereeKeyRulesTemplates)
+    .where(eq(refereeKeyRulesTemplates.editionSlug, slug));
+  expect(template).toMatchObject({ revision: 1, items: reminder.items });
+  await db()
+    .update(mappools)
+    .set({ publishedAt: new Date() })
+    .where(eq(mappools.editionSlug, slug));
   const entries = await db()
     .select()
     .from(mappoolEntries)
@@ -306,13 +456,24 @@ type Rounds = Awaited<ReturnType<typeof preparePools>>;
 type Play = (id: string, awayWins: boolean) => Promise<void>;
 
 async function playGroups(ids: string[], { group, pool }: Rounds, play: Play) {
+  const [stageBefore] = await db()
+    .select()
+    .from(tournamentStages)
+    .where(eq(tournamentStages.id, group.stageId));
+  expect(stageBefore.groupsPublishedAt).toBeNull();
+  const copied = stageBefore.groupConfiguration!.groups;
+  expect(copied.map((g) => g.name)).toEqual(["A", "B", "C", "D"]);
+  expect(
+    copied.every((g) => !g.key.startsWith("old-") && !g.teamIds.length),
+  ).toBe(true);
   const setup = await fixture({
     action: "stage_groups",
     stageId: group.stageId,
     expectedVersion: 0,
     published: true,
     configuration: {
-      groups: ["A", "B", "C", "D"].map((name, i) => ({
+      groups: copied.map(({ key, name }, i) => ({
+        key,
         name,
         teamIds: ids.slice(i * 4, i * 4 + 4),
       })),
@@ -459,10 +620,17 @@ it.skipIf(!url)(
         source,
         revision,
         digest,
-        sections: ["general", "rules", "roster", "draft", "rounds", "playoffs"],
+        sections: copySection.options,
       },
     });
     expect(created.edition).toMatchObject({
+      introductionTemplateId: "intro",
+      pickemPreset: true,
+      streamerRooms: [{ osuId: referee.osuId }],
+      community: { qq: { id: "123456" }, discord: "https://discord.gg/test" },
+      schedule: [
+        { label: "group_stage", kind: "group", at: null, endAt: null },
+      ],
       published: false,
       registration: null,
       seasonSettings: { playoffs: "four-groups-v1" },
@@ -477,6 +645,51 @@ it.skipIf(!url)(
     expect(
       await db().select().from(fixtures).where(eq(fixtures.editionSlug, slug)),
     ).toHaveLength(0);
+    const participant = participantConfiguration(created.edition);
+    for (const key of [
+      "introductionTemplateId",
+      "pickemPreset",
+      "awardWeekTemplate",
+      "streamerRooms",
+    ])
+      expect(participant).not.toHaveProperty(key);
+    expect(await pickemEnabled(slug)).toBe(false);
+    expect((await pickemAdminRead(slug, admin)).preset).toBe(true);
+    const [discord] = await db()
+      .select()
+      .from(discordResultSettings)
+      .where(eq(discordResultSettings.editionSlug, slug));
+    expect(discord).toMatchObject({
+      locale: "zh-Hant",
+      revision: 1,
+      enabled: false,
+      proposalsEnabled: false,
+      sealedUrl: null,
+      destinationId: null,
+      proposalSealedUrl: null,
+      proposalDestinationId: null,
+    });
+    const [awards] = await db()
+      .select()
+      .from(awardSettings)
+      .where(eq(awardSettings.editionSlug, slug));
+    expect(awards).toMatchObject({ weeks: [], thresholds: { mvp: 7 } });
+    const workspace = await awardWorkspace(admin, slug);
+    expect(workspace.awardWeekTemplate).toEqual(
+      created.edition.awardWeekTemplate,
+    );
+    const weeks = rebuildAwardWeeks(
+      workspace.awardWeekTemplate!,
+      "2098-11-01T00:00:00Z",
+    )!;
+    expect(weeks[0].endsAt).toBe("2098-11-08T00:00:00.000Z");
+    const configured = await awardCommand(admin, slug, {
+      action: "configure",
+      weeks,
+      confirmed: true,
+      expectedVersion: workspace.version,
+    });
+    expect(configured.weeks).toEqual(weeks);
     const players = await registerPlayers(previous.home.captainId);
     const ids = await draftTeams(players);
     expect(ids).not.toContain(previous.home.teamId);
