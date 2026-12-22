@@ -176,6 +176,7 @@ const commandSchema = z.discriminatedUnion("action", [
     .object({
       ...version,
       action: z.literal("registration"),
+      confirmPublicIntroduction: z.boolean().optional(),
       registration: shape.registration,
     })
     .strict(),

@@ -45,6 +45,9 @@ export function copyOptions(e: Edition, fm: FmPolicy) {
       rankGraceRange: e.rankGraceRange,
     },
     questions: {
+      introductionTemplateId:
+        e.registration?.publicIntroductionQuestionId ??
+        e.introductionTemplateId,
       questionTemplate: e.registration?.questions ?? e.questionTemplate ?? [],
     },
     roster: {
