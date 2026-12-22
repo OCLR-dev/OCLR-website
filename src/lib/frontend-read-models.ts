@@ -1,3 +1,4 @@
+import { participantConfiguration } from "./participant-configuration";
 import { publicSeasonSettings } from "./season-settings";
 import { HttpError } from "./http-error";
 import { frontendResource, assertRemoteSubject } from "./frontend-resource";
@@ -29,12 +30,14 @@ async function databasePublicEnrollment(
   slug: string,
 ): Promise<SavedTournament | undefined> {
   const record = await readTournament(slug, db(), true);
-  if (!record?.edition.archive) return record;
+  if (!record) return;
+  const edition = participantConfiguration(record.edition);
+  if (!edition.archive) return { ...record, edition };
   return {
     ...record,
     edition: {
-      ...record.edition,
-      archive: await attachArchiveDifficulties(record.edition.archive),
+      ...edition,
+      archive: await attachArchiveDifficulties(edition.archive),
     },
   };
 }

@@ -1,3 +1,5 @@
+import { edition } from "../fixtures/edition";
+import { participantConfiguration } from "../../src/lib/participant-configuration";
 import { expect, it } from "vitest";
 import {
   legacyStreamerRooms,
@@ -27,4 +29,31 @@ it("isolates published stream rooms and allows revoking legacy links", () => {
     expect(streamerRoomsSchema.safeParse(bad).success).toBe(false);
     expect(publicStreamerChannel("s11", osuId, bad)).toBeUndefined();
   }
+});
+
+it("keeps the room directory and season setup out of public and applicant reads", () => {
+  const source = {
+    ...edition,
+    streamerRooms: legacyStreamerRooms("s11"),
+    draftPreset: { mode: "snake" as const, rounds: 2 },
+    questionTemplate: [],
+    seasonSettings: {
+      ratingImport: true,
+      ratingRefresh: true,
+      referee: "split-v1" as const,
+      ratings: false,
+      branding: "standard" as const,
+      playoffs: "standard" as const,
+    },
+  };
+  const result = participantConfiguration(source);
+  expect(result).toStrictEqual({
+    ...edition,
+    seasonSettings: {
+      ratings: false,
+      branding: "standard",
+      playoffs: "standard",
+    },
+  });
+  expect(source.streamerRooms).toHaveLength(4);
 });

@@ -1,4 +1,4 @@
-import { publicSeasonSettings } from "./season-settings";
+import { participantConfiguration } from "./participant-configuration";
 import { db } from "@/db";
 import { mappools, tournamentRounds, tournamentStages } from "@/db/schema";
 import { english, type AppTranslator } from "@/i18n/translate";
@@ -129,24 +129,7 @@ async function loadNews(
     }
   }
   return {
-    editions: editions.map(({ edition }) => {
-      const {
-        draftPreset,
-        questionTemplate,
-        streamerRooms,
-        seasonSettings,
-        ...publicFields
-      } = edition;
-      void draftPreset;
-      void questionTemplate;
-      void streamerRooms;
-      return {
-        ...publicFields,
-        ...(seasonSettings && {
-          seasonSettings: publicSeasonSettings(seasonSettings),
-        }),
-      };
-    }),
+    editions: editions.map(({ edition }) => participantConfiguration(edition)),
     items: projectPublicNews(
       editions,
       events,

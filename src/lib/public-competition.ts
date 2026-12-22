@@ -22,7 +22,7 @@ import {
   standingsRulesSchema,
   type StandingsRules,
 } from "./competition-model";
-import { getPublicEdition } from "./content";
+import { publishedFixtureSettings } from "./content";
 import { remoteMode } from "./data-source";
 import { fixtureHasApprovedResult } from "./fixture-result-status";
 import { fixtureStatusAt } from "./fixture-status";
@@ -143,7 +143,7 @@ async function databasePublicCompetition(
 ): Promise<PublicCompetition> {
   const edition = reader
     ? (await readTournament(slug, reader, true))?.edition
-    : await getPublicEdition(slug);
+    : await publishedFixtureSettings(slug);
   if (!edition) return null;
   const { streamerRooms } = edition;
   const playoffs = edition.seasonSettings?.playoffs;
