@@ -18,6 +18,7 @@ type PublicEdition = Pick<
   | "season"
   | "branding"
   | "seasonSettings"
+  | "timeline"
   | "defaultAppearance"
   | "published"
   | "status"

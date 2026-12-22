@@ -1,4 +1,5 @@
 "use client";
+import { TimelineEditor, useTimeline } from "./timeline-editor";
 import { StreamerRoomsEditor, useStreamerRooms } from "./streamer-rooms-editor";
 import { seasonSettings, type SeasonSettings } from "@/lib/season-settings";
 import { CopyFields } from "./season-copy-fields";
@@ -529,6 +530,7 @@ function General({ data, saved }: EditorProps) {
     seasonSettings: { ...data.edition.seasonSettings, ...changes },
   });
   const rooms = useStreamerRooms(data.edition);
+  const timeline = useTimeline(data.edition, value.season, data.revision);
   const [status, setStatus] = useState(data.edition.status);
   const [rosterCapacity, setRosterCapacity] = useState(
     data.edition.rosterCapacity?.toString() ?? "",
@@ -711,6 +713,7 @@ function General({ data, saved }: EditorProps) {
             )}
           </fieldset>
         )}
+        <TimelineEditor {...timeline} />
         <StreamerRoomsEditor {...rooms} />
         <div className={styles.generalCards}>
           <fieldset className="settings-card form-stack">
@@ -828,6 +831,7 @@ function General({ data, saved }: EditorProps) {
             status,
             ...(Object.keys(changes).length ? { seasonSettings: changes } : {}),
             ...rooms.fields,
+            ...timeline.fields,
             coachesEnabled,
             fmPolicy,
             ezScoreMultiplier:
@@ -845,7 +849,7 @@ function General({ data, saved }: EditorProps) {
             defaultAppearance: appearance === "site" ? null : appearance,
           }}
           label={tr("Save general settings")}
-          disabled={!validEzMultiplier || !rooms.valid}
+          disabled={!validEzMultiplier || !rooms.valid || !timeline.valid}
           confirmation={
             status === "completed" && data.edition.status !== "completed"
           }

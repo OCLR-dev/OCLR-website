@@ -230,6 +230,7 @@ export async function publicConfigurationModel(
     ...record,
     edition: {
       slug: editionSlug,
+      ...(record.edition.timeline && { timeline: record.edition.timeline }),
       ...(record.edition.seasonSettings && {
         seasonSettings: publicSeasonSettings(record.edition.seasonSettings),
       }),

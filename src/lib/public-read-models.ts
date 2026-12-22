@@ -117,6 +117,7 @@ function summary(
     slug: fields.slug,
     name: fields.name,
     season: fields.season,
+    ...(row.edition.timeline && { timeline: row.edition.timeline }),
     ...(row.edition.seasonSettings && {
       seasonSettings: publicSeasonSettings(row.edition.seasonSettings),
     }),

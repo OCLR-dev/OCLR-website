@@ -56,6 +56,7 @@ export const publicTournamentSummarySchema = z
     slug: editionSchema.shape.slug,
     name: editionSchema.shape.name,
     season: editionSchema.shape.season,
+    timeline: editionSchema.shape.timeline,
     seasonSettings: editionSchema.shape.seasonSettings
       .unwrap()
       .pick({ playoffs: true, branding: true, ratings: true })

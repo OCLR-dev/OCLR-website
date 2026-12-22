@@ -1,4 +1,5 @@
 import { streamerRoomsSchema } from "./streamer-room-model";
+import { editionTimelineSchema, seasonNumber } from "./edition-timeline";
 import { seasonSettingsSchema } from "./season-settings";
 import { createUtcOffsetFormatter } from "./edition-time";
 import { appearances } from "./preferences";
@@ -138,6 +139,7 @@ export const editionSchema = z
     questionTemplate: z.array(questionSchema).max(16).optional(),
     streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),
+    timeline: editionTimelineSchema.nullish(),
     defaultAppearance: z.enum(appearances).nullable().optional(),
     rosterCapacity: z.number().int().min(1).max(256).nullable().optional(),
     coachesEnabled: z.boolean().optional(),
@@ -262,6 +264,13 @@ export const editionSchema = z
     {
       message:
         "Historical archives require a matching completed edition without registration.",
+    },
+  )
+  .refine(
+    (edition) => !edition.timeline || seasonNumber(edition.season) !== null,
+    {
+      path: ["season"],
+      message: "Enter a season number for the player timeline.",
     },
   )
   .refine((edition) => !edition.published || Boolean(edition.summary), {
