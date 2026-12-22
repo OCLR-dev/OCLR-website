@@ -142,6 +142,7 @@ export const editionSchema = z
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
     draftPreset: draftPresetSchema.optional(),
+    pickemPreset: z.boolean().optional(),
     questionTemplate: z.array(questionSchema).max(16).optional(),
     introductionTemplateId: questionFields.id.optional(),
     streamerRooms: streamerRoomsSchema.optional(),
