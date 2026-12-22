@@ -1,5 +1,10 @@
+import { readFile } from "node:fs/promises";
 import { closeDb } from "../src/db";
-import { ArchiveStop, seasonArchivePreview } from "../src/lib/season-archive";
+import {
+  ArchiveStop,
+  seasonArchiveDifferences,
+  seasonArchivePreview,
+} from "../src/lib/season-archive";
 import { switchSeasonArchive } from "../src/lib/season-archive-switch";
 import { assertArchiveOperatorEnvironment } from "./archive-operator-diagnostics";
 try {
@@ -13,10 +18,20 @@ try {
     throw new ArchiveStop(
       "An edition slug and configuration version are required.",
     );
-  if (action === "preview" && !rest.length) {
+  if (
+    action === "preview" &&
+    (!rest.length || (rest.length === 2 && rest[0] === "--compare"))
+  ) {
     const report = await seasonArchivePreview(slug, Number(version));
-    console.log(JSON.stringify(report, null, 2));
-    if (!report.ready) process.exitCode = 2;
+    const differences = rest.length
+      ? seasonArchiveDifferences(
+          report,
+          JSON.parse(await readFile(rest[1], "utf8")),
+        )
+      : undefined;
+    const ready = report.ready && !differences?.length;
+    console.log(JSON.stringify({ ...report, differences, ready }, null, 2));
+    if (!ready) process.exitCode = 2;
   } else if (
     (action === "seal" || action === "restore") &&
     rest.length === 3 &&
@@ -32,7 +47,7 @@ try {
     console.log(JSON.stringify({ slug, action, ...report }));
   } else {
     throw new ArchiveStop(
-      "Use preview SLUG VERSION or seal|restore SLUG VERSION DIGEST --approved --backup-verified.",
+      "Use preview SLUG VERSION [--compare FILE] or seal|restore SLUG VERSION DIGEST --approved --backup-verified.",
     );
   }
 } catch (error) {

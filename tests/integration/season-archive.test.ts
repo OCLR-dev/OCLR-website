@@ -18,7 +18,10 @@ import {
   teams,
   mappools,
 } from "../../src/db/schema";
-import { seasonArchivePreview } from "../../src/lib/season-archive";
+import {
+  seasonArchivePreview,
+  seasonArchiveDifferences,
+} from "../../src/lib/season-archive";
 import {
   publicPlayerDirectoryModel,
   publicTournamentModel,
@@ -104,6 +107,15 @@ describe.skipIf(!url)("operational season archive", () => {
     expect(changed.digest).not.toBe(first.digest);
     expect(changed.links.results).toEqual([]);
     expect(changed.links.games).toEqual([]);
+    expect(seasonArchiveDifferences(first, first)).toEqual([]);
+    expect(seasonArchiveDifferences(changed, first)).toContainEqual({
+      section: "games",
+      before: first.manifest.games,
+      after: changed.manifest.games,
+    });
+    expect(() =>
+      seasonArchiveDifferences(first, { ...first, revision: 1 }),
+    ).toThrow(/digest/);
   });
   it("seals once, preserves public reads and releases the same source on audited restore", async () => {
     const preview = await seasonArchivePreview(slug, 0);

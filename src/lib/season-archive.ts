@@ -1,4 +1,5 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db, readOnlyData } from "@/db";
 import {
   editionState,
@@ -334,3 +335,40 @@ export async function seasonArchivePreview(slug: string, revision: number) {
 export type SeasonArchiveReport = Awaited<
   ReturnType<typeof seasonArchivePreview>
 >;
+
+const digestSchema = z.string().regex(/^[0-9a-f]{64}$/);
+const reviewedManifest = z.object({
+  slug: z.string(),
+  revision: z.number().int().nonnegative(),
+  digest: digestSchema,
+  manifest: z.record(
+    z.string().regex(/^[a-z]+$/),
+    z.object({ count: z.number().int().nonnegative(), digest: digestSchema }),
+  ),
+});
+
+/** Compare only the integrity-checked manifest. Never echo arbitrary file contents. */
+export function seasonArchiveDifferences(
+  current: SeasonArchiveReport,
+  previous: unknown,
+) {
+  const parsed = reviewedManifest.safeParse(previous);
+  if (!parsed.success || parsed.data.slug !== current.slug)
+    throw new ArchiveStop("Choose a saved preview for this season.");
+  const { slug, revision, digest, manifest } = parsed.data;
+  if (archiveContentHash({ format: 1, slug, revision, manifest }) !== digest)
+    throw new ArchiveStop(
+      "The saved preview manifest does not match its digest.",
+    );
+  const keys = new Set([
+    ...Object.keys(current.manifest),
+    ...Object.keys(manifest),
+  ]);
+  return [...keys].sort().flatMap((section) => {
+    const before = manifest[section];
+    const after = current.manifest[section];
+    return before?.digest === after?.digest && before?.count === after?.count
+      ? []
+      : [{ section, before: before ?? null, after: after ?? null }];
+  });
+}
