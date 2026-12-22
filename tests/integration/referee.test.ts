@@ -12,6 +12,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
 import {
   captains,
+  draftSessions,
   memberships,
   teams,
   editionState,
@@ -42,6 +43,9 @@ import {
   refereeTestAdmin as admin,
   refereeTestUser as referee,
 } from "../fixtures/referee";
+import { seedEditions } from "../fixtures/editions";
+import { edition } from "../fixtures/edition";
+import { seedPublicDirectory } from "../fixtures/players";
 import { assertTestDatabase } from "../database";
 import { PATCH as route } from "../../src/app/api/admin/tournaments/[edition]/matches/[fixtureId]/referee/route";
 import {
@@ -214,6 +218,53 @@ describe.skipIf(!url)("private persistent referee workspace", () => {
     expect(
       (await fixtureForReview(referee, "test-cup", fixtureId)).exDeclarations,
     ).toContainEqual({ id: pickId, beatmapId: maps[1].beatmapId, exMode: true });
+    const review = () => fixtureForReview(referee, "test-cup", fixtureId);
+    const originalReview = await review();
+    const [home] = originalReview.teams;
+    const member = home.members.find((m) => m.osuId !== home.captainId)!;
+    const other = await seedPublicDirectory(892200, "other-cup");
+    async function release(
+      editionSlug: string,
+      id: string,
+      captainId: number,
+      turnIndex: number,
+    ) {
+      const sessionId = randomUUID();
+      const team = {
+        id,
+        name: "Synthetic team",
+        captain: { osuId: captainId, username: "Synthetic captain" },
+      };
+      await db().insert(draftSessions).values({
+        id: sessionId,
+        editionSlug,
+        state: "live",
+        turnSequence: [id, id],
+        publishedRevision: 1,
+        publicSnapshot: {
+          sessionId,
+          state: "live",
+          version: 1,
+          turnIndex: turnIndex + 1,
+          turnCount: 2,
+          activeTeam: null,
+          picks: [{ id: randomUUID(), turnIndex, team, player: member }],
+          rosters: [{ team, players: [member] }],
+          pool: null,
+        },
+      });
+    }
+    // The same player was T1 in another edition. Only the current T2 counts.
+    await release("other-cup", other.teamId, other.captainId, 0);
+    await seedEditions([{ ...edition, seasonSettings: { exTiers: true } }]);
+    expect((await review()).exLineupTiers).toEqual({});
+    await release("test-cup", home.id, home.captainId!, 1);
+    expect((await review()).exLineupTiers).toEqual({
+      [home.captainId!]: 0,
+      [member.osuId]: 2,
+    });
+    await seedEditions([{ ...edition, seasonSettings: { exTiers: false } }]);
+    expect((await review()).exLineupTiers).toBeUndefined();
   });
   it("persists a two-replay cap and rejects an extra replay without writes", async () => {
     await configure();
