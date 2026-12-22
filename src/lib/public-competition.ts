@@ -145,6 +145,7 @@ async function databasePublicCompetition(
     ? (await readTournament(slug, reader, true))?.edition
     : await getPublicEdition(slug);
   if (!edition) return null;
+  const { streamerRooms } = edition;
   const playoffs = edition.seasonSettings?.playoffs;
   if (!process.env.DATABASE_URL)
     return {
@@ -435,7 +436,7 @@ async function databasePublicCompetition(
         ?.map(({ name }) => name);
       const streamer = streamerByFixture.get(id);
       const streamerUrl = streamer
-        ? publicStreamerChannel(slug, streamer.osuId, edition.streamerRooms)
+        ? publicStreamerChannel(slug, streamer.osuId, streamerRooms)
         : undefined;
       const pendingPlayoff =
         !confirmed &&
