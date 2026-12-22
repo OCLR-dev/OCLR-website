@@ -172,6 +172,15 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
             void toggle();
           }}
         />
+        {data.settings.version === 0 && data.preset !== undefined && (
+          <p>
+            {data.preset
+              ? tr(
+                  "Predictions were enabled in the source season. Confirm here after publication to enable them.",
+                )
+              : tr("Predictions were disabled in the source season.")}
+          </p>
+        )}
         {!data.published && (
           <p>{tr("Publish the tournament before opening predictions.")}</p>
         )}
@@ -210,8 +219,7 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
                   checked={allSelected}
                   ref={(input) => {
                     if (input)
-                      input.indeterminate =
-                        selected.length > 0 && !allSelected;
+                      input.indeterminate = selected.length > 0 && !allSelected;
                   }}
                   disabled={busy}
                   onChange={(event) =>
@@ -458,7 +466,9 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
         )}
         {((!active && !disabledReason) || active?.status === "open") && (
           <div className={styles.adminDeadlineBox}>
-            <div className={`${styles.adminDeadlineControls} ${controls.fields}`}>
+            <div
+              className={`${styles.adminDeadlineControls} ${controls.fields}`}
+            >
               <ZonedDateInput
                 label={tr("Pick deadline")}
                 value={closesAt}
@@ -538,9 +548,7 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
         <ConfirmDialog
           open={confirmAction !== null}
           title={
-            confirmAction === "void"
-              ? tr("Void predictions")
-              : tr("Close now")
+            confirmAction === "void" ? tr("Void predictions") : tr("Close now")
           }
           description={
             confirmAction === "void"

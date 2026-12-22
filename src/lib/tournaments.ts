@@ -119,6 +119,8 @@ export async function createTournament(actor: User, input: unknown) {
       const { slug: _slug, ...configuration } = editionSchema.parse({
         ...blank,
         ...chosen?.fields,
+        ...(copy?.sections.includes("pickem") &&
+          preview && { pickemPreset: preview.advanced.pickem }),
         ...(draftPreset && { draftPreset }),
       });
       void _slug;

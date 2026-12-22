@@ -3,6 +3,7 @@ import {
   captains,
   teams,
   discordResultSettings,
+  pickemSettings,
   tournamentStages,
   tournamentRounds,
   refereeRoundPolicies,
@@ -109,6 +110,10 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
     policy: award?.policy,
     thresholds: award?.thresholds ?? defaultAwardThresholds,
   });
+  const [predictions] = await tx
+    .select({ enabled: pickemSettings.enabled })
+    .from(pickemSettings)
+    .where(eq(pickemSettings.editionSlug, e.slug));
   const [discord] = await tx
     .select({ locale: discordResultSettings.locale })
     .from(discordResultSettings)
@@ -181,6 +186,7 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
     },
   );
   return {
+    pickem: predictions?.enabled ?? e.pickemPreset ?? false,
     discordLocale: discord?.locale,
     groups,
     keyRules: template?.items ?? null,

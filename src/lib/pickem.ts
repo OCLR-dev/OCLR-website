@@ -840,6 +840,9 @@ export async function pickemAdminRead(slug: string, actor: User) {
     return {
       title: edition.name,
       published: edition.published,
+      ...(edition.pickemPreset !== undefined && {
+        preset: edition.pickemPreset,
+      }),
       settings: await settings(slug, db()),
       rows: rows.map(({ rules, ...row }) => {
         const publicFixture = byId.get(row.id);
