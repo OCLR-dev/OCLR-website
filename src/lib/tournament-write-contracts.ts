@@ -49,6 +49,7 @@ export const copySection = z.enum([
   "streamerRooms",
   "keyRules",
   "groups",
+  "pools",
   "branding",
 ]);
 export const copyRequest = z.strictObject({
@@ -59,7 +60,8 @@ export const copyRequest = z.strictObject({
     .array(copySection)
     .min(1)
     .max(copySection.options.length)
-    .refine((v) => new Set(v).size === v.length),
+    .refine((v) => new Set(v).size === v.length)
+    .refine((v) => !v.includes("pools") || v.includes("rounds")),
 });
 const createSchema = z
   .object({

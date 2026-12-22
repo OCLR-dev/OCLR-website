@@ -8,6 +8,7 @@ import {
   mappoolEvents,
   awardSettings,
 } from "@/db/schema";
+import { readPoolTemplates, savePoolTemplates } from "./copy-pools";
 import { detectDraftOrder } from "./draft-order";
 import { draftTurnSequence } from "./live-season-columns";
 import {
@@ -53,7 +54,7 @@ export async function readCopyPreview(
     fmMode: state.fmMode,
     fmRestrictions: state.fmRestrictions,
   });
-  const advanced = await advancedOptions(tx, saved.edition);
+  const advanced = await advancedOptions(tx, saved.edition, actor);
   const digest = createHash("sha256")
     .update(JSON.stringify({ options, advanced }))
     .digest("hex");
@@ -69,7 +70,7 @@ export async function previewCopy(actor: User, source: string) {
   );
 }
 
-async function advancedOptions(tx: Tx, e: Edition) {
+async function advancedOptions(tx: Tx, e: Edition, actor: User) {
   const [draft] = await tx
     .select({ turns: draftTurnSequence })
     .from(draftSessions)
@@ -109,8 +110,10 @@ async function advancedOptions(tx: Tx, e: Edition) {
     .select({ items: refereeKeyRulesTemplates.items })
     .from(refereeKeyRulesTemplates)
     .where(eq(refereeKeyRulesTemplates.editionSlug, e.slug));
+  const templates = await readPoolTemplates(tx, actor, e.slug);
   const rows = await tx
     .select({
+      roundId: tournamentRounds.id,
       kind: tournamentStages.kind,
       name: tournamentRounds.name,
       position: tournamentRounds.position,
@@ -135,7 +138,16 @@ async function advancedOptions(tx: Tx, e: Edition) {
     .where(eq(tournamentRounds.editionSlug, e.slug))
     .orderBy(tournamentStages.kind, tournamentRounds.position);
   const rounds = rows.map(
-    ({ kind, name, position, scoring, standings, policy, reminders }) => {
+    ({
+      roundId,
+      kind,
+      name,
+      position,
+      scoring,
+      standings,
+      policy,
+      reminders,
+    }) => {
       const bound =
         policy?.steps.some((step) => step.entryIds.length > 0) ?? false;
       return {
@@ -144,6 +156,7 @@ async function advancedOptions(tx: Tx, e: Edition) {
         position,
         scoring,
         standings,
+        pools: templates.get(roundId) ?? [],
         reminders,
         bound,
         policy: bound ? null : policy,
@@ -256,6 +269,8 @@ export async function saveCopiedRounds(
           : null,
       })
       .returning({ id: tournamentRounds.id });
+    if (sections.includes("pools"))
+      await savePoolTemplates(tx, actor, slug, round.id, row.pools);
     if (sections.includes("keyRules") && row.reminders)
       await persistRoundKeyRules(
         tx,
