@@ -1,3 +1,4 @@
+import { assertPlayoffTemplateChange } from "./playoff-operations";
 import { prepareNextMatchNotices } from "./discord-next-match-queue";
 import { db } from "@/db";
 import {
@@ -463,6 +464,7 @@ export async function tournamentCommand(
             ? { ...e.registration, enabled: false }
             : e.registration,
       };
+    if (c.action === "general") await assertPlayoffTemplateChange(tx, e, next);
     if (c.action === "rules") {
       if (
         c.rules &&

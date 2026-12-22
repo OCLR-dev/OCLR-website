@@ -2,6 +2,7 @@ import { z } from "zod";
 
 // Absence preserves historical behavior. Explicit false/standard always wins.
 export const seasonSettingsSchema = z.strictObject({
+  playoffWeeks: z.union([z.literal(3), z.literal(4)]).optional(),
   playoffs: z.enum(["standard", "four-groups-v1"]).optional(),
   referee: z.enum(["standard", "split-v1"]).optional(),
   exTiers: z.boolean().optional(),
@@ -20,6 +21,7 @@ export function seasonSettings(e: {
   const preview = official || e.slug === "dev-s11";
   const value = e.seasonSettings;
   return {
+    playoffWeeks: value?.playoffWeeks ?? 3,
     playoffs: value?.playoffs ?? (official ? "four-groups-v1" : "standard"),
     referee:
       value?.referee ??

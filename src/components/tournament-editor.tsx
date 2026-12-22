@@ -1,5 +1,6 @@
 "use client";
 import { StreamerRoomsEditor, useStreamerRooms } from "./streamer-rooms-editor";
+import { seasonSettings, type SeasonSettings } from "@/lib/season-settings";
 import controls from "./compact-controls.module.css";
 import { fmModeNames, type FmPolicy } from "@/lib/mappool-model";
 import { ezScoreMultiplierSchema } from "@/lib/statistics-score";
@@ -439,6 +440,17 @@ function General({ data, saved }: EditorProps) {
     timeZone: data.edition.timeZone,
     branding: data.edition.branding,
   });
+  const [changes, setChanges] = useState<SeasonSettings>({});
+  const [settingsRevision, setSettingsRevision] = useState(data.revision);
+  if (settingsRevision !== data.revision) {
+    setSettingsRevision(data.revision);
+    setChanges({});
+  }
+  const selected = seasonSettings({
+    ...data.edition,
+    season: value.season,
+    seasonSettings: { ...data.edition.seasonSettings, ...changes },
+  });
   const rooms = useStreamerRooms(data.edition);
   const [status, setStatus] = useState(data.edition.status);
   const [rosterCapacity, setRosterCapacity] = useState(
@@ -525,6 +537,69 @@ function General({ data, saved }: EditorProps) {
           </label>
         </IdentityFields>
 
+        {!data.edition.archive && (
+          <fieldset className={`settings-card form-stack ${controls.fields}`}>
+            <legend>{tr("Season templates")}</legend>
+            {(
+              [
+                [
+                  "playoffs",
+                  tr("Four groups, 12 teams, single Grand Final"),
+                  "four-groups-v1",
+                ],
+                ["referee", tr("BO11 / BO13 split bans (v1)"), "split-v1"],
+                [
+                  "exTiers",
+                  tr("Check EX lineups against published draft tiers"),
+                  true,
+                ],
+                ["branding", tr("Use Nebula Bloom artwork"), "nebula-v1"],
+                ["ratingImport", tr("Allow ETX imports"), true],
+                [
+                  "ratingRefresh",
+                  tr("Refresh SIP and ETX for accepted players"),
+                  true,
+                ],
+                ["ratings", tr("Show player ratings in this tournament"), true],
+              ] as const
+            ).map(([key, label, on]) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  checked={selected[key] === on}
+                  onChange={(e) =>
+                    setChanges({
+                      ...changes,
+                      [key]: e.target.checked
+                        ? on
+                        : on === true
+                          ? false
+                          : "standard",
+                    })
+                  }
+                />{" "}
+                {label}
+              </label>
+            ))}
+            {selected.playoffs === "four-groups-v1" && (
+              <label className="field">
+                {tr("Suggested playoff schedule (weeks)")}
+                <select
+                  value={selected.playoffWeeks}
+                  onChange={(e) =>
+                    setChanges({
+                      ...changes,
+                      playoffWeeks: e.target.value === "4" ? 4 : 3,
+                    })
+                  }
+                >
+                  <option>3</option>
+                  <option>4</option>
+                </select>
+              </label>
+            )}
+          </fieldset>
+        )}
         <StreamerRoomsEditor {...rooms} />
         <div className={styles.generalCards}>
           <fieldset className="settings-card form-stack">
@@ -640,6 +715,7 @@ function General({ data, saved }: EditorProps) {
           fields={{
             ...value,
             status,
+            ...(Object.keys(changes).length ? { seasonSettings: changes } : {}),
             ...rooms.fields,
             coachesEnabled,
             fmPolicy,
