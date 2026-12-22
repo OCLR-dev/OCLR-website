@@ -414,6 +414,9 @@
       "staffDraft": {
         "type": "object",
         "properties": {
+          "draftPreset": {
+            "$ref": "#/components/schemas/Readb9af2e5247e0"
+          },
           "canConfigure": {
             "type": "boolean"
           },
@@ -693,7 +696,7 @@
                     "type": "string"
                   },
                   "configuration": {
-                    "$ref": "#/components/schemas/Read82b2a57f593c"
+                    "$ref": "#/components/schemas/Read101eb0184845"
                   },
                   "configurationVersion": {
                     "type": "number"
@@ -1033,6 +1036,42 @@
         ],
         "additionalProperties": false
       },
+      "Readb9af2e5247e0": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "$ref": "#/components/schemas/Read9410c613f1a4"
+          }
+        ]
+      },
+      "Read9410c613f1a4": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "snake"
+              },
+              {
+                "type": "string",
+                "const": "forward"
+              }
+            ]
+          },
+          "rounds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "rounds"
+        ],
+        "additionalProperties": false
+      },
       "Read2a4f889f28f5": {
         "anyOf": [
           {
@@ -1262,17 +1301,17 @@
         ],
         "additionalProperties": false
       },
-      "Read82b2a57f593c": {
+      "Read101eb0184845": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read369d92f8ee37"
+            "$ref": "#/components/schemas/Read8a21a2b92e4d"
           }
         ]
       },
-      "Read369d92f8ee37": {
+      "Read8a21a2b92e4d": {
         "type": "object",
         "properties": {
           "name": {
@@ -1363,6 +1402,18 @@
           },
           "branding": {
             "$ref": "#/components/schemas/Read5ab2db77dabd"
+          },
+          "draftPreset": {
+            "$ref": "#/components/schemas/Readb9af2e5247e0"
+          },
+          "questionTemplate": {
+            "$ref": "#/components/schemas/Readfdab20885968"
+          },
+          "streamerRooms": {
+            "$ref": "#/components/schemas/Read3af724306408"
+          },
+          "seasonSettings": {
+            "$ref": "#/components/schemas/Read90d9a33c81ea"
           },
           "rosterCapacity": {
             "anyOf": [
@@ -4195,6 +4246,275 @@
           }
         ]
       },
+      "Readfdab20885968": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "$ref": "#/components/schemas/Read52a708f849a1"
+          }
+        ]
+      },
+      "Read3af724306408": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "osuId": {
+                  "type": "number"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "osuId",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      },
+      "Read90d9a33c81ea": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "$ref": "#/components/schemas/Read649e8e0b0490"
+          }
+        ]
+      },
+      "Read649e8e0b0490": {
+        "type": "object",
+        "properties": {
+          "playoffWeeks": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "number",
+                "const": 4
+              },
+              {
+                "type": "number",
+                "const": 3
+              }
+            ]
+          },
+          "playoffs": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "four-groups-v1"
+              }
+            ]
+          },
+          "referee": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "split-v1"
+              }
+            ]
+          },
+          "exTiers": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "boolean",
+                "const": true
+              }
+            ]
+          },
+          "branding": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "nebula-v1"
+              }
+            ]
+          },
+          "artwork": {
+            "$ref": "#/components/schemas/Readf5c245f0f538"
+          },
+          "ratingImport": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "boolean",
+                "const": true
+              }
+            ]
+          },
+          "ratingRefresh": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "boolean",
+                "const": true
+              }
+            ]
+          },
+          "ratings": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "boolean",
+                "const": true
+              }
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "Readf5c245f0f538": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "$ref": "#/components/schemas/Read7540478a3a68"
+          }
+        ]
+      },
+      "Read7540478a3a68": {
+        "type": "object",
+        "properties": {
+          "banner": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "nebula-v1"
+              }
+            ]
+          },
+          "dashboard": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "nebula-v1"
+              }
+            ]
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "nebula-v1"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "nebula-v1"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
       "Read9d043f4f751e": {
         "anyOf": [
           {
@@ -4264,6 +4584,9 @@
       "awardWorkspace": {
         "type": "object",
         "properties": {
+          "thresholds": {
+            "$ref": "#/components/schemas/Read3883f89c2fdc"
+          },
           "tiers": {
             "type": "array",
             "items": {
@@ -4344,7 +4667,7 @@
           "reports": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Readb7f5b8a76689"
+              "$ref": "#/components/schemas/Read8efcd0b84d96"
             }
           },
           "releases": {
@@ -4368,7 +4691,7 @@
                   "type": "string"
                 },
                 "report": {
-                  "$ref": "#/components/schemas/Readb7f5b8a76689"
+                  "$ref": "#/components/schemas/Read8efcd0b84d96"
                 },
                 "publishedBy": {
                   "type": "number"
@@ -4532,7 +4855,42 @@
         ],
         "additionalProperties": false
       },
-      "Readb7f5b8a76689": {
+      "Read3883f89c2fdc": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "$ref": "#/components/schemas/Read39d598077c52"
+          }
+        ]
+      },
+      "Read39d598077c52": {
+        "type": "object",
+        "properties": {
+          "mvp": {
+            "type": "number"
+          },
+          "mip": {
+            "type": "number"
+          },
+          "rookie": {
+            "type": "number"
+          },
+          "rookieTier": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mvp",
+          "mip",
+          "rookie",
+          "rookieTier"
+        ],
+        "additionalProperties": false
+      },
+      "Read8efcd0b84d96": {
         "type": "object",
         "properties": {
           "number": {
@@ -4573,6 +4931,9 @@
           },
           "evidence": {
             "$ref": "#/components/schemas/Reada620a0db3e4d"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/Read3883f89c2fdc"
           },
           "policy": {
             "type": "string"
@@ -7393,6 +7754,38 @@
       "staffFixtures": {
         "type": "object",
         "properties": {
+          "playoffWeeks": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "number",
+                "const": 4
+              },
+              {
+                "type": "number",
+                "const": 3
+              }
+            ]
+          },
+          "playoffs": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string",
+                "const": "standard"
+              },
+              {
+                "type": "string",
+                "const": "four-groups-v1"
+              }
+            ]
+          },
           "eligibleReferees": {
             "type": "array",
             "items": {
@@ -12373,7 +12766,7 @@
             "$ref": "#/components/schemas/Readab8799e08222"
           },
           "edition": {
-            "$ref": "#/components/schemas/Reada4c823587c3f"
+            "$ref": "#/components/schemas/Read22a1ad4b5295"
           },
           "revision": {
             "type": "number"
@@ -12434,7 +12827,7 @@
         ],
         "additionalProperties": false
       },
-      "Reada4c823587c3f": {
+      "Read22a1ad4b5295": {
         "type": "object",
         "properties": {
           "slug": {
@@ -12499,6 +12892,18 @@
           },
           "schedule": {
             "$ref": "#/components/schemas/Read5f151e532958"
+          },
+          "draftPreset": {
+            "$ref": "#/components/schemas/Readb9af2e5247e0"
+          },
+          "questionTemplate": {
+            "$ref": "#/components/schemas/Readfdab20885968"
+          },
+          "streamerRooms": {
+            "$ref": "#/components/schemas/Read3af724306408"
+          },
+          "seasonSettings": {
+            "$ref": "#/components/schemas/Read90d9a33c81ea"
           },
           "defaultAppearance": {
             "$ref": "#/components/schemas/Read0cdca1ea8fa1"
@@ -21623,8 +22028,8 @@
     "/api/admin/tournaments/{edition}/player-ratings": {
       "post": {
         "operationId": "importPlayerRatings",
-        "summary": "Import S11 ETX ratings",
-        "description": "Requires manage_registrations in S11. Imports ETX ratings for accepted registrations matched by osu! ID. Changes and their audit event commit together.",
+        "summary": "Import tournament ETX ratings",
+        "description": "Requires manage_registrations in an edition with ETX import enabled. Imports ETX ratings for accepted registrations matched by osu! ID. Changes and their audit event commit together.",
         "security": [
           {
             "browserSession": []
@@ -21760,7 +22165,7 @@
             }
           },
           "404": {
-            "description": "S11 is unavailable.",
+            "description": "The tournament or ETX import is unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24259,6 +24664,38 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "thresholds": {
+                        "type": "object",
+                        "properties": {
+                          "mvp": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "mip": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "rookie": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "rookieTier": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "mvp",
+                          "mip",
+                          "rookie",
+                          "rookieTier"
+                        ],
+                        "additionalProperties": false
                       },
                       "policy": {
                         "type": "string",
@@ -37980,7 +38417,7 @@
       "post": {
         "operationId": "createTournament",
         "summary": "Create an unpublished tournament draft",
-        "description": "Requires global configure_tournament and confirmation. A name alone can supply the default slug; new is reserved. The new draft starts unpublished at revision zero. Its slug is permanent. An existing or retired slug conflicts. Check the tournament list before retrying an uncertain response.",
+        "description": "Requires global configure_tournament and confirmation. A name alone can supply the default slug; new is reserved. Copying requires a permanent slug and a preview of an authorized source revision. The new draft starts unpublished at revision zero. Its slug is permanent. An existing or retired slug conflicts. Check the tournament list before retrying an uncertain response.",
         "security": [
           {
             "browserSession": []
@@ -38144,6 +38581,55 @@
                       }
                     ]
                   },
+                  "copy": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "maxLength": 80,
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "sections": {
+                        "minItems": 1,
+                        "maxItems": 16,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "general",
+                            "rules",
+                            "questions",
+                            "roster",
+                            "mods",
+                            "playoffs",
+                            "referee",
+                            "rounds",
+                            "ex",
+                            "awards",
+                            "draft",
+                            "ratings",
+                            "branding"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "revision",
+                      "digest",
+                      "sections"
+                    ],
+                    "additionalProperties": false
+                  },
                   "slug": {
                     "type": "string",
                     "maxLength": 80,
@@ -38204,8 +38690,18 @@
               }
             }
           },
+          "404": {
+            "description": "Source tournament unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserWriteError"
+                }
+              }
+            }
+          },
           "409": {
-            "description": "The tournament slug already exists.",
+            "description": "Slug conflict or outdated copy preview.",
             "content": {
               "application/json": {
                 "schema": {
@@ -40705,6 +41201,115 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "streamerRooms": {
+                        "maxItems": 128,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "osuId": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "url": {
+                              "type": "string",
+                              "maxLength": 2048,
+                              "pattern": "^https:\\/\\/[^/?#@\\\\]+(?:[/?#]|$)"
+                            }
+                          },
+                          "required": [
+                            "osuId",
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "seasonSettings": {
+                        "type": "object",
+                        "properties": {
+                          "playoffWeeks": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "const": 3
+                              },
+                              {
+                                "type": "number",
+                                "const": 4
+                              }
+                            ]
+                          },
+                          "playoffs": {
+                            "type": "string",
+                            "enum": [
+                              "standard",
+                              "four-groups-v1"
+                            ]
+                          },
+                          "referee": {
+                            "type": "string",
+                            "enum": [
+                              "standard",
+                              "split-v1"
+                            ]
+                          },
+                          "exTiers": {
+                            "type": "boolean"
+                          },
+                          "branding": {
+                            "type": "string",
+                            "enum": [
+                              "standard",
+                              "nebula-v1"
+                            ]
+                          },
+                          "artwork": {
+                            "type": "object",
+                            "properties": {
+                              "banner": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "nebula-v1"
+                                ]
+                              },
+                              "dashboard": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "nebula-v1"
+                                ]
+                              },
+                              "draft": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "nebula-v1"
+                                ]
+                              },
+                              "result": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "nebula-v1"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "ratingImport": {
+                            "type": "boolean"
+                          },
+                          "ratingRefresh": {
+                            "type": "boolean"
+                          },
+                          "ratings": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
                       },
                       "status": {
                         "type": "string",

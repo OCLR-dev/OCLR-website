@@ -266,6 +266,7 @@
   "me4f9e9e783ef": "Could not copy the player ID.",
   "me5f86d075cab": "Clear QQ number",
   "me62e7e1953ee": "Concealed player",
+  "me7cb2b1158f9": "{edition} CSV · OCLR import time",
   "mea2ef03306fc": "React with {emoji}",
   "mea95000316d4": "Mappool average effective rating",
   "meb365f9149a8": "Only published MP map scores are counted. Effective rating is the player's score divided by that map's average score; maps with an unusable average are skipped. Relative score, combo, misses, pass rate, team share and failed-score counts are intentionally omitted.",

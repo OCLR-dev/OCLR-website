@@ -518,6 +518,16 @@ cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
 
+Contract 1.71.0 adds optional public `seasonSettings` (playoff format, brand
+and ratings visibility), per-season draft and playoff defaults in authorized
+workspaces, and optional award thresholds. On enabled live directories,
+`directoryRatings` carries saved o!TR and ETX observations for both local and
+remote readers. An omitted ETX observation permits fallback to the same
+edition's accepted CSV row. An explicit null indicates a confirmed miss.
+The source edition accompanies eligible profile CSV observations. Private
+switches, unpublished form templates and stream room mappings are excluded
+from the public configuration. See [season setup](tournament-management.md#copy-settings-to-a-new-season).
+
 Contract 1.70.0 adds the optional team `placement` to public team rankings.
 It is the final season placement label (exact or a range such as `4-6`);
 unfinished or underivable placements are omitted and displayed as `0`.
