@@ -3,6 +3,7 @@ import {
   type ArtworkSlot,
   isUploadedArtwork,
 } from "./edition-artwork-model";
+import { legacyStreamerRooms } from "./streamer-channels";
 import { seasonCommunity } from "./season-community";
 import { seasonSettings } from "./season-settings";
 import type { z } from "zod";
@@ -31,6 +32,7 @@ export function copyOptions(e: Edition, fm: FmPolicy) {
   const links = seasonCommunity(e.slug, e.community);
   return {
     community: { qq: links.qq ?? null, discord: links.discord ?? null },
+    streamerRooms: e.streamerRooms ?? legacyStreamerRooms(e.slug),
     sourceSeason: e.season,
     omittedArtwork,
     settings: seasonSettings(e),
@@ -85,6 +87,7 @@ export function selectedOptions(options: CopyOptions, sections: Section[]) {
       ...(has("branding") && options.branding),
       ...(has("general") && options.general),
       ...(has("community") && { community: options.community }),
+      ...(has("streamerRooms") && { streamerRooms: options.streamerRooms }),
       ...(has("rules") && options.rules),
       ...(has("questions") && options.questions),
       ...(has("roster") && options.roster),

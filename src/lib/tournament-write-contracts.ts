@@ -46,6 +46,7 @@ export const copySection = z.enum([
   "awards",
   "draft",
   "ratings",
+  "streamerRooms",
   "branding",
 ]);
 export const copyRequest = z.strictObject({
@@ -55,7 +56,7 @@ export const copyRequest = z.strictObject({
   sections: z
     .array(copySection)
     .min(1)
-    .max(16)
+    .max(copySection.options.length)
     .refine((v) => new Set(v).size === v.length),
 });
 const createSchema = z
