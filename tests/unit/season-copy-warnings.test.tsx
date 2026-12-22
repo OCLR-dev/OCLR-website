@@ -1,7 +1,10 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
-import { CopyFields } from "../../src/components/season-copy-fields";
+import {
+  CopyFields,
+  initialCopySections,
+} from "../../src/components/season-copy-fields";
 import type { AppTranslator } from "../../src/i18n/translate";
 import {
   AWARD_POLICY,
@@ -15,6 +18,7 @@ import {
   type CopyPreview,
   type Section,
 } from "../../src/lib/season-copy";
+import { seasonCommunity } from "../../src/lib/season-community";
 import { copyWarnings } from "../../src/lib/season-copy-warnings";
 import { edition } from "../fixtures/edition";
 
@@ -93,6 +97,37 @@ it("warns only for checked fields and preserves the original wording in the draf
   expect(chosen.fields).not.toHaveProperty("questionTemplate");
 });
 
+it("preselects the effective S11 invitations on copy and keeps hidden channels hidden", () => {
+  vi.stubGlobal("React", React);
+  const source = { ...edition, slug: "s11", season: "11" };
+  const preview = previewOf(source);
+  const sections = initialCopySections(preview.source);
+  expect(initialCopySections("")).toEqual([]);
+  expect(sections).toEqual(["community"]);
+  const original = seasonCommunity(source.slug);
+  expect(original.qq).toBeDefined();
+  expect(original.discord).toBeDefined();
+  const markup = renderToStaticMarkup(
+    <CopyFields preview={preview} sections={sections} onChange={vi.fn()} />,
+  );
+  expect(markup).toContain(original.qq!.id);
+  expect(markup).toContain(original.qq!.href);
+  expect(markup).toContain(original.discord!);
+  const { fields } = selectedOptions(preview.options, sections);
+  expect(seasonCommunity("s12", fields.community)).toEqual(original);
+  expect(selectedOptions(preview.options, ["rules"]).fields).not.toHaveProperty(
+    "community",
+  );
+  const hidden = previewOf({
+    ...source,
+    community: { qq: null, discord: null },
+  });
+  expect(selectedOptions(hidden.options, sections).fields.community).toEqual({
+    qq: null,
+    discord: null,
+  });
+});
+
 it("omits uploads at preview and creation, retains reusable presets and warns about static artwork", () => {
   const file = artworkPath("s11", "9c61fadf-2acb-4f0f-8f5f-a784dabb0734");
   const source = editionSchema.parse({
@@ -110,7 +145,7 @@ it("omits uploads at preview and creation, retains reusable presets and warns ab
   });
   const preview = previewOf(source);
   expect(JSON.stringify(preview)).not.toContain(file);
-  expect(JSON.stringify(preview)).not.toContain("discord.gg/example");
+  expect(preview.options.community.discord).toBe(source.community?.discord);
   expect(preview.options).not.toHaveProperty("timeline");
   expect(source.branding.logo).toBe(file);
   expect(preview.options.omittedArtwork).toEqual(["logo"]);

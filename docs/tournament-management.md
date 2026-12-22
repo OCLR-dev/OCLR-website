@@ -312,6 +312,11 @@ error messages) await organizer wording review.
    settings from** or keep the blank option. The same account must have
    permission to configure the source.
 2. Review the source revision and check only the sections to carry forward.
+   **Community invitations** is checked by default. Review the QQ group
+   number and link and the Discord invitation. The draft keeps the source's
+   effective links, including S11 defaults, and preserves hidden channels.
+   Uncheck this section to use the new season's defaults. Discord notification
+   webhooks and credentials are always excluded.
    The summary, eligibility text and rules are literal. Review season names,
    thresholds, prizes, links and dates in that text before publishing.
    Checked sections show examples of source season numbers, calendar dates
@@ -369,7 +374,7 @@ enter the group number and an HTTPS invitation from `qm.qq.com/q/`.
 Use `discord.gg/` or `discord.com/invite/` for Discord. The homepage and Wiki use
 these links when the published tournament is featured. Also review **Player
 timeline** in **General** to set the start date, optional end date and theme.
-Invitations and timeline overrides are excluded from the copy.
+Timeline overrides are excluded from the copy.
 
 Completing a season and [sealing a reviewed release](s11-archive-relational-design.md)
 are separate operations. An active season can start before the last is sealed.
