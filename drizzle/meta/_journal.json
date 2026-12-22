@@ -1226,6 +1226,13 @@
       "when": 1797319342470,
       "tag": "0174_chat_artwork_issues",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1797930000000,
+      "tag": "0175_season_archive_seal",
+      "breakpoints": true
     }
   ]
 }

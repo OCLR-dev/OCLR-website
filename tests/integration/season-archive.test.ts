@@ -7,10 +7,33 @@ import {
   expect,
   vi,
 } from "vitest";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, closeDb } from "../../src/db";
-import { users, matchResults, editionEvents } from "../../src/db/schema";
+import {
+  users,
+  matchResults,
+  editionEvents,
+  fixtures,
+  registrations,
+  teams,
+  mappools,
+} from "../../src/db/schema";
 import { seasonArchivePreview } from "../../src/lib/season-archive";
+import {
+  publicPlayerDirectoryModel,
+  publicTournamentModel,
+} from "../../src/lib/public-read-models";
+import {
+  publicCompetition,
+  publicFixtureForPage,
+} from "../../src/lib/public-competition";
+import { publicNews } from "../../src/lib/public-news";
+import { publicMappools } from "../../src/lib/mappool-reads";
+import { publicAwards } from "../../src/lib/award-reads";
+import { publicSeasonPerformance } from "../../src/lib/public-season-performance";
+import { publishedTeams } from "../../src/lib/team-reads";
+import { switchSeasonArchive } from "../../src/lib/season-archive-switch";
+import { withReadChannel } from "../../src/lib/read-channel";
 import { assertTestDatabase } from "../database";
 import { seedEditions } from "../fixtures/editions";
 import { edition } from "../fixtures/edition";
@@ -70,5 +93,75 @@ describe.skipIf(!url)("operational season archive", () => {
     expect(changed.digest).not.toBe(first.digest);
     expect(changed.links.results).toEqual([]);
     expect(changed.links.games).toEqual([]);
+  });
+  it("seals once, preserves public reads and releases the same source on audited restore", async () => {
+    const preview = await seasonArchivePreview(slug, 0);
+    const id = preview.links.fixtures[0].id;
+    const current = async () => ({
+      edition: await publicTournamentModel(slug),
+      directory: await publicPlayerDirectoryModel(slug),
+      teams: await publishedTeams(slug),
+      pools: await publicMappools(slug),
+      schedule: await publicCompetition(slug),
+      match: await publicFixtureForPage(slug, id),
+      scores: await publicSeasonPerformance(slug, db()),
+      awards: await publicAwards(slug),
+      news: await publicNews(new Date("2026-12-21T00:00:00Z")),
+    });
+    const before = await current();
+    expect(before.match?.result?.revision).toBe(1);
+    const seal = () => switchSeasonArchive("seal", slug, 0, preview.digest);
+    await expect(withReadChannel(seal)).rejects.toThrow(/read-only/);
+    await expect(
+      switchSeasonArchive("seal", slug, 0, "0".repeat(64)),
+    ).rejects.toThrow(/differs/);
+    const changes = await Promise.all([seal(), seal()]);
+    expect(changes.filter((c) => c.changed)).toHaveLength(1);
+    await expect(
+      db().update(fixtures).set({ publishedAt: null }),
+    ).rejects.toThrow();
+    await expect(
+      db().update(matchResults).set({ publishedAt: null }),
+    ).rejects.toThrow();
+    await expect(
+      db().update(teams).set({ rosterPublished: false }),
+    ).rejects.toThrow();
+    await expect(
+      db().update(registrations).set({ status: "withdrawn" }),
+    ).rejects.toThrow();
+    const [f] = await db().select().from(fixtures);
+    await expect(
+      db()
+        .insert(mappools)
+        .values({
+          roundId: f.roundId,
+          editionSlug: slug,
+          name: "Blocked draft",
+        }),
+    ).rejects.toThrow();
+    await expect(
+      switchSeasonArchive("restore", slug, 0, "0".repeat(64)),
+    ).rejects.toThrow(/different/);
+    await seedEditions([
+      { ...edition, slug: "unrelated-cup", published: false },
+    ]);
+    expect(await current()).toEqual(before);
+    expect(
+      await switchSeasonArchive("restore", slug, 0, preview.digest),
+    ).toMatchObject({ changed: true });
+    expect(await seasonArchivePreview(slug, 0)).toEqual(preview);
+    const audit = await db()
+      .select()
+      .from(editionEvents)
+      .where(sql`kind like 'season_archive_%'`);
+    expect(audit.map((a) => a.kind).sort()).toEqual([
+      "season_archive_restored",
+      "season_archive_sealed",
+    ]);
+    await db()
+      .update(fixtures)
+      .set({ label: "Changed after restore" })
+      .where(eq(fixtures.id, id));
+    await expect(seal()).rejects.toThrow(/differs/);
   });
 });

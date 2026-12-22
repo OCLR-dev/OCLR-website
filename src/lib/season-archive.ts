@@ -12,7 +12,7 @@ import {
   draftSessions,
 } from "@/db/schema";
 import { archiveContentHash } from "./archive-read-model";
-import { approvedRatingGames } from "./approved-rating-games";
+import { publicSeasonPerformance } from "./public-season-performance";
 import { publicAwards } from "./award-reads";
 import { draftBoardTiers } from "./award-tiers";
 import { releasedDraftData } from "./draft-reads";
@@ -61,7 +61,7 @@ export async function seasonArchivePreview(slug: string, revision: number) {
       issues.push("Season is not complete.");
 
     const people = await reader
-      .select({ osuId: registrations.userId, username: users.username })
+      .select({ osuId: registrations.userId })
       .from(registrations)
       .innerJoin(users, eq(users.osuId, registrations.userId))
       .where(
@@ -151,6 +151,8 @@ export async function seasonArchivePreview(slug: string, revision: number) {
       .select({
         id: fixtures.id,
         version: fixtures.version,
+        assignmentRevision: fixtures.assignmentRevision,
+        streamRevision: fixtures.streamRevision,
         home: fixtures.homeSourceId,
         away: fixtures.awaySourceId,
         pool: fixtures.mappoolId,
@@ -178,9 +180,17 @@ export async function seasonArchivePreview(slug: string, revision: number) {
       if (p.pool !== (f.pool?.id ?? null))
         issues.push(`Fixture ${p.id} has no matching published mappool.`);
     }
-    const games = await approvedRatingGames(slug, reader, {
-      includeReviewedPool: true,
-    });
+    const performance = await publicSeasonPerformance(slug, reader);
+    const games = (performance?.games ?? [])
+      .flatMap(({ rating, fixture, gameId }) => {
+        if (rating) return [rating];
+        if (fixture.result?.mpId)
+          issues.push(
+            `Fixture ${fixture.id} has an unresolved public game ${gameId}.`,
+          );
+        return [];
+      })
+      .sort((a, b) => a.gameId - b.gameId);
     const seen = new Set<number>();
     for (const game of games) {
       const f = byId.get(game.fixtureId);
@@ -225,7 +235,17 @@ export async function seasonArchivePreview(slug: string, revision: number) {
       pools,
       maps,
       groups: competition.groups,
-      fixtures: schedule,
+      // Account names and assignment visibility follow global identity and
+      // revocation policy even after sealing. Bind the stored assignment revisions.
+      fixtures: schedule.map(
+        ({ referees, commentators, streamer, streamerUrl, ...f }) => {
+          void referees;
+          void commentators;
+          void streamer;
+          void streamerUrl;
+          return f;
+        },
+      ),
       versions: pointers,
       advancements: schedule.flatMap((f) =>
         [f.home, f.away].flatMap((s, i) =>
