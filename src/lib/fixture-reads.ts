@@ -75,9 +75,10 @@ function staffFixtureStatus(
   >,
   now: number,
   approved: boolean,
+  playoffs: FixtureWorkspace["playoffs"],
 ) {
   const pending =
-    playoffFormat(fixture.editionSlug) &&
+    playoffFormat(fixture.editionSlug, playoffs) &&
     ((fixture.homeSourceId && !fixture.homeTeamId) ||
       (fixture.awaySourceId && !fixture.awayTeamId));
   const status = fixtureStatusAt(
@@ -105,10 +106,11 @@ function staffFixture(
   referees: FixtureWorkspace["fixtures"][number]["referees"],
   result: typeof matchResults.$inferSelect | null,
   now: number,
+  playoffs: FixtureWorkspace["playoffs"],
 ): FixtureWorkspace["fixtures"][number] {
   return {
     ...fixture,
-    ...staffFixtureStatus(fixture, now, approved),
+    ...staffFixtureStatus(fixture, now, approved, playoffs),
     ...(exhibitionSides ? { exhibitionSides } : {}),
     ...(groupSeeds ? { groupSeeds } : {}),
     referees,
@@ -359,6 +361,7 @@ async function databaseStaffFixtures(
         canManage,
         canViewAll: viewAll,
         timeZone: edition.timeZone,
+        playoffs: edition.seasonSettings?.playoffs,
         fixtures: rows.map((f) =>
           staffFixture(
             f,
@@ -372,6 +375,7 @@ async function databaseStaffFixtures(
               })),
             results.find((r) => r.fixtureId === f.id) ?? null,
             now,
+            edition.seasonSettings?.playoffs,
           ),
         ),
         rounds,
@@ -408,6 +412,7 @@ export async function staffFixtures(
           f,
           now,
           f.result?.state === "approved" || f.result?.publishedRevision != null,
+          data.playoffs,
         ),
       })),
     };
@@ -535,7 +540,11 @@ async function readMatchPreview<T>(
   afterProvider: boolean,
   read: (
     reader: Reader,
-    access: { canManage: boolean; canViewAll: boolean },
+    access: {
+      canManage: boolean;
+      canViewAll: boolean;
+      playoffs?: FixtureWorkspace["playoffs"];
+    },
   ) => Promise<T>,
 ) {
   const lookup = async () => {
@@ -564,9 +573,10 @@ async function readMatchPreview<T>(
       if (!assignment)
         throw new HttpError(403, "You are not assigned to this fixture.");
     }
-    await configuredEdition(slug);
+    const edition = await configuredEdition(slug);
     if (!validId) throw new HttpError(404, "Fixture not found.");
     return read(db(), {
+      playoffs: edition.seasonSettings?.playoffs,
       canManage,
       canViewAll: canRead(access, "manage_fixtures", slug),
     });
@@ -646,6 +656,7 @@ export function fixtureForMatchPreview(actor: User, slug: string, id: string) {
         referees,
         row.result,
         Date.now(),
+        access.playoffs,
       ),
       teams: await matchPreviewTeamChoices(reader, actor, slug, access),
     };

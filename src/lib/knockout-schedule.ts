@@ -30,6 +30,7 @@ import {
   type GroupSeed,
   type KnockoutMatch,
 } from "./knockout-model";
+import { seasonSettings } from "./season-settings";
 import { playoffFormat, playoffMatches } from "./playoff-format";
 import { validatePlayoffCalendar } from "./playoff-calendar";
 import { validatePlayoffFixture } from "./playoff-operations";
@@ -149,7 +150,10 @@ async function plan(
       400,
       "Pair each group once. Each group needs at least three teams.",
     );
-  const format = playoffFormat(slug);
+  const edition = await readTournament(slug, tx);
+  if (!edition) throw new HttpError(404, "Tournament not found.");
+  const playoffs = seasonSettings(edition.edition).playoffs;
+  const format = playoffFormat(slug, playoffs);
   if (format) {
     if (
       groups.size !== format.groups ||
@@ -217,7 +221,7 @@ async function plan(
   }
   const targets = new Set(
     rounds
-      .filter(({ round }) => round.stageId === first.stageId)
+      .filter(({ round }) => format || round.stageId === first.stageId)
       .map(({ round }) => round.id),
   );
   const existing = await tx
@@ -245,7 +249,7 @@ async function plan(
         400,
         "Provide one start time for every playoff match.",
       );
-    await checkScheduleZone(tx, slug, input.schedule.timeZone);
+    checkScheduleZone(edition.edition.timeZone, input.schedule.timeZone);
     validatePlayoffCalendar(
       format,
       times,
@@ -293,6 +297,7 @@ async function plan(
     .update(
       JSON.stringify({
         slug,
+        playoffs,
         stage: stage.version,
         chosen,
         matches,
@@ -452,9 +457,8 @@ export async function resolveKnockoutSeeds(
   }
 }
 
-async function checkScheduleZone(tx: Tx, slug: string, timeZone: string) {
-  const saved = await readTournament(slug, tx);
-  if (saved?.edition.timeZone !== timeZone)
+function checkScheduleZone(saved: string, timeZone: string) {
+  if (saved !== timeZone)
     throw new HttpError(409, "The knockout plan changed. Preview it again.");
 }
 
@@ -466,9 +470,12 @@ export async function scheduleKnockout(
   slug: string,
   input: Command<"schedule_knockout">,
 ) {
-  const format = playoffFormat(slug);
+  const edition = await readTournament(slug, tx);
+  if (!edition) throw new HttpError(404, "Tournament not found.");
+  const playoffs = seasonSettings(edition.edition).playoffs;
+  const format = playoffFormat(slug, playoffs);
   if (!format) throw new HttpError(400, "Choose a configured playoff draw.");
-  await checkScheduleZone(tx, slug, input.timeZone);
+  checkScheduleZone(edition.edition.timeZone, input.timeZone);
   const rows = await tx
     .select({
       fixture: fixtures,

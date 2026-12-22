@@ -1,12 +1,22 @@
 "use client";
 import { useAppTranslations } from "@/i18n/shared";
 import { mappoolDisplayName } from "@/lib/mappool-label";
-import { playoffFormat, type PlayoffPlace } from "@/lib/playoff-format";
+import {
+  playoffFormat,
+  type PlayoffVersion,
+  type PlayoffPlace,
+} from "@/lib/playoff-format";
 import styles from "./playoff-guide.module.css";
 
-export function PlayoffGuide({ slug }: { slug: string }) {
+export function PlayoffGuide({
+  slug,
+  playoffs,
+}: {
+  slug: string;
+  playoffs?: PlayoffVersion;
+}) {
   const tr = useAppTranslations();
-  const format = playoffFormat(slug);
+  const format = playoffFormat(slug, playoffs);
   if (!format) return null;
   return (
     <section className={`panel ${styles.guide}`}>

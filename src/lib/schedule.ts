@@ -1,3 +1,4 @@
+import { seasonSettings } from "./season-settings";
 import { validatePlayoffTime } from "./playoff-operations";
 import { playoffFormat } from "./playoff-format";
 import { createHash } from "node:crypto";
@@ -116,11 +117,15 @@ export async function scheduleCommand(
   return db().transaction(async (tx) => {
     // Same lock order as role changes, fixture editing, results and referee start.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(17301)`);
-    await tx
+    const [lockedEdition] = await tx
       .select()
       .from(editionState)
       .where(eq(editionState.slug, slug))
       .for("update");
+    const playoffs = seasonSettings({
+      slug,
+      seasonSettings: lockedEdition?.configuration?.seasonSettings,
+    }).playoffs;
     assertUserWriteChannel();
     const c = await readScheduleContext(tx, actor, slug);
     const f = c.matches.find((m) => m.fixture.id === cmd.fixtureId)?.fixture;
@@ -505,7 +510,7 @@ export async function scheduleCommand(
           .where(eq(scheduleRequests.id, before.id))
           .returning();
         if (cmd.action === "approve") {
-          if (playoffFormat(slug))
+          if (playoffFormat(slug, playoffs))
             validatePlayoffTime(
               c.matches.map((m) => m.fixture),
               f.id,

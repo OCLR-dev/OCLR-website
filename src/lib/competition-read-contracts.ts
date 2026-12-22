@@ -145,6 +145,7 @@ export const publicCompetitionReadContract = z.union([
       }),
     ),
     databaseAuthority: flag,
+    playoffs: z.enum(["standard", "four-groups-v1"]).optional(),
   }),
 ]);
 export type PublicTeam = z.infer<typeof publicTeam>;

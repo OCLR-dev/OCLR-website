@@ -152,7 +152,9 @@ export function FixtureForm({
   const playoffGame =
     fixture &&
     knockout &&
-    playoffFormat(slug)?.games.find((game) => game.label === fixture.label);
+    playoffFormat(slug, data.playoffs)?.games.find(
+      (game) => game.label === fixture.label,
+    );
   const sharedPool =
     !!playoffGame &&
     !!fixture?.mappoolId &&

@@ -1,5 +1,6 @@
 import type { AppTranslator } from "@/i18n/translate";
-import { s11Playoffs } from "./s11-playoffs";
+import { fourGroupPlayoffsV1 } from "./four-group-playoffs";
+import { seasonSettings } from "./season-settings";
 import type {
   fourGroupPairings,
   GroupSeed,
@@ -31,15 +32,26 @@ export type PlayoffFormat = {
   groups: number;
   defaultPairing: keyof typeof fourGroupPairings;
 };
-const formats = new Map([["s11", s11Playoffs]]);
-export function playoffFormat(slug: string): PlayoffFormat | undefined {
-  return formats.get(slug);
+export type PlayoffVersion = ReturnType<typeof seasonSettings>["playoffs"];
+const formats: Record<PlayoffVersion, PlayoffFormat | undefined> = {
+  standard: undefined,
+  "four-groups-v1": fourGroupPlayoffsV1,
+};
+export function playoffFormat(
+  slug: string,
+  version?: PlayoffVersion,
+): PlayoffFormat | undefined {
+  return formats[version ?? seasonSettings({ slug }).playoffs];
 }
 
 // Only configured match IDs participate in a closed draw. Preserve any
 // legacy records for administrative review without opening a second final.
-export function inPlayoffDraw(slug: string, label: string) {
-  const format = playoffFormat(slug);
+export function inPlayoffDraw(
+  slug: string,
+  label: string,
+  version?: PlayoffVersion,
+) {
+  const format = playoffFormat(slug, version);
   return !format || format.games.some((game) => game.label === label);
 }
 
@@ -96,8 +108,9 @@ export type PlayoffPlace = {
 export function playoffStandings(
   slug: string,
   fixtures: readonly Played[],
+  version?: PlayoffVersion,
 ): PlayoffPlace[] {
-  const format = playoffFormat(slug);
+  const format = playoffFormat(slug, version);
   if (!format) return [];
   const matches = fixtures.filter((f) => f.stage === "knockout");
   const byLabel = new Map(matches.map((f) => [f.label, f]));

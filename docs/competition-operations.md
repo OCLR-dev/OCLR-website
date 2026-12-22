@@ -48,8 +48,8 @@ The rounds, group matches and audit history are retained. Once the stage is
 empty, you can generate a new draw.
 
 In **Fixtures & results → Bracket**, open **Automatic knockout allocation**.
-Choose how to pair the published groups. For S11, use the three stages below.
-For other editions, map each wave to an existing knockout round.
+Choose how to pair the published groups. For the four-group template, use the three stages below.
+For the standard format, map each wave to an existing knockout round.
 With four groups, **Randomize group pairings** draws one of
 the three possible pairings and fills the selector for the next preview.
 Each pair starts with first place versus first place in the
@@ -69,7 +69,13 @@ complete linked brackets.
 
 ### S11 playoffs
 
-The [S11 draw](../src/lib/s11-playoffs.ts) binds each match to its bracket,
+Edition Admins can select the same versioned draw in general settings for
+another edition. An existing S11 configuration without a selection uses
+`four-groups-v1`. Other editions default to `standard`. The first knockout
+fixture locks the selection, including unpublished and manually entered games.
+The draw preview includes the selected version in its fingerprint.
+
+The [four-group draw](../src/lib/four-group-playoffs.ts) binds each match to its bracket,
 round, two entrants or sources, and pool stage. The four
 group winners enter the upper bracket. Second and third place enter the lower
 bracket. S11 defaults to A vs C and B vs D. W1 and W2 pair the group
