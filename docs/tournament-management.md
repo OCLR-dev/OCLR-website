@@ -314,6 +314,11 @@ error messages) await organizer wording review.
 2. Review the source revision and check only the sections to carry forward.
    The summary, eligibility text and rules are literal. Review season names,
    thresholds, prizes, links and dates in that text before publishing.
+   Checked sections show examples of source season numbers, calendar dates
+   and links beside the affected fields, including individual rule sections
+   and question options. Clear a checkbox to omit that entire section.
+   The preview leaves your wording intact. It can miss unusual references,
+   so read the copied text again in the private draft.
    Question definitions remain a private draft until a new registration
    window is configured. Choose the public introduction question again.
 3. Review the optional rules and artwork. The four-group format supports
@@ -336,10 +341,28 @@ error messages) await organizer wording review.
    that registration is closed and no results or participant records were
    inherited. Verify the public-facing text and branding before release.
 
+The branding preview lists retained static artwork and season themes for
+review. A static image may still contain the previous season number. Uploaded
+files belong to their original edition. Their file identifiers are excluded
+from both the preview and the new draft. Upload replacements for the indicated
+slots after creating the draft.
+
 Season templates use registered artwork. The Nebula preset uses the S11
 numbered files only on S11 and its preview, with unnumbered layers elsewhere.
 Choose a new season's approved logo, key visual and background separately.
-Additional asset families need registration in the website. Public community
-links are maintained in [season-community.ts](../src/lib/season-community.ts).
+In **Settings → General**, select registered artwork or upload still JPEG,
+PNG or WebP files. Keep each image within 4096 × 4096 pixels and the combined
+uploads within 5 MB per save. The server converts images to WebP and crops
+logos to a square. Each processed file must fit within 1 MB. Replacing or
+clearing an upload removes its previous link. Only administrators authorized
+to configure the edition can view its uploaded files before publication.
+
+Set **Community invitations** in **General** for QQ and Discord separately.
+Choose the default, hide the link, or supply a season invitation. For QQ,
+enter both the group number and invitation URL. The homepage and Wiki use
+these links when the published tournament is featured. Also review **Player
+timeline** in **General** to set the start date, optional end date and theme.
+Invitations and timeline overrides are excluded from the copy.
+
 Completing a season and [sealing a reviewed release](s11-archive-relational-design.md)
 are separate operations. An active season can start before the last is sealed.

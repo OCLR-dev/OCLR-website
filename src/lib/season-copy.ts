@@ -1,3 +1,8 @@
+import {
+  artworkSlots,
+  type ArtworkSlot,
+  isUploadedArtwork,
+} from "./edition-artwork-model";
 import { seasonSettings } from "./season-settings";
 import type { z } from "zod";
 import type { copyRequest } from "./tournament-write-contracts";
@@ -9,9 +14,22 @@ export type Section = CopyRequest["sections"][number];
 
 // Only allowlisted configuration may cross the edition boundary.
 export function copyOptions(e: Edition, fm: FmPolicy) {
+  // readCopyPreview builds these options again in the creation transaction.
+  // Uploaded files belong to one edition. Only the omitted slot names may
+  // reach the client, and only static references may enter the new draft.
+  const branding = { ...e.branding };
+  const omittedArtwork: ArtworkSlot[] = [];
+  for (const slot of artworkSlots) {
+    if (isUploadedArtwork(branding[slot])) {
+      omittedArtwork.push(slot);
+      branding[slot] = null;
+    }
+  }
   return {
+    sourceSeason: e.season,
+    omittedArtwork,
     settings: seasonSettings(e),
-    branding: { branding: e.branding, defaultAppearance: e.defaultAppearance },
+    branding: { branding, defaultAppearance: e.defaultAppearance },
     general: { timeZone: e.timeZone, summary: e.summary },
     rules: {
       rules: e.rules,
