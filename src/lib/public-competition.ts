@@ -141,12 +141,10 @@ async function databasePublicCompetition(
   slug: string,
   reader?: RatingReader,
 ): Promise<PublicCompetition> {
-  if (
-    !(reader
-      ? await readTournament(slug, reader, true)
-      : await getPublicEdition(slug))
-  )
-    return null;
+  const edition = reader
+    ? (await readTournament(slug, reader, true))?.edition
+    : await getPublicEdition(slug);
+  if (!edition) return null;
   if (!process.env.DATABASE_URL)
     return {
       fixtures: [] as PublicFixture[],
@@ -435,7 +433,7 @@ async function databasePublicCompetition(
         ?.map(({ name }) => name);
       const streamer = streamerByFixture.get(id);
       const streamerUrl = streamer
-        ? publicStreamerChannel(slug, streamer.osuId)
+        ? publicStreamerChannel(slug, streamer.osuId, edition.streamerRooms)
         : undefined;
       const pendingPlayoff =
         !confirmed && row.stage === "knockout" && !!playoffFormat(slug);

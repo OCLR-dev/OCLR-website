@@ -122,7 +122,11 @@ async function loadNews(
     }
   }
   return {
-    editions: editions.map((r) => r.edition),
+    editions: editions.map(({ edition }) => {
+      const { streamerRooms, ...publicFields } = edition;
+      void streamerRooms;
+      return publicFields;
+    }),
     items: projectPublicNews(
       editions,
       events,
