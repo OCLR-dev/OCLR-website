@@ -1,5 +1,7 @@
 import {
   draftSessions,
+  captains,
+  teams,
   discordResultSettings,
   tournamentStages,
   tournamentRounds,
@@ -10,7 +12,7 @@ import {
   awardSettings,
 } from "@/db/schema";
 import { readPoolTemplates, savePoolTemplates } from "./copy-pools";
-import { detectDraftOrder } from "./draft-order";
+import { draftPresetForCopy } from "./draft-order";
 import { draftTurnSequence } from "./live-season-columns";
 import {
   groupConfigurationInputSchema,
@@ -28,7 +30,7 @@ import {
 import type { Edition } from "./editions";
 import type { Section } from "./season-copy";
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { editionState } from "@/db/schema";
 import type { User } from "./auth/sessions";
@@ -76,15 +78,25 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
     .select({ turns: draftTurnSequence })
     .from(draftSessions)
     .where(eq(draftSessions.editionSlug, e.slug));
-  let draftPreset = e.draftPreset;
-  if (draft?.turns.length) {
-    const teams = [...new Set(draft.turns)];
-    const mode = detectDraftOrder(teams, draft.turns);
-    draftPreset =
-      mode === "custom"
-        ? undefined
-        : { mode, rounds: draft.turns.length / teams.length };
-  }
+  const sourceTeams = draft?.turns.length
+    ? await tx
+        .select({ id: teams.id })
+        .from(teams)
+        .innerJoin(
+          captains,
+          and(
+            eq(captains.editionSlug, teams.editionSlug),
+            eq(captains.userId, teams.captainId),
+          ),
+        )
+        .where(and(eq(teams.editionSlug, e.slug), isNull(teams.archivedAt)))
+        .orderBy(captains.position)
+    : [];
+  const draftPreset = draftPresetForCopy(
+    draft?.turns ?? [],
+    e.draftPreset,
+    sourceTeams.map((t) => t.id),
+  );
   const [award] = await tx
     .select({
       policy: awardSettings.policy,
@@ -190,15 +202,13 @@ export async function saveCopiedRounds(
   sections: Section[],
 ) {
   if (sections.includes("discordLocale") && advanced.discordLocale)
-    await tx
-      .insert(discordResultSettings)
-      .values({
-        editionSlug: slug,
-        locale: advanced.discordLocale,
-        revision: 1,
-        enabled: false,
-        proposalsEnabled: false,
-      });
+    await tx.insert(discordResultSettings).values({
+      editionSlug: slug,
+      locale: advanced.discordLocale,
+      revision: 1,
+      enabled: false,
+      proposalsEnabled: false,
+    });
   if (sections.includes("awards")) {
     const { thresholds, policy } = advanced.awards;
     await tx
