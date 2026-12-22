@@ -59,6 +59,13 @@ export const publicTournamentSummarySchema = z
     seasonSettings: editionSchema.shape.seasonSettings
       .unwrap()
       .pick({ playoffs: true, branding: true, ratings: true })
+      .extend({
+        artwork: editionSchema.shape.seasonSettings
+          .unwrap()
+          .shape.artwork.unwrap()
+          .pick({ banner: true, draft: true })
+          .optional(),
+      })
       .optional(),
     summary: editionSchema.shape.summary,
     status: editionSchema.shape.status,
@@ -397,6 +404,19 @@ export const publicPlayerSchema = z
         otr: z.number().nonnegative().nullable(),
         sip: z.number().nullable(),
         etx: z.number().nonnegative().nullable(),
+      })
+      .optional(),
+    directoryRatings: z
+      .strictObject({
+        otr: z.number().nonnegative().nullable(),
+        etx: z
+          .strictObject({
+            value: z.number().nonnegative(),
+            provisional: z.boolean().optional(),
+            outdated: z.boolean().optional(),
+          })
+          .nullable()
+          .optional(),
       })
       .optional(),
     importedRatings: z

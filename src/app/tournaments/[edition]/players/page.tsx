@@ -22,8 +22,7 @@ import { notFound } from "next/navigation";
 import { Action, PageHeading } from "@/components/ui";
 import { after } from "next/server";
 import { refreshDirectoryStatistics } from "@/lib/osu-profiles";
-import { getDirectoryOtrRatings } from "@/lib/otr-rating";
-import { readDirectoryEtxRatings } from "@/lib/etx-rating";
+
 import { seasonSettings } from "@/lib/season-settings";
 import { seasonPageTitle } from "@/lib/season-page-title";
 import { playerReactionDirectory } from "@/lib/tournament-player-reactions";
@@ -107,11 +106,18 @@ async function PlayersContent({
   // Filtering runs over the complete public collection, including remote pages.
   const { rows, refreshIds } = await frontendPlayers(edition);
 
-  const osuIds = rows.map((player) => player.osuId);
   const otrRatings =
-    showRatings && !remote ? getDirectoryOtrRatings(osuIds) : undefined;
-  const etxRatings =
-    showRatings && !remote ? await readDirectoryEtxRatings(osuIds) : undefined;
+    showRatings && (!remote || rows.some((p) => p.directoryRatings))
+      ? Promise.resolve(
+          Object.fromEntries(
+            rows.flatMap((p) =>
+              p.directoryRatings?.otr == null
+                ? []
+                : [[p.osuId, p.directoryRatings.otr]],
+            ),
+          ) as Record<number, number>,
+        )
+      : undefined;
   if (refreshIds.length)
     after(async () => {
       try {
@@ -140,7 +146,7 @@ async function PlayersContent({
         otrRatings={otrRatings}
         showImportedRatings={showRatings}
         players={rows.map((p) => {
-          const etx = publicDirectoryEtx(p, etxRatings?.get(p.osuId));
+          const etx = publicDirectoryEtx(p, p.directoryRatings?.etx);
           return {
             ...publicDirectoryPlayer(p),
             etx: etx?.value,

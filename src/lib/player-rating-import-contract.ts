@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { WriteApiOperation } from "./write-api-contract";
 
-export const importedRatingsEdition = "s11";
 export const playerRatingCsvLimit = 2 * 1024 * 1024;
 
 export const importPlayerRatingsWrite = {
