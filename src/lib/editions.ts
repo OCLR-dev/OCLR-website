@@ -1,4 +1,5 @@
 import { streamerRoomsSchema } from "./streamer-room-model";
+import { communitySchema } from "./community-model";
 import { editionTimelineSchema, seasonNumber } from "./edition-timeline";
 import { seasonSettingsSchema } from "./season-settings";
 import { createUtcOffsetFormatter } from "./edition-time";
@@ -139,6 +140,7 @@ export const editionSchema = z
     questionTemplate: z.array(questionSchema).max(16).optional(),
     streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),
+    community: communitySchema.optional(),
     timeline: editionTimelineSchema.nullish(),
     defaultAppearance: z.enum(appearances).nullable().optional(),
     rosterCapacity: z.number().int().min(1).max(256).nullable().optional(),

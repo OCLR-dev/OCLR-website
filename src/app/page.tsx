@@ -94,7 +94,7 @@ async function HomeContent() {
   const editions = await frontendTournaments();
   const current = editions.filter((edition) => edition.status !== "completed");
   const featured = featuredEdition(current);
-  const community = seasonCommunity(featured?.slug);
+  const community = seasonCommunity(featured?.slug, featured?.community);
   const brand = editionBrand(featured ?? { slug: "" });
   const number = seasonNumber(featured?.season);
   const badge = number ? `S${number}` : null;
@@ -309,32 +309,36 @@ async function HomeContent() {
               </span>
             </h1>
             <div className={`home-entry-links ${entryStyles.entries}`}>
-              <div
-                className={entryStyles.socials}
-                role="group"
-                aria-label={tr("Contact")}
-              >
-                <a href={community.discord} className={entryStyles.contact}>
-                  <span className={entryStyles.iconCell}>
-                    <EntryIcon kind="discord" />
-                  </span>
-                  <span>{"Discord"}</span>
-                  <span className={entryStyles.arrow} aria-hidden="true">
-                    →
-                  </span>
-                </a>
-                {community.qq && (
-                  <a href={community.qq.href} className={entryStyles.contact}>
-                    <span className={entryStyles.iconCell}>
-                      <EntryIcon kind="qq" />
-                    </span>
-                    <span>{tr("QQ group")}</span>
-                    <span className={entryStyles.arrow} aria-hidden="true">
-                      →
-                    </span>
-                  </a>
-                )}
-              </div>
+              {(community.qq || community.discord) && (
+                <div
+                  className={entryStyles.socials}
+                  role="group"
+                  aria-label={tr("Contact")}
+                >
+                  {community.discord && (
+                    <a href={community.discord} className={entryStyles.contact}>
+                      <span className={entryStyles.iconCell}>
+                        <EntryIcon kind="discord" />
+                      </span>
+                      <span>{"Discord"}</span>
+                      <span className={entryStyles.arrow} aria-hidden="true">
+                        →
+                      </span>
+                    </a>
+                  )}
+                  {community.qq && (
+                    <a href={community.qq.href} className={entryStyles.contact}>
+                      <span className={entryStyles.iconCell}>
+                        <EntryIcon kind="qq" />
+                      </span>
+                      <span>{tr("QQ group")}</span>
+                      <span className={entryStyles.arrow} aria-hidden="true">
+                        →
+                      </span>
+                    </a>
+                  )}
+                </div>
+              )}
               <Link
                 className={`home-registration-link ${entryStyles.registration}`}
                 href={milestoneHref}

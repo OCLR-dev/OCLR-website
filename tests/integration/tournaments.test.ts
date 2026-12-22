@@ -175,6 +175,51 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     expect(await auditEvents()).toHaveLength(1);
     expect((await previewCopy(admin, source)).digest).toBe(digest);
   });
+  it("publishes only the selected season invitations, supports withdrawal and excludes invitations from copies", async () => {
+    const community = {
+      qq: { id: "123456", href: "https://qm.qq.com/q/TestQQ" },
+      discord: "https://discord.gg/test-12",
+    };
+    const general = { ...fields, status: "upcoming", community };
+    const record = async () =>
+      (await publicTournamentListModel()).find((r) => r.slug === "s12");
+    await create();
+    for (const invite of [
+      "https://discord.gg.evil.test/a",
+      "http://discord.gg/a",
+      "https://discord.gg/a?redirect=evil",
+      "https://secret@discord.gg/a",
+    ]) {
+      await expect(
+        change(0, "general", { ...general, community: { discord: invite } }),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    await change(0, "general", general);
+    expect(await record()).toBeUndefined();
+    await change(1, "publication", { published: true });
+    expect((await record())?.community).toEqual(community);
+    const { revision, digest } = await previewCopy(admin, "s12");
+    const draft = await createTournament(admin, {
+      slug: "s13",
+      season: "13",
+      name: "New",
+      copy: {
+        source: "s12",
+        revision,
+        digest,
+        sections: ["general", "branding"],
+      },
+      confirmed: true,
+    });
+    expect(draft.edition.community).toBeUndefined();
+    await change(2, "general", {
+      ...general,
+      community: { qq: null, discord: null },
+    });
+    expect((await record())?.community).toEqual({ qq: null, discord: null });
+    await change(3, "publication", { published: false });
+    expect(await record()).toBeUndefined();
+  });
   it("keeps the result artwork choice in the published delivery worker", async () => {
     const settings = {
       branding: "standard",

@@ -54,6 +54,16 @@ describe("localized Wiki navigation guidance", () => {
 
 it("does not carry a previous QQ invitation into another season and matches the published EX chapter", () => {
   expect(seasonCommunity("s12").qq).toBeUndefined();
+  expect(seasonCommunity("s11", { qq: null, discord: null })).toEqual({
+    qq: undefined,
+    discord: undefined,
+  });
+  const custom = {
+    qq: { id: "123456", href: "https://qm.qq.com/q/abc" },
+    discord: "https://discord.com/invite/season12",
+  };
+  expect(seasonCommunity("s12", custom)).toEqual(custom);
+  expect(seasonCommunity("s11", {})).toEqual(seasonCommunity("s11"));
   const edition = {
     slug: "s12",
     name: "Synthetic",

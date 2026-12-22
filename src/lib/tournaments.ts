@@ -488,6 +488,7 @@ export async function tournamentCommand(
     if (c.action === "general")
       next = {
         ...e,
+        ...(c.community !== undefined && { community: c.community }),
         ...(c.timeline !== undefined && { timeline: c.timeline }),
         ...(c.seasonSettings && {
           seasonSettings: { ...e.seasonSettings, ...c.seasonSettings },

@@ -1,3 +1,4 @@
+import type { Community } from "./community-model";
 import { tournamentRuleSections } from "./rules-navigation";
 import type { PublicTournament } from "./read-api-contract";
 
@@ -10,9 +11,15 @@ const communities = new Map<
 ]);
 
 // Never infer an invitation from the last season's public rules.
-export function seasonCommunity(slug?: string) {
+export function seasonCommunity(slug?: string, links?: Community) {
   const current = slug ? communities.get(slug) : undefined;
-  return { discord: current?.discord ?? siteDiscord, qq: current?.qq };
+  return {
+    discord:
+      links?.discord === undefined
+        ? (current?.discord ?? siteDiscord)
+        : (links.discord ?? undefined),
+    qq: links?.qq === undefined ? current?.qq : (links.qq ?? undefined),
+  };
 }
 
 export function currentExChapter(
