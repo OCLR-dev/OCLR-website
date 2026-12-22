@@ -1,5 +1,6 @@
 import {
   draftSessions,
+  discordResultSettings,
   tournamentStages,
   tournamentRounds,
   refereeRoundPolicies,
@@ -96,6 +97,10 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
     policy: award?.policy,
     thresholds: award?.thresholds ?? defaultAwardThresholds,
   });
+  const [discord] = await tx
+    .select({ locale: discordResultSettings.locale })
+    .from(discordResultSettings)
+    .where(eq(discordResultSettings.editionSlug, e.slug));
   const [stage] = await tx
     .select({ configuration: tournamentStages.groupConfiguration })
     .from(tournamentStages)
@@ -164,6 +169,7 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
     },
   );
   return {
+    discordLocale: discord?.locale,
     groups,
     keyRules: template?.items ?? null,
     draftPreset,
@@ -183,6 +189,16 @@ export async function saveCopiedRounds(
   advanced: AdvancedCopy,
   sections: Section[],
 ) {
+  if (sections.includes("discordLocale") && advanced.discordLocale)
+    await tx
+      .insert(discordResultSettings)
+      .values({
+        editionSlug: slug,
+        locale: advanced.discordLocale,
+        revision: 1,
+        enabled: false,
+        proposalsEnabled: false,
+      });
   if (sections.includes("awards")) {
     const { thresholds, policy } = advanced.awards;
     await tx
