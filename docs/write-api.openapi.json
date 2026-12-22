@@ -415,7 +415,7 @@
         "type": "object",
         "properties": {
           "draftPreset": {
-            "$ref": "#/components/schemas/Readb9af2e5247e0"
+            "$ref": "#/components/schemas/Readef2757a1a3c0"
           },
           "canConfigure": {
             "type": "boolean"
@@ -696,7 +696,7 @@
                     "type": "string"
                   },
                   "configuration": {
-                    "$ref": "#/components/schemas/Read06ca4d3c22b9"
+                    "$ref": "#/components/schemas/Readdb17009191f3"
                   },
                   "configurationVersion": {
                     "type": "number"
@@ -1036,16 +1036,47 @@
         ],
         "additionalProperties": false
       },
-      "Readb9af2e5247e0": {
+      "Readef2757a1a3c0": {
         "anyOf": [
           {
             "type": "null",
             "x-oclr-undefined": true
           },
           {
+            "$ref": "#/components/schemas/Readce756e5407ea"
+          },
+          {
             "$ref": "#/components/schemas/Read9410c613f1a4"
           }
         ]
+      },
+      "Readce756e5407ea": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "custom"
+          },
+          "teamCount": {
+            "type": "number"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "rounds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "teamCount",
+          "positions",
+          "rounds"
+        ],
+        "additionalProperties": false
       },
       "Read9410c613f1a4": {
         "type": "object",
@@ -1301,17 +1332,17 @@
         ],
         "additionalProperties": false
       },
-      "Read06ca4d3c22b9": {
+      "Readdb17009191f3": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read5dff45df5ccb"
+            "$ref": "#/components/schemas/Read529cc60d1f1b"
           }
         ]
       },
-      "Read5dff45df5ccb": {
+      "Read529cc60d1f1b": {
         "type": "object",
         "properties": {
           "name": {
@@ -1404,10 +1435,40 @@
             "$ref": "#/components/schemas/Read5a9de05d7a00"
           },
           "draftPreset": {
-            "$ref": "#/components/schemas/Readb9af2e5247e0"
+            "$ref": "#/components/schemas/Readef2757a1a3c0"
+          },
+          "pickemPreset": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "boolean",
+                "const": true
+              }
+            ]
+          },
+          "awardWeekTemplate": {
+            "$ref": "#/components/schemas/Read3b1c4c4572c6"
           },
           "questionTemplate": {
             "$ref": "#/components/schemas/Readfdab20885968"
+          },
+          "introductionTemplateId": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string"
+              }
+            ]
           },
           "streamerRooms": {
             "$ref": "#/components/schemas/Read3af724306408"
@@ -4163,6 +4224,33 @@
         ],
         "additionalProperties": false
       },
+      "Read3b1c4c4572c6": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "startOffsetMs": {
+                  "type": "number"
+                },
+                "endOffsetMs": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "startOffsetMs",
+                "endOffsetMs"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      },
       "Readfdab20885968": {
         "anyOf": [
           {
@@ -4661,6 +4749,9 @@
       "awardWorkspace": {
         "type": "object",
         "properties": {
+          "awardWeekTemplate": {
+            "$ref": "#/components/schemas/Read3b1c4c4572c6"
+          },
           "thresholds": {
             "$ref": "#/components/schemas/Read3883f89c2fdc"
           },
@@ -6619,6 +6710,79 @@
                 "items": {
                   "type": "object",
                   "properties": {
+                    "pending": {
+                      "anyOf": [
+                        {
+                          "type": "null",
+                          "x-oclr-undefined": true
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "digest": {
+                              "type": "string"
+                            },
+                            "policy": {
+                              "$ref": "#/components/schemas/Read27c840568da0"
+                            },
+                            "bindings": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "step": {
+                                    "type": "number"
+                                  },
+                                  "pool": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "category": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "position": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "number"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "step",
+                                  "pool",
+                                  "category",
+                                  "position"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "digest",
+                            "policy",
+                            "bindings"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
                     "roundId": {
                       "type": "string"
                     },
@@ -7174,16 +7338,6 @@
         ],
         "additionalProperties": false
       },
-      "Readcae8aa1efc15": {
-        "anyOf": [
-          {
-            "type": "null"
-          },
-          {
-            "$ref": "#/components/schemas/Read27c840568da0"
-          }
-        ]
-      },
       "Read27c840568da0": {
         "type": "object",
         "properties": {
@@ -7541,6 +7695,16 @@
           "repeatExceptions"
         ],
         "additionalProperties": false
+      },
+      "Readcae8aa1efc15": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "$ref": "#/components/schemas/Read27c840568da0"
+          }
+        ]
       },
       "Read9ee538274272": {
         "anyOf": [
@@ -12843,7 +13007,7 @@
             "$ref": "#/components/schemas/Readab8799e08222"
           },
           "edition": {
-            "$ref": "#/components/schemas/Readf7849ef90edf"
+            "$ref": "#/components/schemas/Reada60ea7fabe1d"
           },
           "revision": {
             "type": "number"
@@ -12904,7 +13068,7 @@
         ],
         "additionalProperties": false
       },
-      "Readf7849ef90edf": {
+      "Reada60ea7fabe1d": {
         "type": "object",
         "properties": {
           "slug": {
@@ -12971,10 +13135,40 @@
             "$ref": "#/components/schemas/Read5f151e532958"
           },
           "draftPreset": {
-            "$ref": "#/components/schemas/Readb9af2e5247e0"
+            "$ref": "#/components/schemas/Readef2757a1a3c0"
+          },
+          "pickemPreset": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "boolean",
+                "const": true
+              }
+            ]
+          },
+          "awardWeekTemplate": {
+            "$ref": "#/components/schemas/Read3b1c4c4572c6"
           },
           "questionTemplate": {
             "$ref": "#/components/schemas/Readfdab20885968"
+          },
+          "introductionTemplateId": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "string"
+              }
+            ]
           },
           "streamerRooms": {
             "$ref": "#/components/schemas/Read3af724306408"
@@ -24036,7 +24230,7 @@
       "post": {
         "operationId": "changeDraft",
         "summary": "Configure or transition an edition draft session",
-        "description": "Requires manage_draft and the current draft version. Configure, unlock, reset and force_reset also check the setup version. Unlock and both reset commands require configure_tournament. Force reset clears all draft-origin memberships, including assignments without a matching active pick. Both reset commands require a non-live draft and preserve fixtures and match evidence. Draft transitions and publication enforce the applicable state and identity prerequisites. Recording updates require a released, finalized draft and the current recording URL; null removes the public link.",
+        "description": "Requires manage_draft and the current draft version. Configure, unlock, reset and force_reset also check the setup version. Using a copied order requires an empty setup and the exact sequence for the current captain positions, within team and eligible pool capacities. Unlock and both reset commands require configure_tournament. Force reset clears all draft-origin memberships, including assignments without a matching active pick. Both reset commands require a non-live draft and preserve fixtures and match evidence. Draft transitions and publication enforce the applicable state and identity prerequisites. Recording updates require a released, finalized draft and the current recording URL; null removes the public link.",
         "security": [
           {
             "browserSession": []
@@ -24142,6 +24336,10 @@
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                             }
+                          },
+                          "useCopiedOrder": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -32225,7 +32423,7 @@
       "post": {
         "operationId": "saveRoundRefereePolicy",
         "summary": "Save a round referee policy and optionally change its best-of series",
-        "description": "Requires manage_fixtures and the current policy revision. An optional series change includes the current round version and an odd best-of value. Policy and scoring updates commit together. Started or protected fixtures constrain changes.",
+        "description": "Requires manage_fixtures and the current policy revision. A pending copy requires confirmation of its draft and target map slots using expectedDraft. An optional series change includes the current round version and an odd best-of value. Policy and scoring updates commit together. Started or protected fixtures constrain changes.",
         "security": [
           {
             "browserSession": []
@@ -32516,6 +32714,10 @@
                       "commands"
                     ],
                     "additionalProperties": false
+                  },
+                  "expectedDraft": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
                   },
                   "seriesChange": {
                     "type": "object",
@@ -38683,7 +38885,7 @@
                       },
                       "sections": {
                         "minItems": 1,
-                        "maxItems": 16,
+                        "maxItems": 22,
                         "type": "array",
                         "items": {
                           "type": "string",
@@ -38701,6 +38903,14 @@
                             "awards",
                             "draft",
                             "ratings",
+                            "streamerRooms",
+                            "keyRules",
+                            "groups",
+                            "pools",
+                            "discordLocale",
+                            "schedule",
+                            "pickem",
+                            "awardWeeks",
                             "branding"
                           ]
                         }
@@ -41808,6 +42018,9 @@
                       "action": {
                         "type": "string",
                         "const": "registration"
+                      },
+                      "confirmPublicIntroduction": {
+                        "type": "boolean"
                       },
                       "registration": {
                         "anyOf": [

@@ -3,6 +3,8 @@ import {
   type ArtworkSlot,
   isUploadedArtwork,
 } from "./edition-artwork-model";
+import { copySchedule } from "./copy-calendar";
+import { legacyStreamerRooms } from "./streamer-channels";
 import { seasonCommunity } from "./season-community";
 import { seasonSettings } from "./season-settings";
 import type { z } from "zod";
@@ -31,6 +33,8 @@ export function copyOptions(e: Edition, fm: FmPolicy) {
   const links = seasonCommunity(e.slug, e.community);
   return {
     community: { qq: links.qq ?? null, discord: links.discord ?? null },
+    streamerRooms: e.streamerRooms ?? legacyStreamerRooms(e.slug),
+    schedule: copySchedule(e.schedule),
     sourceSeason: e.season,
     omittedArtwork,
     settings: seasonSettings(e),
@@ -43,6 +47,9 @@ export function copyOptions(e: Edition, fm: FmPolicy) {
       rankGraceRange: e.rankGraceRange,
     },
     questions: {
+      introductionTemplateId:
+        e.registration?.publicIntroductionQuestionId ??
+        e.introductionTemplateId,
       questionTemplate: e.registration?.questions ?? e.questionTemplate ?? [],
     },
     roster: {
@@ -85,6 +92,8 @@ export function selectedOptions(options: CopyOptions, sections: Section[]) {
       ...(has("branding") && options.branding),
       ...(has("general") && options.general),
       ...(has("community") && { community: options.community }),
+      ...(has("streamerRooms") && { streamerRooms: options.streamerRooms }),
+      ...(has("schedule") && { schedule: options.schedule }),
       ...(has("rules") && options.rules),
       ...(has("questions") && options.questions),
       ...(has("roster") && options.roster),

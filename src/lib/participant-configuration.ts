@@ -11,14 +11,20 @@ export function participantConfiguration(
   edition: EditionConfiguration,
 ): EditionConfiguration {
   const {
+    pickemPreset,
+    awardWeekTemplate,
     draftPreset,
     questionTemplate,
+    introductionTemplateId,
     streamerRooms,
     seasonSettings,
     ...fields
   } = edition;
+  void pickemPreset;
+  void awardWeekTemplate;
   void draftPreset;
   void questionTemplate;
+  void introductionTemplateId;
   void streamerRooms;
   return {
     ...fields,

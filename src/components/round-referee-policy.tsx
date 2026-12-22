@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppTranslations } from "@/i18n/shared";
 import type { RoundRefereeRule } from "@/lib/round-referee-policy";
-import type { RefereeMap } from "@/lib/referee-model";
+import { RefereeBindingForm } from "./referee-binding-form";
+import type { RefereeMap, RefereePolicy } from "@/lib/referee-model";
 import { refereeDefaults } from "@/lib/referee-defaults";
 import { RefereePolicyEditor } from "./referee-policy-editor";
 import styles from "./referee-policy-editor.module.css";
@@ -18,7 +19,7 @@ export function RoundRefereePolicy({
 }: {
   slug: string;
   rule: RoundRefereeRule;
-  maps: RefereeMap[];
+  maps: (RefereeMap & { poolName?: string })[];
   refereeTemplate?: "standard" | "split-v1";
   roundVersion: number;
 }) {
@@ -31,10 +32,56 @@ export function RoundRefereePolicy({
     error: boolean;
     message: string;
   } | null>(null);
+  async function save(policy: RefereePolicy) {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const response = await fetch(
+        `/api/admin/tournaments/${slug}/rounds/${rule.roundId}/referee-policy`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            expectedRevision: saved.revision,
+            expectedDraft: saved.pending?.digest,
+            policy,
+          }),
+        },
+      );
+      const body = await response.json();
+      if (!response.ok)
+        throw new Error(body.error ?? "Unable to save referee changes.");
+      setSaved({
+        ...saved,
+        pending: undefined,
+        revision: body.revision,
+        policy: body.policy,
+        series: body.series === undefined ? saved.series : body.series,
+      });
+      if (body.roundVersion !== undefined)
+        setSavedRoundVersion(body.roundVersion);
+      setFeedback({
+        error: false,
+        message: tr("Round referee policy saved."),
+      });
+      router.refresh();
+    } catch (error) {
+      setFeedback({
+        error: true,
+        message: tr(
+          error instanceof Error
+            ? error.message
+            : "Unable to save referee changes.",
+        ),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
   const defaults = refereeDefaults(refereeTemplate, saved.series);
   return (
     <div className={styles.wrapper}>
-      {!saved.policy && (
+      {!saved.policy && !saved.pending && (
         <div className={styles.draftBanner}>
           <p className={styles.draftBannerLead}>
             {defaults
@@ -64,60 +111,24 @@ export function RoundRefereePolicy({
         </div>
       )}
       <ReadOnlyFields>
-        <RefereePolicyEditor
-          key={`${saved.revision}-${savedRoundVersion}-${refereeTemplate}`}
-          policy={saved.policy}
-          defaults={defaults}
-          maps={maps}
-          series={saved.series}
-          busy={busy}
-          onSave={async (policy) => {
-            setBusy(true);
-            setFeedback(null);
-            try {
-              const response = await fetch(
-                `/api/admin/tournaments/${slug}/rounds/${rule.roundId}/referee-policy`,
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    expectedRevision: saved.revision,
-                    policy,
-                  }),
-                },
-              );
-              const body = await response.json();
-              if (!response.ok)
-                throw new Error(
-                  body.error ?? "Unable to save referee changes.",
-                );
-              setSaved({
-                ...saved,
-                revision: body.revision,
-                policy: body.policy,
-                series: body.series === undefined ? saved.series : body.series,
-              });
-              if (body.roundVersion !== undefined)
-                setSavedRoundVersion(body.roundVersion);
-              setFeedback({
-                error: false,
-                message: tr("Round referee policy saved."),
-              });
-              router.refresh();
-            } catch (error) {
-              setFeedback({
-                error: true,
-                message: tr(
-                  error instanceof Error
-                    ? error.message
-                    : "Unable to save referee changes.",
-                ),
-              });
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
+        {saved.pending ? (
+          <RefereeBindingForm
+            draft={saved.pending}
+            maps={maps}
+            busy={busy}
+            onSave={save}
+          />
+        ) : (
+          <RefereePolicyEditor
+            key={`${saved.revision}-${savedRoundVersion}-${refereeTemplate}`}
+            policy={saved.policy}
+            defaults={defaults}
+            maps={maps}
+            series={saved.series}
+            busy={busy}
+            onSave={save}
+          />
+        )}
       </ReadOnlyFields>
       {saved.series?.type !== "first_to" && (
         <div className={styles.fallbackActions}>

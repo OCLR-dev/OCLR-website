@@ -1,5 +1,6 @@
 import { prepareArtwork, saveArtwork } from "./edition-artwork";
 import { readCopyPreview, saveCopiedRounds } from "./season-copy-server";
+import { applyRegistrationSettings } from "./registration-template";
 import { selectedOptions } from "./season-copy";
 import { assertPlayoffTemplateChange } from "./playoff-operations";
 import { prepareNextMatchNotices } from "./discord-next-match-queue";
@@ -118,6 +119,12 @@ export async function createTournament(actor: User, input: unknown) {
       const { slug: _slug, ...configuration } = editionSchema.parse({
         ...blank,
         ...chosen?.fields,
+        ...(copy?.sections.includes("pickem") &&
+          preview && { pickemPreset: preview.advanced.pickem }),
+        ...(copy?.sections.includes("awardWeeks") &&
+          preview?.advanced.awards.awardWeekTemplate && {
+            awardWeekTemplate: preview.advanced.awards.awardWeekTemplate,
+          }),
         ...(draftPreset && { draftPreset }),
       });
       void _slug;
@@ -549,8 +556,11 @@ export async function tournamentCommand(
         const blockers = registrationBlockers(e, privacyReady());
         if (blockers.length) throw new HttpError(409, blockers.join(" "));
       }
-      next = { ...e, registration: c.registration };
-      delete next.questionTemplate;
+      next = applyRegistrationSettings(
+        e,
+        c.registration,
+        c.confirmPublicIntroduction,
+      );
     }
     if (c.action === "schedule") next = { ...e, schedule: c.schedule };
     if (c.action === "publication")

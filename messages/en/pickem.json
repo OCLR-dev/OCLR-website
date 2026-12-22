@@ -75,6 +75,7 @@
   "m86dee2ef7f2f": "Select map wins",
   "m875ad20272ab": "Correct predictions",
   "m88b0e9820ff3": "Unranked",
+  "m8cbee7b908b9": "Predictions were enabled in the source season. Confirm here after publication to enable them.",
   "m934363fbc2f8": "To be announced",
   "m94cfb05f19f9": "Season leaderboard",
   "m9610d29904ec": "No predictions for this selection in the loaded rows.",
@@ -125,5 +126,6 @@
   "mf553c7509f85": "{picked} of {total} open matches picked",
   "mf8494b09e0c0": "Could not save the setting. Check the deadline.",
   "mfa7e828df5a0": "Check the prediction filters.",
-  "mfa9d6e7615dd": "{count} fixed maps"
+  "mfa9d6e7615dd": "{count} fixed maps",
+  "mfda47e43b683": "Predictions were disabled in the source season."
 }

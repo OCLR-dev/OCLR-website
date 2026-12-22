@@ -1,3 +1,4 @@
+import { participantConfiguration } from "./participant-configuration";
 import { db, readOnlyData } from "@/db";
 import {
   captains,
@@ -45,6 +46,12 @@ async function databaseStaffDraft(
         : [];
       return {
         ...data,
+        edition: data.edition && {
+          ...data.edition,
+          configuration:
+            data.edition.configuration &&
+            participantConfiguration(data.edition.configuration),
+        },
         ...(edition.draftPreset && { draftPreset: edition.draftPreset }),
         recordingUrl: recording?.vodUrl ?? null,
         canConfigure: await hasCapability(

@@ -134,10 +134,18 @@ and loser paths through 14 playoff matches, one grand final, registration
 closure and a single completion audit. It also checks that the source revision,
 copy digest and published competition stay intact.
 
+#2417 extends this same case to select every copy section. It checks private
+introduction confirmation, disabled notifications and predictions, empty
+copied pools, fresh group keys, copied referee reminders and a rebased award
+week. The simulated games use synthetic map entries and stored reviews.
+The separate round referee integration suite exercises map binding, stale
+confirmations and a second copy of an inactive draft.
+
 With the isolated database migrated as above, run
 `npm test -- tests/integration/season-rollover.test.ts`. The connected workflow
-went from zero to one case, with no existing cases removed. The new case passed
-in 4.94 s including startup on Node.js 24.24.0 and local PostgreSQL 17.
+stays at one case with no existing cases removed. Before and after #2417
+the isolated runs took 4.94 s and 5.59 s including startup on Node.js
+24.24.0 and local PostgreSQL 17.
 
 ### Retired player Bloodline coverage (2026-12-01)
 

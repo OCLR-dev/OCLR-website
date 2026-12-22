@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en";
+import { StaffReadOnlyContext } from "../../src/components/staff-read-only";
 import { AwardManager } from "../../src/components/award-manager";
 import type { awardWorkspace } from "../../src/lib/award-reads";
 
@@ -164,10 +165,12 @@ function sampleWorkspace(): AwardWorkspaceData {
   };
 }
 
-function render(data: AwardWorkspaceData) {
+function render(data: AwardWorkspaceData, readOnly = false) {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-      <AwardManager initial={data} />
+      <StaffReadOnlyContext.Provider value={readOnly}>
+        <AwardManager initial={data} />
+      </StaffReadOnlyContext.Provider>
     </NextIntlClientProvider>,
   );
 }
@@ -243,5 +246,15 @@ describe("AwardManager redesigned UI", () => {
     expect(html).toContain("Configure award weeks before reviewing results.");
     expect(html).toContain("All clear");
     expect(html).not.toContain("Round MRA");
+
+    empty.awardWeekTemplate = [{ startOffsetMs: 0, endOffsetMs: 604800000 }];
+    const template = render(empty);
+    // A copied template starts blank outside the save form. It must never
+    // supply actual dates or show an action on read-only staff sessions.
+    expect(template).toMatch(/<input[^>]+type="date"[^>]+value=""/);
+    expect(template.indexOf('type="date"')).toBeLessThan(
+      template.indexOf("<form"),
+    );
+    expect(render(empty, true)).not.toContain('type="date"');
   });
 });

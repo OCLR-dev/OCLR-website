@@ -288,6 +288,7 @@ const roundRefereePolicyCommandSchema = z
   .object({
     expectedRevision: z.number().int().nonnegative(),
     policy: refereePolicySchema,
+    expectedDraft: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     seriesChange: z
       .object({
         bestOf: z
@@ -415,7 +416,7 @@ export const roundRefereePolicyWrite = {
   summary:
     "Save a round referee policy and optionally change its best-of series",
   description:
-    "Requires manage_fixtures and the current policy revision. An optional series change includes the current round version and an odd best-of value. Policy and scoring updates commit together. Started or protected fixtures constrain changes.",
+    "Requires manage_fixtures and the current policy revision. A pending copy requires confirmation of its draft and target map slots using expectedDraft. An optional series change includes the current round version and an odd best-of value. Policy and scoring updates commit together. Started or protected fixtures constrain changes.",
   successDescription:
     "Saved policy, series, policy revision and round version.",
   response: z.object({

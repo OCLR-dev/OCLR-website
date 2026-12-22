@@ -38,6 +38,7 @@ import {
   previewBeatmap,
   previewMappoolBatch,
 } from "../../src/lib/mappool-preview";
+import { readPoolTemplates, savePoolTemplates } from "../../src/lib/copy-pools";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { drainDiscordMappools } from "../../src/lib/discord-mappool-delivery";
 import { saveDiscordResultSettings } from "../../src/lib/discord-result-settings";
@@ -206,6 +207,58 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
         data.rounds.find((r) => r.name === roundName && r.stage === stage)!.id,
     )!;
   }
+  it("copies only pool planning fields into a new round and checks edition permissions", async () => {
+    const source = await create();
+    await mappoolCommand(mapper, edition.slug, add(source.id, 0));
+    const template = {
+      name: source.name,
+      referenceSr: 5.3,
+      plannedSlotCounts: { NM: 4, HD: 2, TB: 1 },
+    };
+    await db()
+      .update(mappools)
+      .set({
+        ...template,
+        mappackUrl: "https://example.test/private.zip",
+        lockedAt: new Date(),
+        publishedAt: new Date(),
+        selectionLockedAt: new Date(),
+        showcaseAt: new Date(),
+      })
+      .where(eq(mappools.id, source.id));
+    const target = "other-test-cup";
+    const { rounds } = await mappoolCommand(admin, target, {
+      ...confirm,
+      action: "round_create",
+      stage: "group",
+      name: "New round",
+      position: 1,
+    });
+    const templates = await db().transaction((tx) =>
+      readPoolTemplates(tx, admin, edition.slug),
+    );
+    const pools = templates.get(source.roundId)!;
+    expect(pools).toEqual([template]);
+    const copy = (actor: typeof admin) =>
+      db().transaction((tx) =>
+        savePoolTemplates(tx, actor, target, rounds[0].id, pools),
+      );
+    await expect(copy(mapper)).rejects.toMatchObject({ status: 403 });
+    await copy(admin);
+    const workspace = await mappoolWorkspace(admin, target);
+    expect(workspace.entries).toHaveLength(0);
+    expect(workspace.pools).toMatchObject([{
+      ...template, roundId: rounds[0].id, version: 0, mappackUrl: null,
+      publishedAt: null, lockedAt: null, selectionLockedAt: null, showcaseAt: null,
+    }]);
+    expect(workspace.pools[0].id).not.toBe(source.id);
+    const events = await db().select().from(mappoolEvents)
+      .where(eq(mappoolEvents.poolId, workspace.pools[0].id));
+    expect(events).toMatchObject([
+      { editionSlug: target, actorId: admin.osuId, action: "pool_create" },
+    ]);
+  });
+
   async function fmSetting(actor: typeof admin, restrictions: string) {
     const { revision, edition: current } = (await readTournament(
       edition.slug,

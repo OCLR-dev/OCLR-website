@@ -120,6 +120,7 @@ const draftCommand = z
           action: z.literal("configure"),
           expectedSetupVersion: z.number().int().nonnegative(),
           turnSequence: z.array(z.uuid()).max(4096),
+          useCopiedOrder: z.literal(true).optional(),
         })
         .strict(),
       ...(["unlock", "reset", "force_reset"] as const).map((action) =>
@@ -281,7 +282,7 @@ export const changeDraftWrite = {
   request: draftCommand,
   summary: "Configure or transition an edition draft session",
   description:
-    "Requires manage_draft and the current draft version. Configure, unlock, reset and force_reset also check the setup version. Unlock and both reset commands require configure_tournament. Force reset clears all draft-origin memberships, including assignments without a matching active pick. Both reset commands require a non-live draft and preserve fixtures and match evidence. Draft transitions and publication enforce the applicable state and identity prerequisites. Recording updates require a released, finalized draft and the current recording URL; null removes the public link.",
+    "Requires manage_draft and the current draft version. Configure, unlock, reset and force_reset also check the setup version. Using a copied order requires an empty setup and the exact sequence for the current captain positions, within team and eligible pool capacities. Unlock and both reset commands require configure_tournament. Force reset clears all draft-origin memberships, including assignments without a matching active pick. Both reset commands require a non-live draft and preserve fixtures and match evidence. Draft transitions and publication enforce the applicable state and identity prerequisites. Recording updates require a released, finalized draft and the current recording URL; null removes the public link.",
   successDescription: "The current private staff draft workspace.",
   response: { readResource: "staffDraft" },
   errors: {

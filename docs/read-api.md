@@ -519,6 +519,12 @@ cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
 
+Contract 1.73.0 extends authorized staff reads with positional draft presets,
+pending round map restrictions and relative award week templates. Copied
+introduction choices and prediction preferences remain private setup data.
+The public referee workflow only uses confirmed policies. Apply migration
+`0178_referee_binding_drafts.sql` on the backend before serving these reads.
+
 Contract 1.72.0 adds optional `timeline` and `community` fields to season
 summaries and details. Timeline dates use UTC. An absent invitation inherits
 the edition or site default. A null invitation hides that channel. See

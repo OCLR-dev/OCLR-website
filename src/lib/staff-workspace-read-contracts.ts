@@ -34,6 +34,7 @@ type PoolRules = {
   fmRestrictions: string;
 };
 export type RoundRefereeRule = {
+  pending?: import("./copy-referee").BoundRefereeDraft;
   roundId: string;
   revision: number;
   policy: RefereePolicy | null;
@@ -181,6 +182,7 @@ export type StaffWorkspaceReadContracts = {
     setupPoolSize: number | null;
   } & DraftRecords;
   awardWorkspace: {
+    awardWeekTemplate?: import("./copy-calendar").AwardWeekTemplate;
     thresholds?: AwardThresholds;
     tiers: AwardTier[];
     selectedPlayerIds?: number[];

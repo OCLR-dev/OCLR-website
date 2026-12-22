@@ -7,6 +7,8 @@ import { useAppTranslations } from "@/i18n/shared";
 import { useState } from "react";
 import type { StaffDraft } from "@/lib/draft-reads";
 import {
+  copiedOrderProblem,
+  copiedTurnSequence,
   generateTurnSequence,
   initialDraftOrderMode,
   maxDraftTurns,
@@ -25,6 +27,12 @@ export function DraftOrderEditor({
 
   const teamIds = data.teams.map((t) => t.team.id);
   const saved = data.session?.turnSequence ?? [];
+  const preset =
+    !saved.length && (!data.session || data.session.state === "setup")
+      ? data.draftPreset
+      : undefined;
+  const [usePreset, setUsePreset] = useState(Boolean(preset));
+  const applying = usePreset ? preset : undefined;
   const [mode, setMode] = useState<DraftOrderMode>(() =>
     !saved.length && data.draftPreset
       ? data.draftPreset.mode
@@ -50,29 +58,40 @@ export function DraftOrderEditor({
   );
   let sequence = custom,
     generationError = "";
-  if (mode === "snake" || mode === "forward") {
+  if (applying || mode !== "custom") {
     try {
-      sequence = generateTurnSequence(teamIds, Number(rounds), mode);
+      if (applying) sequence = copiedTurnSequence(applying, teamIds);
+      else if (mode !== "custom")
+        sequence = generateTurnSequence(teamIds, Number(rounds), mode);
     } catch (error) {
       sequence = [];
       generationError = (error as Error).message;
     }
   }
   const committed = data.session?.turnIndex ?? 0;
+  const poolSize = data.setupPoolSize ?? data.availablePool.length;
   const problem =
     sequence.length < committed ||
     sequence.slice(0, committed).some((id, i) => id !== saved[i])
       ? "Confirmed turns cannot be reassigned or removed. Edit future turns, or explicitly reset the draft."
       : generationError ||
-        turnSequenceStructureProblem(
-          sequence,
-          data.teams.map(({ team }) => ({
-            id: team.id,
-            capacity: team.capacity,
-            members: data.members.filter((m) => m.membership.teamId === team.id)
-              .length,
-          })),
-        );
+        (applying
+          ? copiedOrderProblem(
+              applying,
+              sequence,
+              data.teams.map(({ team }) => ({
+                id: team.id,
+                capacity: team.capacity,
+                members: data.members.filter(
+                  (m) => m.membership.teamId === team.id,
+                ).length,
+              })),
+              poolSize,
+            )
+          : turnSequenceStructureProblem(
+              sequence,
+              data.teams.map((t) => t.team),
+            ));
   const sameSaved = JSON.stringify(sequence) === JSON.stringify(saved);
   const version = data.session?.version ?? 0;
   const url = `/api/admin/tournaments/${slug}/draft`;
@@ -105,36 +124,59 @@ export function DraftOrderEditor({
             ))}
           </ol>
         </section>
-        <div className="draft-order-fields">
-          <label className="field">
-            <span>{tr("Order mode")}</span>
-            <select
-              value={mode}
-              onChange={(e) => {
-                const next = e.target.value as DraftOrderMode;
-                if (next === "custom") setCustom(sequence);
-                setMode(next);
+        {preset && (
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={usePreset}
+              onChange={(event) => {
+                if (applying && !event.target.checked) {
+                  setCustom(sequence);
+                  setMode(applying.mode);
+                  setRounds(String(applying.rounds));
+                }
+                setUsePreset(event.target.checked);
               }}
-            >
-              <option value="snake">{tr("Snake")}</option>
-              <option value="forward">{tr("Repeat forward")}</option>
-              <option value="custom">{tr("Custom")}</option>
-            </select>
+            />
+            <span>
+              {tr("Use the copied draft order")}
+              {preset.mode === "custom" &&
+                ` · ${tr("{count} captain teams", { count: preset.teamCount })}`}
+            </span>
           </label>
-          {mode !== "custom" && (
+        )}
+        {!applying && (
+          <div className="draft-order-fields">
             <label className="field">
-              <span>{tr("Pick rounds")}</span>
-              <input
-                type="number"
-                min={1}
-                max={Math.floor(maxDraftTurns / Math.max(teamIds.length, 1))}
-                value={rounds}
-                onChange={(e) => setRounds(e.target.value)}
-              />
+              <span>{tr("Order mode")}</span>
+              <select
+                value={mode}
+                onChange={(e) => {
+                  const next = e.target.value as DraftOrderMode;
+                  if (next === "custom") setCustom(sequence);
+                  setMode(next);
+                }}
+              >
+                <option value="snake">{tr("Snake")}</option>
+                <option value="forward">{tr("Repeat forward")}</option>
+                <option value="custom">{tr("Custom")}</option>
+              </select>
             </label>
-          )}
-        </div>
-        {mode === "custom" && (
+            {mode !== "custom" && (
+              <label className="field">
+                <span>{tr("Pick rounds")}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={Math.floor(maxDraftTurns / Math.max(teamIds.length, 1))}
+                  value={rounds}
+                  onChange={(e) => setRounds(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+        )}
+        {!applying && mode === "custom" && (
           <>
             <ol className="turn-editor">
               {custom.map((teamId, i) => (
@@ -205,7 +247,7 @@ export function DraftOrderEditor({
               {groups.map((group, i) => (
                 <li key={i}>
                   <span className="muted small">
-                    {mode === "custom"
+                    {(applying?.mode ?? mode) === "custom"
                       ? tr("Turns {value0}–{value1}", {
                           value0: i * teamIds.length + 1,
                           value1: i * teamIds.length + group.length,
@@ -235,11 +277,15 @@ export function DraftOrderEditor({
         )}
         {problem && (
           <p className="muted small" role="status">
-            {tr(problem)}
+            {problem ===
+            "The copied order requires the same number of captain teams."
+              ? tr(
+                  "The copied order requires the same number of captain teams.",
+                )
+              : tr(problem)}
           </p>
         )}
-        {sequence.length - committed >
-          (data.setupPoolSize ?? data.availablePool.length) && (
+        {!applying && sequence.length - committed > poolSize && (
           <p className="notice small">
             {tr(
               "Planned turns exceed the current pool. You can save and start; each pick requires an available player.",
@@ -249,11 +295,17 @@ export function DraftOrderEditor({
         <div className="actions">
           <ConfirmMutation
             loadingFeedback="button"
-            requireConfirmation={false}
+            requireConfirmation={Boolean(applying)}
             className={controls.secondary}
             label={tr("Save draft configuration")}
             title={tr("Save draft configuration")}
-            description={tr("Save the reviewed explicit sequence.")}
+            description={
+              applying
+                ? tr(
+                    "Confirm the order against the new captain positions before saving.",
+                  )
+                : tr("Save the reviewed explicit sequence.")
+            }
             disabled={Boolean(problem) || sameSaved}
             url={url}
             payload={{
@@ -261,6 +313,7 @@ export function DraftOrderEditor({
               confirmed: true,
               command: {
                 action: "configure",
+                ...(applying && { useCopiedOrder: true }),
                 turnSequence: sequence,
                 expectedSetupVersion: data.edition?.setupVersion ?? 0,
               },

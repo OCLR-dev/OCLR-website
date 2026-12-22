@@ -102,6 +102,19 @@ describe("TournamentEditor redesigned UI", () => {
   beforeEach(() => vi.stubGlobal("React", React));
   afterEach(() => vi.unstubAllGlobals());
 
+  it("reviews the copied text question before public use in the new season", () => {
+    const data = sampleWorkspace();
+    data.edition.registration = {
+      ...data.edition.registration!,
+      enabled: false,
+      publicIntroductionQuestionId: null,
+    };
+    data.edition.introductionTemplateId = "q_intro";
+    const html = renderEditor(data, { section: "registration" });
+    expect(html).toContain('value="q_intro" selected=""');
+    expect(html).toContain("I confirm that accepted players");
+  });
+
   it("opens settings with section tabs and consolidated general cards", () => {
     const html = renderEditor(sampleWorkspace());
 

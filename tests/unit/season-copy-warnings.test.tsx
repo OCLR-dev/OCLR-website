@@ -37,8 +37,14 @@ function previewOf(source: Edition): CopyPreview {
     digest: "a".repeat(64),
     options: copyOptions(source, { fmMode: "free_mod", fmRestrictions: "" }),
     advanced: {
+      pickem: false,
+      groups: [],
+      keyRules: null,
+      discordLocale: undefined,
       awards: {
         weeks: [],
+        sourceVersion: 0,
+        awardWeekTemplate: undefined,
         policy: AWARD_POLICY,
         thresholds: defaultAwardThresholds,
       },
@@ -103,7 +109,20 @@ it("preselects the effective S11 invitations on copy and keeps hidden channels h
   const preview = previewOf(source);
   const sections = initialCopySections(preview.source);
   expect(initialCopySections("")).toEqual([]);
-  expect(sections).toEqual(["community"]);
+  expect(sections).toEqual(["community", "streamerRooms"]);
+  expect(preview.options.streamerRooms.length).toBeGreaterThan(0);
+  expect(
+    selectedOptions(preview.options, sections).fields.streamerRooms,
+  ).toEqual(preview.options.streamerRooms);
+  expect(
+    selectedOptions(
+      previewOf({ ...source, streamerRooms: [] }).options,
+      sections,
+    ).fields.streamerRooms,
+  ).toEqual([]);
+  expect(
+    selectedOptions(preview.options, ["rules"]).fields.streamerRooms,
+  ).toBeUndefined();
   const original = seasonCommunity(source.slug);
   expect(original.qq).toBeDefined();
   expect(original.discord).toBeDefined();
@@ -183,4 +202,31 @@ it("does not flag a reusable draft or another season with the same numeric prefi
       english,
     ).size,
   ).toBe(0);
+});
+
+it("can select rules with only an approved rank grace range", () => {
+  vi.stubGlobal("React", React);
+  const range = { minRank: 2000, maxRank: 9000 };
+  const preview = previewOf({
+    ...edition,
+    rules: null,
+    eligibility: null,
+    automaticEligibility: null,
+    rankGraceRange: range,
+  });
+  const html = renderToStaticMarkup(
+    <CopyFields preview={preview} sections={["rules"]} onChange={vi.fn()} />,
+  );
+  const label = html
+    .match(/<label[^>]*>.*?<\/label>/g)
+    ?.find((item) => item.includes("Rules and eligibility"));
+  expect(label).toContain("Rank grace range (manual review) #2000–#9000");
+  expect(label).toContain('checked=""');
+  expect(label).not.toContain("disabled");
+  expect(
+    selectedOptions(preview.options, ["rules"]).fields.rankGraceRange,
+  ).toEqual(range);
+  expect(
+    selectedOptions(preview.options, ["general"]).fields,
+  ).not.toHaveProperty("rankGraceRange");
 });

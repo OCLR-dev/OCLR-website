@@ -1,3 +1,5 @@
+import { draftPresetSchema } from "./draft-order";
+import { awardWeekTemplateSchema } from "./copy-calendar";
 import { uploadedArtworkPath } from "./edition-artwork-model";
 import { streamerRoomsSchema } from "./streamer-room-model";
 import { communitySchema } from "./community-model";
@@ -140,13 +142,11 @@ export const editionSchema = z
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
-    draftPreset: z
-      .strictObject({
-        mode: z.enum(["snake", "forward"]),
-        rounds: z.number().int().min(1).max(4096),
-      })
-      .optional(),
+    draftPreset: draftPresetSchema.optional(),
+    pickemPreset: z.boolean().optional(),
+    awardWeekTemplate: awardWeekTemplateSchema.optional(),
     questionTemplate: z.array(questionSchema).max(16).optional(),
+    introductionTemplateId: questionFields.id.optional(),
     streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),
     community: communitySchema.optional(),
@@ -275,6 +275,19 @@ export const editionSchema = z
     {
       message:
         "Historical archives require a matching completed edition without registration.",
+    },
+  )
+  .refine(
+    (edition) =>
+      !edition.introductionTemplateId ||
+      (!edition.registration?.enabled &&
+        !edition.registration?.publicIntroductionQuestionId &&
+        (edition.registration?.questions ?? edition.questionTemplate)?.some(
+          (q) => q.type === "text" && q.id === edition.introductionTemplateId,
+        )),
+    {
+      path: ["introductionTemplateId"],
+      message: "Choose a text question for the public self introduction.",
     },
   )
   .refine(

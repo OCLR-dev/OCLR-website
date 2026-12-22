@@ -46,6 +46,14 @@ export const copySection = z.enum([
   "awards",
   "draft",
   "ratings",
+  "streamerRooms",
+  "keyRules",
+  "groups",
+  "pools",
+  "discordLocale",
+  "schedule",
+  "pickem",
+  "awardWeeks",
   "branding",
 ]);
 export const copyRequest = z.strictObject({
@@ -55,8 +63,9 @@ export const copyRequest = z.strictObject({
   sections: z
     .array(copySection)
     .min(1)
-    .max(16)
-    .refine((v) => new Set(v).size === v.length),
+    .max(copySection.options.length)
+    .refine((v) => new Set(v).size === v.length)
+    .refine((v) => !v.includes("pools") || v.includes("rounds")),
 });
 const createSchema = z
   .object({
@@ -171,6 +180,7 @@ const commandSchema = z.discriminatedUnion("action", [
     .object({
       ...version,
       action: z.literal("registration"),
+      confirmPublicIntroduction: z.boolean().optional(),
       registration: shape.registration,
     })
     .strict(),
