@@ -33,6 +33,11 @@ import { publicAwards } from "../../src/lib/award-reads";
 import { publicSeasonPerformance } from "../../src/lib/public-season-performance";
 import { publishedTeams } from "../../src/lib/team-reads";
 import { switchSeasonArchive } from "../../src/lib/season-archive-switch";
+import { assertOperationalEdition } from "../../src/lib/archive-guard";
+import { ratingDirectory } from "../../src/lib/rating-directory";
+import { publicPlayerIdGroups } from "../../src/lib/public-player-ids";
+import { readApiRoute } from "../../src/lib/read-api";
+import { apiError } from "../../src/lib/http";
 import { withReadChannel } from "../../src/lib/read-channel";
 import { assertTestDatabase } from "../database";
 import { seedEditions } from "../fixtures/editions";
@@ -45,6 +50,7 @@ describe.skipIf(!url)("operational season archive", () => {
   beforeAll(() => {
     assertTestDatabase(url);
     vi.stubEnv("DATABASE_URL", url!);
+    vi.stubEnv("APP_URL", "https://example.test");
     vi.stubEnv("ADMIN_OSU_IDS", "113001");
   });
   beforeEach(async () => {
@@ -58,7 +64,12 @@ describe.skipIf(!url)("operational season archive", () => {
       ]);
     await seedAwardReview(113001, 113002);
     await seedEditions([
-      { ...edition, status: "completed", registration: null },
+      {
+        ...edition,
+        status: "completed",
+        registration: null,
+        seasonSettings: { ratingRefresh: true },
+      },
     ]);
   });
   afterAll(async () => {
@@ -97,7 +108,15 @@ describe.skipIf(!url)("operational season archive", () => {
   it("seals once, preserves public reads and releases the same source on audited restore", async () => {
     const preview = await seasonArchivePreview(slug, 0);
     const id = preview.links.fixtures[0].id;
+    const getPlayers = async () => {
+      const response = await readApiRoute(
+        new Request(`https://example.test/api/v1/tournaments/${slug}/players`),
+      );
+      expect(response.status).toBe(200);
+      return (await response.json()).data;
+    };
     const current = async () => ({
+      api: await getPlayers(),
       edition: await publicTournamentModel(slug),
       directory: await publicPlayerDirectoryModel(slug),
       teams: await publishedTeams(slug),
@@ -109,6 +128,8 @@ describe.skipIf(!url)("operational season archive", () => {
       news: await publicNews(new Date("2026-12-21T00:00:00Z")),
     });
     const before = await current();
+    const people = preview.links.players.map((p) => p.osuId);
+    expect([...(await ratingDirectory()).current]).toEqual(people);
     expect(before.match?.result?.revision).toBe(1);
     const seal = () => switchSeasonArchive("seal", slug, 0, preview.digest);
     await expect(withReadChannel(seal)).rejects.toThrow(/read-only/);
@@ -117,9 +138,14 @@ describe.skipIf(!url)("operational season archive", () => {
     ).rejects.toThrow(/differs/);
     const changes = await Promise.all([seal(), seal()]);
     expect(changes.filter((c) => c.changed)).toHaveLength(1);
-    await expect(
-      db().update(fixtures).set({ publishedAt: null }),
-    ).rejects.toThrow();
+    await expect(assertOperationalEdition(slug, db())).rejects.toMatchObject({
+      status: 409,
+    });
+    const error = await db()
+      .update(fixtures)
+      .set({ publishedAt: null })
+      .catch((e) => apiError(e));
+    expect(error).toMatchObject({ status: 409 });
     await expect(
       db().update(matchResults).set({ publishedAt: null }),
     ).rejects.toThrow();
@@ -131,13 +157,11 @@ describe.skipIf(!url)("operational season archive", () => {
     ).rejects.toThrow();
     const [f] = await db().select().from(fixtures);
     await expect(
-      db()
-        .insert(mappools)
-        .values({
-          roundId: f.roundId,
-          editionSlug: slug,
-          name: "Blocked draft",
-        }),
+      db().insert(mappools).values({
+        roundId: f.roundId,
+        editionSlug: slug,
+        name: "Blocked draft",
+      }),
     ).rejects.toThrow();
     await expect(
       switchSeasonArchive("restore", slug, 0, "0".repeat(64)),
@@ -146,10 +170,17 @@ describe.skipIf(!url)("operational season archive", () => {
       { ...edition, slug: "unrelated-cup", published: false },
     ]);
     expect(await current()).toEqual(before);
+    expect(await ratingDirectory()).toMatchObject({
+      current: new Set(),
+      historicalIds: people,
+    });
+    expect((await publicPlayerIdGroups()).historicalIds).toEqual(people);
     expect(
       await switchSeasonArchive("restore", slug, 0, preview.digest),
     ).toMatchObject({ changed: true });
     expect(await seasonArchivePreview(slug, 0)).toEqual(preview);
+    await assertOperationalEdition(slug, db());
+    expect([...(await ratingDirectory()).current]).toEqual(people);
     const audit = await db()
       .select()
       .from(editionEvents)

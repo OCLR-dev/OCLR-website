@@ -6,6 +6,7 @@ import {
   fixtures,
   matchResults,
   registrations,
+  scheduleRequests,
   users,
   mappools,
   mappoolEntries,
@@ -59,6 +60,20 @@ export async function seasonArchivePreview(slug: string, revision: number) {
     const issues: string[] = [];
     if (source.edition.status !== "completed")
       issues.push("Season is not complete.");
+
+    // An edition update expires open schedule requests. Refuse inconsistent
+    // completed seasons rather than changing that evidence during a transition.
+    const [openRequest] = await reader
+      .select({ id: scheduleRequests.id })
+      .from(scheduleRequests)
+      .where(
+        and(
+          eq(scheduleRequests.editionSlug, slug),
+          sql`${scheduleRequests.status} IN ('waiting', 'pending')`,
+        ),
+      )
+      .limit(1);
+    if (openRequest) issues.push("A scheduling request still needs review.");
 
     const people = await reader
       .select({ osuId: registrations.userId })

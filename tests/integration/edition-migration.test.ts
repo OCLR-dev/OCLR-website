@@ -442,6 +442,7 @@ describe.skipIf(!base)("S10 stored pool-name correction (#261)", () => {
             ...row,
             fm_mode: "free_mod",
             fm_restrictions: "",
+            archive_seal: null,
             ...(row.slug === "s10"
               ? {
                   configuration: expected,

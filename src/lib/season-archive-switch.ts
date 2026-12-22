@@ -12,7 +12,11 @@ export async function switchSeasonArchive(
   digest: string,
 ) {
   assertUserWriteChannel();
-  if (inReadOnlyDataScope() || !/^[0-9a-f]{64}$/.test(digest))
+  if (
+    (action !== "seal" && action !== "restore") ||
+    inReadOnlyDataScope() ||
+    !/^[0-9a-f]{64}$/.test(digest)
+  )
     throw new ArchiveStop(
       "An operator session and a reviewed manifest digest are required.",
     );
@@ -36,7 +40,7 @@ export async function switchSeasonArchive(
       SELECT archive_seal AS seal FROM edition_state
       WHERE slug=${slug} AND configuration_version=${revision}
         AND configuration->>'published'='true' AND configuration->>'status'='completed'
-        AND NOT configuration ? 'archive'
+        AND COALESCE(configuration->'archive', 'null'::jsonb) = 'null'::jsonb
       FOR UPDATE`);
     if (!current)
       throw new ArchiveStop(
