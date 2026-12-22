@@ -95,24 +95,24 @@ The live tournament directory is shown separately. The shared controls remove le
 
 The removed `ranked` and `hasPp` presence filters are ignored in old links and cleared on the next filter update. Advanced rank/PP ranges are grouped in a shared collapsible panel.
 
-The S11 directory also shows the current osu!standard o!TR rating from the same PostgreSQL cache used by the OCLR player profile. It reads ratings for the complete public roster in one query. When ratings are available, visitors can sort by highest or lowest (`otr-desc` or `otr-asc`) and set inclusive decimal bounds (`otrMin` and `otrMax`) under Advanced filters. Players without a rating appear last in either sort direction and are excluded from rating ranges. Saved remote mode does not include o!TR ratings, and the worker skips synthetic preview editions.
+The live directory with ratings enabled (including S11 by default) also shows the current osu!standard o!TR rating from the same PostgreSQL cache used by the OCLR player profile. It reads ratings for the complete public roster in one query. When ratings are available, visitors can sort by highest or lowest (`otr-desc` or `otr-asc`) and set inclusive decimal bounds (`otrMin` and `otrMax`) under Advanced filters. Players without a rating appear last in either sort direction and are excluded from rating ranges. Saved remote mode includes o!TR ratings from contract 1.71.0, and the worker skips synthetic preview editions.
 
-S11 shows the total SIP rating from the [daily Skill Issue cache](sip-ratings.md).
-On the S11 **Registrations** page, Admins can open **Import ETX ratings** next
+These directories show the total SIP rating from the [daily Skill Issue cache](sip-ratings.md).
+On the **Registrations** page of an edition with ETX import enabled, Admins can open **Import ETX ratings** next
 to **Export registrations** to upload the fallback ETX CSV. The import matches
-osu! IDs, reports unmatched rows and blank scores, preserves
+osu! IDs against accepted registrations in that season, reports unmatched rows and blank scores, preserves
 ratings omitted from a later export and retains provisional and outdated flags.
 The directory supports ascending and descending SIP and ETX sorting and inclusive
 bounds under Advanced filters. Remote frontends get SIP and imported ETX from
 the backend.
 
-### S11 ETX refresh
+### ETX refresh by season
 
-The S11 website directory reads the saved overall [Elitebotix Duel Rating](https://www.eliteronix.de/elitebotix/api/player-duelrating?u=1176704) and its provisional and outdated flags. Existing ETX sorting and filters use the displayed score. Imported ETX remains the fallback until the provider confirms a result. A confirmed missing rating shows `—`. Timeouts, unexpected responses and network errors preserve the last confirmed result. Saved remote mode continues to use the backend's imported ratings.
+Each ratings-enabled directory reads the saved overall [Elitebotix Duel Rating](https://www.eliteronix.de/elitebotix/api/player-duelrating?u=1176704) and its provisional and outdated flags. Existing ETX sorting and filters use the displayed score. Imported ETX remains the fallback until the provider confirms a result. A confirmed missing rating shows `—`. Timeouts, unexpected responses and network errors preserve the last confirmed result. Remote frontends use saved ETX observations from contract 1.71.0 and fall back to the eligible import when no observation exists.
 
 The public player profile and player dashboard prefer a saved Elitebotix API
 rating with a valid total. With no usable API rating, they can show an eligible
-S11 CSV observation and its import time. The player profile keeps SIP and ETX
+source edition CSV observation and its import time. The player profile keeps SIP and ETX
 totals beside o!TR. Its information buttons open the saved breakdowns, also
 available in the compact layout when the osu! snapshot is unavailable. On a
 published player's profile, this list also identifies ratings with no saved
@@ -136,8 +136,8 @@ for [#1170](https://github.com/OCLR-dev/OCLR-website/issues/1170). A timeout,
 rate limit, server error or invalid observation preserves the last valid rating
 and its original fetch time.
 
-The worker looks up public S11 directory and S1–S10 archive UIDs and stores
-results in PostgreSQL. The existing daemon runs ETX alongside SIP and o!TR
+The worker deduplicates accepted players from published seasons with refresh enabled
+and players in public archives, including sealed seasons. It stores results in PostgreSQL. The existing daemon runs ETX alongside SIP and o!TR
 using the [shared refresh cadence and cooldowns](deployment.md#daily-rating-refresh).
 
 These extended query parameters belong to the page UI, not new API filters. The page loads the full publication-checked read model once (completing remote collection pages when needed) and changes URL state through native browser history. Filter changes do not reload the page or fetch provider statistics; message boards retain their keyed identity across sorting/group changes. Mobile keeps search and sorting visible and can collapse other controls. Existing directory API contracts and background statistics refresh/revalidation remain in place.
@@ -158,8 +158,8 @@ Snapshots expire after **30 minutes** and are labeled with their source, ruleset
 
 The player profile summary can also show the current osu!standard tournament
 rating from [o!TR](https://otr.stagec.net). The note links to the provider
-profile and shows when the rating was fetched. The player profile and S11
-directory share a PostgreSQL cache keyed by osu! UID. A background worker
+profile and shows when the rating was fetched. The player profile and ratings-enabled
+directories share a PostgreSQL cache keyed by osu! UID. A background worker
 refreshes it once a day; visiting or prefetching either page does not contact
 o!TR. Temporary failures keep the last saved rating. A confirmed missing rating
 clears the saved value, and a player with no cached rating shows “No rating

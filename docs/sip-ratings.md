@@ -1,15 +1,16 @@
 # Daily SIP ratings
 
-The S11 player directory and saved read API use the total `rating.value` from
+Each ratings-enabled live player directory and saved read API use the total `rating.value` from
 Skill Issue's `GET /ratings/{osuId}`. The worker checks the returned
 `playerId`, then stores the total, projected overall/mod/skillset Rating fields
 and the OCLR fetch time by osu! ID in PostgreSQL. It looks up accepted
-registrations in the published S11 edition and published S1–S10 archive
+registrations in published seasons with refresh enabled and published numbered archive
 players, with one lookup per osu! ID. Page loads, filters and remote
 frontend reads make no requests to Skill Issue. The directory still uses the
 cached total only. For profiles, a current public participant can have API
 details independently of an osu! snapshot. If the API total is unavailable,
-a still-public accepted S11 player can use their saved S11 CSV total. An old
+a player can use an existing CSV total from a public season where they are
+accepted and ratings are visible. A scoped profile uses only that season. An old
 CSV row without an import time does not acquire a synthetic timestamp.
 
 The job follows the [shared refresh cadence and cooldowns](deployment.md#daily-rating-refresh).
@@ -32,7 +33,7 @@ origin, and the client rejects redirects.
 The runtime database role needs read access to published tournament and
 player sources, plus SELECT, INSERT and UPDATE on `sip_rating_cache` and
 `rating_refresh_cooldowns`.
-Check the public S11 list after the first successful run. The job reports
+Check the selected public season’s list after the first successful run. The job reports
 only counts for pending, updated, missing and failed lookups and whether it
 stopped early.
 
