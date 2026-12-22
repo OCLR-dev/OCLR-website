@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OCLR Read API",
-    "version": "1.71.0",
+    "version": "1.72.0",
     "description": "Versioned saved reads (#269–#272). Public projections remain public-only even with a token. Explicit invalid Authorization never falls back to anonymous/cookies. Saved-data reads do no provider work or business writes. Authenticated Showcase artwork can load an official image. Later collection pages require version and restart on 409."
   },
   "servers": [{ "url": "/" }],
@@ -53,7 +53,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -254,7 +254,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -455,7 +455,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -634,7 +634,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -767,6 +767,185 @@
         }
       }
     },
+    "/api/v1/media/tournaments/{edition}/artwork/{id}": {
+      "get": {
+        "operationId": "getEditionArtwork",
+        "description": "Current tournament artwork as WebP (1 MiB maximum). Private previews require private scope and configuration permission.",
+        "x-oclr-issues": [269, 271, 272, 2395],
+        "x-oclr-scopes": ["tournaments:read"],
+        "x-oclr-query-model": "Site",
+        "x-oclr-coverage": "docs/remote-coverage.json",
+        "x-oclr-read-only": true,
+        "x-response-size-limit": 1048576,
+        "security": [{}, { "DeveloperBearer": [] }],
+        "parameters": [
+          {
+            "name": "edition",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved read projection; no provider work or business writes",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string", "const": "no-store" }
+              },
+              "X-Request-Id": {
+                "schema": { "type": "string", "format": "uuid" }
+              },
+              "X-OCLR-Read-Contract": {
+                "schema": { "type": "string", "const": "1.72.0" }
+              },
+              "Content-Disposition": {
+                "description": "Replay attachment filename; CORS-exposed",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "image/webp": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "400": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "401": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "403": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "409": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "413": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "429": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "headers": {
+              "Retry-After": {
+                "description": "Wait this many seconds before a new request; no automatic replay",
+                "schema": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "500": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Machine-readable error; no-store and matching CORS headers for allowed origins",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReadError" }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "operationId": "getEditionArtworkHead",
+        "description": "Identical authorization, status and headers; no response body.",
+        "x-oclr-issues": [269, 271, 272, 2395],
+        "security": [{}, { "DeveloperBearer": [] }],
+        "parameters": [
+          {
+            "name": "edition",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Identical GET status and headers; no body" },
+          "400": { "description": "Identical GET status and headers; no body" },
+          "401": { "description": "Identical GET status and headers; no body" },
+          "403": { "description": "Identical GET status and headers; no body" },
+          "404": { "description": "Identical GET status and headers; no body" },
+          "409": { "description": "Identical GET status and headers; no body" },
+          "413": { "description": "Identical GET status and headers; no body" },
+          "429": { "description": "Identical GET status and headers; no body" },
+          "500": { "description": "Identical GET status and headers; no body" },
+          "503": { "description": "Identical GET status and headers; no body" }
+        }
+      },
+      "options": {
+        "operationId": "getEditionArtworkPreflight",
+        "x-oclr-issues": [269, 271, 272, 2395],
+        "security": [],
+        "responses": {
+          "204": { "description": "Read-only preflight, no private data" },
+          "403": { "description": "Origin, method or headers denied" }
+        }
+      }
+    },
     "/api/v1/media/teams/{id}/avatar": {
       "get": {
         "operationId": "getTeamAvatar",
@@ -797,7 +976,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               },
               "Content-Disposition": {
                 "description": "Replay attachment filename; CORS-exposed",
@@ -972,7 +1151,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               },
               "Content-Disposition": {
                 "description": "Replay attachment filename; CORS-exposed",
@@ -1140,7 +1319,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -1300,7 +1479,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -1473,7 +1652,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -1654,7 +1833,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -1835,7 +2014,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -2006,7 +2185,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -2177,7 +2356,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -2348,7 +2527,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -2521,7 +2700,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -2700,7 +2879,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -2879,7 +3058,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -3063,7 +3242,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -3255,7 +3434,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -3438,7 +3617,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -3623,7 +3802,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -3791,7 +3970,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -3953,7 +4132,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -4126,7 +4305,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -4297,7 +4476,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -4468,7 +4647,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -4639,7 +4818,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -4810,7 +4989,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -4981,7 +5160,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -5165,7 +5344,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -5403,7 +5582,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -5634,7 +5813,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -5819,7 +5998,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -6002,7 +6181,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -6168,7 +6347,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -6317,7 +6496,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -6466,7 +6645,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -6664,7 +6843,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -6867,7 +7046,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -7124,7 +7303,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -7372,7 +7551,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -7521,7 +7700,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -7672,7 +7851,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -7832,7 +8011,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -8003,7 +8182,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -8176,7 +8355,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -8347,7 +8526,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -8518,7 +8697,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -8691,7 +8870,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -8862,7 +9041,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -9035,7 +9214,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -9208,7 +9387,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -9379,7 +9558,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -9556,7 +9735,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -9745,7 +9924,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -9928,7 +10107,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -10090,7 +10269,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -10241,7 +10420,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -10409,7 +10588,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -10594,7 +10773,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -10777,7 +10956,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -10966,7 +11145,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -11149,7 +11328,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -11328,7 +11507,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -11513,7 +11692,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -11679,7 +11858,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -11830,7 +12009,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -11979,7 +12158,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -12130,7 +12309,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -12292,7 +12471,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -12461,7 +12640,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -12617,7 +12796,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -12766,7 +12945,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -12951,7 +13130,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -13149,7 +13328,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -13361,7 +13540,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -13589,7 +13768,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -13803,7 +13982,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -14001,7 +14180,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -14180,7 +14359,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -14367,7 +14546,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               }
             },
             "content": {
@@ -14551,7 +14730,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -14748,7 +14927,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -14977,7 +15156,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -15218,7 +15397,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -15479,7 +15658,7 @@
                 "schema": { "type": "string", "format": "uuid" }
               },
               "X-OCLR-Read-Contract": {
-                "schema": { "type": "string", "const": "1.71.0" }
+                "schema": { "type": "string", "const": "1.72.0" }
               },
               "CDN-Cache-Control": {
                 "schema": { "type": "string", "const": "no-store" }
@@ -15811,6 +15990,88 @@
               { "type": "null" }
             ]
           },
+          "community": {
+            "type": "object",
+            "properties": {
+              "qq": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[1-9]\\d{4,11}$" },
+                      "href": {
+                        "type": "string",
+                        "maxLength": 512,
+                        "pattern": "^https:\\/\\/qm\\.qq\\.com\\/q\\/[a-zA-Z0-9_-]+\\/?$"
+                      }
+                    },
+                    "required": ["id", "href"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "discord": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 512,
+                    "pattern": "^https:\\/\\/(?:discord\\.gg\\/|discord\\.com\\/invite\\/)[\\w-]+\\/?$"
+                  },
+                  { "type": "null" }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "timeline": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "appearance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "nebula-bloom",
+                          "skyline-pop",
+                          "glacier-blue",
+                          "sakura-circuit",
+                          "graphite-arena",
+                          "orbital-pulse",
+                          "prism-overture",
+                          "azure-brush",
+                          "frost-waltz",
+                          "verdant-prelude",
+                          "chromatic-origins"
+                        ]
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["start"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
           "seasonSettings": {
             "type": "object",
             "properties": {
@@ -15853,19 +16114,28 @@
               "logo": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "enum": [
-                      "/oclr-s11-square-logo.webp",
-                      "/archive/s10/thumbnail.webp",
-                      "/archive/s9/thumbnail.webp",
-                      "/archive/s8/thumbnail.webp",
-                      "/archive/s7/key-visual.jpg",
-                      "/archive/s6/key-visual.webp",
-                      "/archive/s5/key-visual.webp",
-                      "/archive/s4/key-visual.avif",
-                      "/archive/s3/key-visual.avif",
-                      "/archive/s2/key-visual.avif",
-                      "/archive/s1/key-visual.webp"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "/oclr-s11-square-logo.webp",
+                          "/archive/s10/thumbnail.webp",
+                          "/archive/s9/thumbnail.webp",
+                          "/archive/s8/thumbnail.webp",
+                          "/archive/s7/key-visual.jpg",
+                          "/archive/s6/key-visual.webp",
+                          "/archive/s5/key-visual.webp",
+                          "/archive/s4/key-visual.avif",
+                          "/archive/s3/key-visual.avif",
+                          "/archive/s2/key-visual.avif",
+                          "/archive/s1/key-visual.webp"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                      }
                     ]
                   },
                   { "type": "null" }
@@ -15874,8 +16144,17 @@
               "background": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "enum": ["/oclr-s11-website-background.webp"]
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["/oclr-s11-website-background.webp"]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                      }
+                    ]
                   },
                   { "type": "null" }
                 ]
@@ -15883,19 +16162,28 @@
               "keyVisual": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "enum": [
-                      "/oclr-s11-key-visual.webp",
-                      "/archive/s10/thumbnail.webp",
-                      "/archive/s9/thumbnail.webp",
-                      "/archive/s8/thumbnail.webp",
-                      "/archive/s7/key-visual.jpg",
-                      "/archive/s6/key-visual.webp",
-                      "/archive/s5/key-visual.webp",
-                      "/archive/s4/key-visual.avif",
-                      "/archive/s3/key-visual.avif",
-                      "/archive/s2/key-visual.avif",
-                      "/archive/s1/key-visual.webp"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "/oclr-s11-key-visual.webp",
+                          "/archive/s10/thumbnail.webp",
+                          "/archive/s9/thumbnail.webp",
+                          "/archive/s8/thumbnail.webp",
+                          "/archive/s7/key-visual.jpg",
+                          "/archive/s6/key-visual.webp",
+                          "/archive/s5/key-visual.webp",
+                          "/archive/s4/key-visual.avif",
+                          "/archive/s3/key-visual.avif",
+                          "/archive/s2/key-visual.avif",
+                          "/archive/s1/key-visual.webp"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                      }
                     ]
                   },
                   { "type": "null" }
@@ -16766,6 +17054,88 @@
               { "type": "null" }
             ]
           },
+          "community": {
+            "type": "object",
+            "properties": {
+              "qq": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[1-9]\\d{4,11}$" },
+                      "href": {
+                        "type": "string",
+                        "maxLength": 512,
+                        "pattern": "^https:\\/\\/qm\\.qq\\.com\\/q\\/[a-zA-Z0-9_-]+\\/?$"
+                      }
+                    },
+                    "required": ["id", "href"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "discord": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 512,
+                    "pattern": "^https:\\/\\/(?:discord\\.gg\\/|discord\\.com\\/invite\\/)[\\w-]+\\/?$"
+                  },
+                  { "type": "null" }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "timeline": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "appearance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "nebula-bloom",
+                          "skyline-pop",
+                          "glacier-blue",
+                          "sakura-circuit",
+                          "graphite-arena",
+                          "orbital-pulse",
+                          "prism-overture",
+                          "azure-brush",
+                          "frost-waltz",
+                          "verdant-prelude",
+                          "chromatic-origins"
+                        ]
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["start"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          },
           "seasonSettings": {
             "type": "object",
             "properties": {
@@ -16808,19 +17178,28 @@
               "logo": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "enum": [
-                      "/oclr-s11-square-logo.webp",
-                      "/archive/s10/thumbnail.webp",
-                      "/archive/s9/thumbnail.webp",
-                      "/archive/s8/thumbnail.webp",
-                      "/archive/s7/key-visual.jpg",
-                      "/archive/s6/key-visual.webp",
-                      "/archive/s5/key-visual.webp",
-                      "/archive/s4/key-visual.avif",
-                      "/archive/s3/key-visual.avif",
-                      "/archive/s2/key-visual.avif",
-                      "/archive/s1/key-visual.webp"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "/oclr-s11-square-logo.webp",
+                          "/archive/s10/thumbnail.webp",
+                          "/archive/s9/thumbnail.webp",
+                          "/archive/s8/thumbnail.webp",
+                          "/archive/s7/key-visual.jpg",
+                          "/archive/s6/key-visual.webp",
+                          "/archive/s5/key-visual.webp",
+                          "/archive/s4/key-visual.avif",
+                          "/archive/s3/key-visual.avif",
+                          "/archive/s2/key-visual.avif",
+                          "/archive/s1/key-visual.webp"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                      }
                     ]
                   },
                   { "type": "null" }
@@ -16829,8 +17208,17 @@
               "background": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "enum": ["/oclr-s11-website-background.webp"]
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["/oclr-s11-website-background.webp"]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                      }
+                    ]
                   },
                   { "type": "null" }
                 ]
@@ -16838,19 +17226,28 @@
               "keyVisual": {
                 "anyOf": [
                   {
-                    "type": "string",
-                    "enum": [
-                      "/oclr-s11-key-visual.webp",
-                      "/archive/s10/thumbnail.webp",
-                      "/archive/s9/thumbnail.webp",
-                      "/archive/s8/thumbnail.webp",
-                      "/archive/s7/key-visual.jpg",
-                      "/archive/s6/key-visual.webp",
-                      "/archive/s5/key-visual.webp",
-                      "/archive/s4/key-visual.avif",
-                      "/archive/s3/key-visual.avif",
-                      "/archive/s2/key-visual.avif",
-                      "/archive/s1/key-visual.webp"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "/oclr-s11-key-visual.webp",
+                          "/archive/s10/thumbnail.webp",
+                          "/archive/s9/thumbnail.webp",
+                          "/archive/s8/thumbnail.webp",
+                          "/archive/s7/key-visual.jpg",
+                          "/archive/s6/key-visual.webp",
+                          "/archive/s5/key-visual.webp",
+                          "/archive/s4/key-visual.avif",
+                          "/archive/s3/key-visual.avif",
+                          "/archive/s2/key-visual.avif",
+                          "/archive/s1/key-visual.webp"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 160,
+                        "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                      }
                     ]
                   },
                   { "type": "null" }
@@ -17013,6 +17410,91 @@
                 { "type": "null" }
               ]
             },
+            "community": {
+              "type": "object",
+              "properties": {
+                "qq": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[1-9]\\d{4,11}$"
+                        },
+                        "href": {
+                          "type": "string",
+                          "maxLength": 512,
+                          "pattern": "^https:\\/\\/qm\\.qq\\.com\\/q\\/[a-zA-Z0-9_-]+\\/?$"
+                        }
+                      },
+                      "required": ["id", "href"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "discord": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 512,
+                      "pattern": "^https:\\/\\/(?:discord\\.gg\\/|discord\\.com\\/invite\\/)[\\w-]+\\/?$"
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "timeline": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "end": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "appearance": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "nebula-bloom",
+                            "skyline-pop",
+                            "glacier-blue",
+                            "sakura-circuit",
+                            "graphite-arena",
+                            "orbital-pulse",
+                            "prism-overture",
+                            "azure-brush",
+                            "frost-waltz",
+                            "verdant-prelude",
+                            "chromatic-origins"
+                          ]
+                        },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["start"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
             "seasonSettings": {
               "type": "object",
               "properties": {
@@ -17059,19 +17541,28 @@
                 "logo": {
                   "anyOf": [
                     {
-                      "type": "string",
-                      "enum": [
-                        "/oclr-s11-square-logo.webp",
-                        "/archive/s10/thumbnail.webp",
-                        "/archive/s9/thumbnail.webp",
-                        "/archive/s8/thumbnail.webp",
-                        "/archive/s7/key-visual.jpg",
-                        "/archive/s6/key-visual.webp",
-                        "/archive/s5/key-visual.webp",
-                        "/archive/s4/key-visual.avif",
-                        "/archive/s3/key-visual.avif",
-                        "/archive/s2/key-visual.avif",
-                        "/archive/s1/key-visual.webp"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "/oclr-s11-square-logo.webp",
+                            "/archive/s10/thumbnail.webp",
+                            "/archive/s9/thumbnail.webp",
+                            "/archive/s8/thumbnail.webp",
+                            "/archive/s7/key-visual.jpg",
+                            "/archive/s6/key-visual.webp",
+                            "/archive/s5/key-visual.webp",
+                            "/archive/s4/key-visual.avif",
+                            "/archive/s3/key-visual.avif",
+                            "/archive/s2/key-visual.avif",
+                            "/archive/s1/key-visual.webp"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 160,
+                          "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                        }
                       ]
                     },
                     { "type": "null" }
@@ -17080,8 +17571,17 @@
                 "background": {
                   "anyOf": [
                     {
-                      "type": "string",
-                      "enum": ["/oclr-s11-website-background.webp"]
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["/oclr-s11-website-background.webp"]
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 160,
+                          "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                        }
+                      ]
                     },
                     { "type": "null" }
                   ]
@@ -17089,19 +17589,28 @@
                 "keyVisual": {
                   "anyOf": [
                     {
-                      "type": "string",
-                      "enum": [
-                        "/oclr-s11-key-visual.webp",
-                        "/archive/s10/thumbnail.webp",
-                        "/archive/s9/thumbnail.webp",
-                        "/archive/s8/thumbnail.webp",
-                        "/archive/s7/key-visual.jpg",
-                        "/archive/s6/key-visual.webp",
-                        "/archive/s5/key-visual.webp",
-                        "/archive/s4/key-visual.avif",
-                        "/archive/s3/key-visual.avif",
-                        "/archive/s2/key-visual.avif",
-                        "/archive/s1/key-visual.webp"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "/oclr-s11-key-visual.webp",
+                            "/archive/s10/thumbnail.webp",
+                            "/archive/s9/thumbnail.webp",
+                            "/archive/s8/thumbnail.webp",
+                            "/archive/s7/key-visual.jpg",
+                            "/archive/s6/key-visual.webp",
+                            "/archive/s5/key-visual.webp",
+                            "/archive/s4/key-visual.avif",
+                            "/archive/s3/key-visual.avif",
+                            "/archive/s2/key-visual.avif",
+                            "/archive/s1/key-visual.webp"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 160,
+                          "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                        }
                       ]
                     },
                     { "type": "null" }
@@ -17277,19 +17786,28 @@
                   "logo": {
                     "anyOf": [
                       {
-                        "type": "string",
-                        "enum": [
-                          "/oclr-s11-square-logo.webp",
-                          "/archive/s10/thumbnail.webp",
-                          "/archive/s9/thumbnail.webp",
-                          "/archive/s8/thumbnail.webp",
-                          "/archive/s7/key-visual.jpg",
-                          "/archive/s6/key-visual.webp",
-                          "/archive/s5/key-visual.webp",
-                          "/archive/s4/key-visual.avif",
-                          "/archive/s3/key-visual.avif",
-                          "/archive/s2/key-visual.avif",
-                          "/archive/s1/key-visual.webp"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "/oclr-s11-square-logo.webp",
+                              "/archive/s10/thumbnail.webp",
+                              "/archive/s9/thumbnail.webp",
+                              "/archive/s8/thumbnail.webp",
+                              "/archive/s7/key-visual.jpg",
+                              "/archive/s6/key-visual.webp",
+                              "/archive/s5/key-visual.webp",
+                              "/archive/s4/key-visual.avif",
+                              "/archive/s3/key-visual.avif",
+                              "/archive/s2/key-visual.avif",
+                              "/archive/s1/key-visual.webp"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 160,
+                            "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                          }
                         ]
                       },
                       { "type": "null" }
@@ -17298,8 +17816,17 @@
                   "background": {
                     "anyOf": [
                       {
-                        "type": "string",
-                        "enum": ["/oclr-s11-website-background.webp"]
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": ["/oclr-s11-website-background.webp"]
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 160,
+                            "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                          }
+                        ]
                       },
                       { "type": "null" }
                     ]
@@ -17307,19 +17834,28 @@
                   "keyVisual": {
                     "anyOf": [
                       {
-                        "type": "string",
-                        "enum": [
-                          "/oclr-s11-key-visual.webp",
-                          "/archive/s10/thumbnail.webp",
-                          "/archive/s9/thumbnail.webp",
-                          "/archive/s8/thumbnail.webp",
-                          "/archive/s7/key-visual.jpg",
-                          "/archive/s6/key-visual.webp",
-                          "/archive/s5/key-visual.webp",
-                          "/archive/s4/key-visual.avif",
-                          "/archive/s3/key-visual.avif",
-                          "/archive/s2/key-visual.avif",
-                          "/archive/s1/key-visual.webp"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "/oclr-s11-key-visual.webp",
+                              "/archive/s10/thumbnail.webp",
+                              "/archive/s9/thumbnail.webp",
+                              "/archive/s8/thumbnail.webp",
+                              "/archive/s7/key-visual.jpg",
+                              "/archive/s6/key-visual.webp",
+                              "/archive/s5/key-visual.webp",
+                              "/archive/s4/key-visual.avif",
+                              "/archive/s3/key-visual.avif",
+                              "/archive/s2/key-visual.avif",
+                              "/archive/s1/key-visual.webp"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 160,
+                            "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                          }
                         ]
                       },
                       { "type": "null" }
@@ -17495,6 +18031,91 @@
                   "ratings": { "type": "boolean" }
                 },
                 "additionalProperties": false
+              },
+              "community": {
+                "type": "object",
+                "properties": {
+                  "qq": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[1-9]\\d{4,11}$"
+                          },
+                          "href": {
+                            "type": "string",
+                            "maxLength": 512,
+                            "pattern": "^https:\\/\\/qm\\.qq\\.com\\/q\\/[a-zA-Z0-9_-]+\\/?$"
+                          }
+                        },
+                        "required": ["id", "href"],
+                        "additionalProperties": false
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "discord": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 512,
+                        "pattern": "^https:\\/\\/(?:discord\\.gg\\/|discord\\.com\\/invite\\/)[\\w-]+\\/?$"
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "timeline": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "appearance": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "nebula-bloom",
+                              "skyline-pop",
+                              "glacier-blue",
+                              "sakura-circuit",
+                              "graphite-arena",
+                              "orbital-pulse",
+                              "prism-overture",
+                              "azure-brush",
+                              "frost-waltz",
+                              "verdant-prelude",
+                              "chromatic-origins"
+                            ]
+                          },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "required": ["start"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
               },
               "defaultAppearance": {
                 "anyOf": [
@@ -17999,6 +18620,91 @@
                 { "type": "null" }
               ]
             },
+            "community": {
+              "type": "object",
+              "properties": {
+                "qq": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[1-9]\\d{4,11}$"
+                        },
+                        "href": {
+                          "type": "string",
+                          "maxLength": 512,
+                          "pattern": "^https:\\/\\/qm\\.qq\\.com\\/q\\/[a-zA-Z0-9_-]+\\/?$"
+                        }
+                      },
+                      "required": ["id", "href"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "discord": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 512,
+                      "pattern": "^https:\\/\\/(?:discord\\.gg\\/|discord\\.com\\/invite\\/)[\\w-]+\\/?$"
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "timeline": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "end": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "appearance": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "nebula-bloom",
+                            "skyline-pop",
+                            "glacier-blue",
+                            "sakura-circuit",
+                            "graphite-arena",
+                            "orbital-pulse",
+                            "prism-overture",
+                            "azure-brush",
+                            "frost-waltz",
+                            "verdant-prelude",
+                            "chromatic-origins"
+                          ]
+                        },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["start"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
             "seasonSettings": {
               "type": "object",
               "properties": {
@@ -18045,19 +18751,28 @@
                 "logo": {
                   "anyOf": [
                     {
-                      "type": "string",
-                      "enum": [
-                        "/oclr-s11-square-logo.webp",
-                        "/archive/s10/thumbnail.webp",
-                        "/archive/s9/thumbnail.webp",
-                        "/archive/s8/thumbnail.webp",
-                        "/archive/s7/key-visual.jpg",
-                        "/archive/s6/key-visual.webp",
-                        "/archive/s5/key-visual.webp",
-                        "/archive/s4/key-visual.avif",
-                        "/archive/s3/key-visual.avif",
-                        "/archive/s2/key-visual.avif",
-                        "/archive/s1/key-visual.webp"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "/oclr-s11-square-logo.webp",
+                            "/archive/s10/thumbnail.webp",
+                            "/archive/s9/thumbnail.webp",
+                            "/archive/s8/thumbnail.webp",
+                            "/archive/s7/key-visual.jpg",
+                            "/archive/s6/key-visual.webp",
+                            "/archive/s5/key-visual.webp",
+                            "/archive/s4/key-visual.avif",
+                            "/archive/s3/key-visual.avif",
+                            "/archive/s2/key-visual.avif",
+                            "/archive/s1/key-visual.webp"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 160,
+                          "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                        }
                       ]
                     },
                     { "type": "null" }
@@ -18066,8 +18781,17 @@
                 "background": {
                   "anyOf": [
                     {
-                      "type": "string",
-                      "enum": ["/oclr-s11-website-background.webp"]
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["/oclr-s11-website-background.webp"]
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 160,
+                          "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                        }
+                      ]
                     },
                     { "type": "null" }
                   ]
@@ -18075,19 +18799,28 @@
                 "keyVisual": {
                   "anyOf": [
                     {
-                      "type": "string",
-                      "enum": [
-                        "/oclr-s11-key-visual.webp",
-                        "/archive/s10/thumbnail.webp",
-                        "/archive/s9/thumbnail.webp",
-                        "/archive/s8/thumbnail.webp",
-                        "/archive/s7/key-visual.jpg",
-                        "/archive/s6/key-visual.webp",
-                        "/archive/s5/key-visual.webp",
-                        "/archive/s4/key-visual.avif",
-                        "/archive/s3/key-visual.avif",
-                        "/archive/s2/key-visual.avif",
-                        "/archive/s1/key-visual.webp"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "/oclr-s11-key-visual.webp",
+                            "/archive/s10/thumbnail.webp",
+                            "/archive/s9/thumbnail.webp",
+                            "/archive/s8/thumbnail.webp",
+                            "/archive/s7/key-visual.jpg",
+                            "/archive/s6/key-visual.webp",
+                            "/archive/s5/key-visual.webp",
+                            "/archive/s4/key-visual.avif",
+                            "/archive/s3/key-visual.avif",
+                            "/archive/s2/key-visual.avif",
+                            "/archive/s1/key-visual.webp"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 160,
+                          "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                        }
                       ]
                     },
                     { "type": "null" }
@@ -21413,6 +22146,12 @@
           { "type": "string", "const": "commentator" }
         ]
       },
+      "Read06ca4d3c22b9": {
+        "anyOf": [
+          { "type": "null" },
+          { "$ref": "#/components/schemas/Read5dff45df5ccb" }
+        ]
+      },
       "Read06dce12cb120": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -21522,32 +22261,6 @@
         "required": ["setId", "title", "artist", "difficulty"],
         "additionalProperties": false
       },
-      "Read0cbbeb43d4b3": {
-        "type": "object",
-        "properties": {
-          "edition": { "$ref": "#/components/schemas/Read22a1ad4b5295" },
-          "revision": { "type": "number" },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "registrationPaused": { "type": "boolean" }
-        },
-        "required": [
-          "edition",
-          "revision",
-          "createdAt",
-          "updatedAt",
-          "registrationPaused"
-        ],
-        "additionalProperties": false
-      },
       "Read0cdca1ea8fa1": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -21615,12 +22328,6 @@
         "required": ["name", "poolId", "source", "records"],
         "additionalProperties": false
       },
-      "Read101eb0184845": {
-        "anyOf": [
-          { "type": "null" },
-          { "$ref": "#/components/schemas/Read8a21a2b92e4d" }
-        ]
-      },
       "Read103ef452f1f2": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -21664,32 +22371,6 @@
           "slot",
           "mods",
           "evidence"
-        ],
-        "additionalProperties": false
-      },
-      "Read115381988cee": {
-        "type": "object",
-        "properties": {
-          "revision": { "type": "number" },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "registrationPaused": { "type": "boolean" },
-          "edition": { "$ref": "#/components/schemas/Readbffa6baf835d" }
-        },
-        "required": [
-          "revision",
-          "createdAt",
-          "updatedAt",
-          "registrationPaused",
-          "edition"
         ],
         "additionalProperties": false
       },
@@ -21874,6 +22555,23 @@
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read8874e40ede4c" }
       },
+      "Read14d957edbabf": {
+        "anyOf": [
+          { "type": "null", "x-oclr-undefined": true },
+          { "type": "null" },
+          { "type": "string", "const": "nebula-bloom" },
+          { "type": "string", "const": "skyline-pop" },
+          { "type": "string", "const": "glacier-blue" },
+          { "type": "string", "const": "sakura-circuit" },
+          { "type": "string", "const": "graphite-arena" },
+          { "type": "string", "const": "orbital-pulse" },
+          { "type": "string", "const": "prism-overture" },
+          { "type": "string", "const": "azure-brush" },
+          { "type": "string", "const": "frost-waltz" },
+          { "type": "string", "const": "verdant-prelude" },
+          { "type": "string", "const": "chromatic-origins" }
+        ]
+      },
       "Read158785e31c6d": {
         "type": "object",
         "properties": {
@@ -21898,6 +22596,53 @@
           }
         },
         "required": ["osuId", "username", "teamId", "role", "tier", "source"],
+        "additionalProperties": false
+      },
+      "Read15d6e2721b79": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "timeZone": { "type": "string" },
+          "status": {
+            "anyOf": [
+              { "type": "string", "const": "upcoming" },
+              { "type": "string", "const": "live" },
+              { "type": "string", "const": "completed" }
+            ]
+          },
+          "slug": { "type": "string" },
+          "season": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "published": { "type": "boolean" },
+          "defaultAppearance": {
+            "$ref": "#/components/schemas/Read0cdca1ea8fa1"
+          },
+          "summary": { "type": "string" },
+          "archive": { "$ref": "#/components/schemas/Read103ef452f1f2" },
+          "rules": { "$ref": "#/components/schemas/Readcb41459d5612" },
+          "schedule": { "$ref": "#/components/schemas/Read5f151e532958" },
+          "branding": { "$ref": "#/components/schemas/Read5a9de05d7a00" },
+          "seasonSettings": { "$ref": "#/components/schemas/Read90d9a33c81ea" },
+          "community": { "$ref": "#/components/schemas/Readc128a9278cdf" },
+          "timeline": { "$ref": "#/components/schemas/Readfb6ca152ca03" },
+          "eligibility": {
+            "anyOf": [{ "type": "null" }, { "type": "string" }]
+          },
+          "registration": { "$ref": "#/components/schemas/Read0d5183e2fb98" }
+        },
+        "required": [
+          "name",
+          "timeZone",
+          "status",
+          "slug",
+          "season",
+          "published",
+          "summary",
+          "rules",
+          "schedule",
+          "branding",
+          "eligibility",
+          "registration"
+        ],
         "additionalProperties": false
       },
       "Read18a79bebc577": {
@@ -22189,97 +22934,6 @@
         "required": ["gameId", "fixtureId", "revision", "fingerprint"],
         "additionalProperties": false
       },
-      "Read22a1ad4b5295": {
-        "type": "object",
-        "properties": {
-          "slug": { "type": "string" },
-          "name": { "type": "string" },
-          "season": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "branding": { "$ref": "#/components/schemas/Read5ab2db77dabd" },
-          "published": { "type": "boolean" },
-          "status": {
-            "anyOf": [
-              { "type": "string", "const": "upcoming" },
-              { "type": "string", "const": "live" },
-              { "type": "string", "const": "completed" }
-            ]
-          },
-          "summary": { "type": "string" },
-          "timeZone": { "type": "string" },
-          "rules": { "$ref": "#/components/schemas/Readcb41459d5612" },
-          "eligibility": {
-            "anyOf": [{ "type": "null" }, { "type": "string" }]
-          },
-          "registration": { "$ref": "#/components/schemas/Reade8693424c8e5" },
-          "schedule": { "$ref": "#/components/schemas/Read5f151e532958" },
-          "draftPreset": { "$ref": "#/components/schemas/Readb9af2e5247e0" },
-          "questionTemplate": {
-            "$ref": "#/components/schemas/Readfdab20885968"
-          },
-          "streamerRooms": { "$ref": "#/components/schemas/Read3af724306408" },
-          "seasonSettings": { "$ref": "#/components/schemas/Read90d9a33c81ea" },
-          "defaultAppearance": {
-            "$ref": "#/components/schemas/Read0cdca1ea8fa1"
-          },
-          "rosterCapacity": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "coachesEnabled": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "boolean", "const": false },
-              { "type": "boolean", "const": true }
-            ]
-          },
-          "ezScoreMultiplier": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "archive": { "$ref": "#/components/schemas/Read103ef452f1f2" },
-          "automaticEligibility": {
-            "$ref": "#/components/schemas/Read9d043f4f751e"
-          },
-          "rankGraceRange": { "$ref": "#/components/schemas/Readc78fa88a9778" }
-        },
-        "required": [
-          "slug",
-          "name",
-          "season",
-          "branding",
-          "published",
-          "status",
-          "summary",
-          "timeZone",
-          "rules",
-          "eligibility",
-          "registration",
-          "schedule"
-        ],
-        "additionalProperties": false
-      },
-      "Read23fb18671aa9": {
-        "anyOf": [
-          { "type": "null" },
-          { "type": "string", "const": "/oclr-s11-square-logo.webp" },
-          { "type": "string", "const": "/archive/s10/thumbnail.webp" },
-          { "type": "string", "const": "/archive/s9/thumbnail.webp" },
-          { "type": "string", "const": "/archive/s8/thumbnail.webp" },
-          { "type": "string", "const": "/archive/s7/key-visual.jpg" },
-          { "type": "string", "const": "/archive/s6/key-visual.webp" },
-          { "type": "string", "const": "/archive/s5/key-visual.webp" },
-          { "type": "string", "const": "/archive/s4/key-visual.avif" },
-          { "type": "string", "const": "/archive/s3/key-visual.avif" },
-          { "type": "string", "const": "/archive/s2/key-visual.avif" },
-          { "type": "string", "const": "/archive/s1/key-visual.webp" }
-        ]
-      },
       "Read2647e421e408": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -22356,6 +23010,21 @@
           "freemod": { "type": "boolean" }
         },
         "required": ["mods", "freemod"],
+        "additionalProperties": false
+      },
+      "Read29fb55ebfded": {
+        "type": "object",
+        "properties": {
+          "qq": { "$ref": "#/components/schemas/Read8ebcc3c0cf25" },
+          "discord": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          }
+        },
+        "required": [],
         "additionalProperties": false
       },
       "Read2a4f889f28f5": {
@@ -23001,17 +23670,12 @@
           { "$ref": "#/components/schemas/Read273245642dee" }
         ]
       },
-      "Read5ab2db77dabd": {
+      "Read5a9de05d7a00": {
         "type": "object",
         "properties": {
-          "logo": { "$ref": "#/components/schemas/Read23fb18671aa9" },
-          "background": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "const": "/oclr-s11-website-background.webp" }
-            ]
-          },
-          "keyVisual": { "$ref": "#/components/schemas/Read789fefbfbc20" }
+          "logo": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "background": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "keyVisual": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
         },
         "required": ["logo", "background", "keyVisual"],
         "additionalProperties": false
@@ -23095,6 +23759,79 @@
       "Read5bb6bf0dbecf": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read420329d2da53" }
+      },
+      "Read5dff45df5ccb": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "timeZone": { "type": "string" },
+          "status": {
+            "anyOf": [
+              { "type": "string", "const": "upcoming" },
+              { "type": "string", "const": "live" },
+              { "type": "string", "const": "completed" }
+            ]
+          },
+          "rankGraceRange": { "$ref": "#/components/schemas/Readc78fa88a9778" },
+          "season": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "published": { "type": "boolean" },
+          "registration": { "$ref": "#/components/schemas/Reade8693424c8e5" },
+          "defaultAppearance": {
+            "$ref": "#/components/schemas/Read0cdca1ea8fa1"
+          },
+          "ezScoreMultiplier": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "summary": { "type": "string" },
+          "coachesEnabled": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "boolean", "const": false },
+              { "type": "boolean", "const": true }
+            ]
+          },
+          "archive": { "$ref": "#/components/schemas/Read103ef452f1f2" },
+          "rules": { "$ref": "#/components/schemas/Readcb41459d5612" },
+          "schedule": { "$ref": "#/components/schemas/Read5f151e532958" },
+          "branding": { "$ref": "#/components/schemas/Read5a9de05d7a00" },
+          "draftPreset": { "$ref": "#/components/schemas/Readb9af2e5247e0" },
+          "questionTemplate": {
+            "$ref": "#/components/schemas/Readfdab20885968"
+          },
+          "streamerRooms": { "$ref": "#/components/schemas/Read3af724306408" },
+          "seasonSettings": { "$ref": "#/components/schemas/Read90d9a33c81ea" },
+          "community": { "$ref": "#/components/schemas/Readc128a9278cdf" },
+          "timeline": { "$ref": "#/components/schemas/Readfb6ca152ca03" },
+          "rosterCapacity": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "automaticEligibility": {
+            "$ref": "#/components/schemas/Read9d043f4f751e"
+          },
+          "eligibility": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
+        },
+        "required": [
+          "name",
+          "timeZone",
+          "status",
+          "season",
+          "published",
+          "registration",
+          "summary",
+          "rules",
+          "schedule",
+          "branding",
+          "eligibility"
+        ],
+        "additionalProperties": false
       },
       "Read5e63958c147b": {
         "type": "object",
@@ -23730,6 +24467,32 @@
         "required": [],
         "additionalProperties": false
       },
+      "Read759fb096cf41": {
+        "type": "object",
+        "properties": {
+          "edition": { "$ref": "#/components/schemas/Readf7849ef90edf" },
+          "revision": { "type": "number" },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "registrationPaused": { "type": "boolean" }
+        },
+        "required": [
+          "edition",
+          "revision",
+          "createdAt",
+          "updatedAt",
+          "registrationPaused"
+        ],
+        "additionalProperties": false
+      },
       "Read75e8e539f97d": {
         "type": "object",
         "properties": {
@@ -23763,22 +24526,6 @@
         },
         "required": ["teamId", "label", "sourceMatchId", "kind"],
         "additionalProperties": false
-      },
-      "Read789fefbfbc20": {
-        "anyOf": [
-          { "type": "null" },
-          { "type": "string", "const": "/archive/s10/thumbnail.webp" },
-          { "type": "string", "const": "/archive/s9/thumbnail.webp" },
-          { "type": "string", "const": "/archive/s8/thumbnail.webp" },
-          { "type": "string", "const": "/archive/s7/key-visual.jpg" },
-          { "type": "string", "const": "/archive/s6/key-visual.webp" },
-          { "type": "string", "const": "/archive/s5/key-visual.webp" },
-          { "type": "string", "const": "/archive/s4/key-visual.avif" },
-          { "type": "string", "const": "/archive/s3/key-visual.avif" },
-          { "type": "string", "const": "/archive/s2/key-visual.avif" },
-          { "type": "string", "const": "/archive/s1/key-visual.webp" },
-          { "type": "string", "const": "/oclr-s11-key-visual.webp" }
-        ]
       },
       "Read78cc12124f27": {
         "anyOf": [
@@ -24081,77 +24828,6 @@
         "required": ["name", "source", "outcome"],
         "additionalProperties": false
       },
-      "Read8a21a2b92e4d": {
-        "type": "object",
-        "properties": {
-          "name": { "type": "string" },
-          "timeZone": { "type": "string" },
-          "status": {
-            "anyOf": [
-              { "type": "string", "const": "upcoming" },
-              { "type": "string", "const": "live" },
-              { "type": "string", "const": "completed" }
-            ]
-          },
-          "rankGraceRange": { "$ref": "#/components/schemas/Readc78fa88a9778" },
-          "season": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "published": { "type": "boolean" },
-          "registration": { "$ref": "#/components/schemas/Reade8693424c8e5" },
-          "defaultAppearance": {
-            "$ref": "#/components/schemas/Read0cdca1ea8fa1"
-          },
-          "ezScoreMultiplier": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "summary": { "type": "string" },
-          "coachesEnabled": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "boolean", "const": false },
-              { "type": "boolean", "const": true }
-            ]
-          },
-          "archive": { "$ref": "#/components/schemas/Read103ef452f1f2" },
-          "rules": { "$ref": "#/components/schemas/Readcb41459d5612" },
-          "schedule": { "$ref": "#/components/schemas/Read5f151e532958" },
-          "branding": { "$ref": "#/components/schemas/Read5ab2db77dabd" },
-          "draftPreset": { "$ref": "#/components/schemas/Readb9af2e5247e0" },
-          "questionTemplate": {
-            "$ref": "#/components/schemas/Readfdab20885968"
-          },
-          "streamerRooms": { "$ref": "#/components/schemas/Read3af724306408" },
-          "seasonSettings": { "$ref": "#/components/schemas/Read90d9a33c81ea" },
-          "rosterCapacity": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "automaticEligibility": {
-            "$ref": "#/components/schemas/Read9d043f4f751e"
-          },
-          "eligibility": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
-        },
-        "required": [
-          "name",
-          "timeZone",
-          "status",
-          "season",
-          "published",
-          "registration",
-          "summary",
-          "rules",
-          "schedule",
-          "branding",
-          "eligibility"
-        ],
-        "additionalProperties": false
-      },
       "Read8a31fc61f1be": {
         "type": "object",
         "properties": {
@@ -24198,6 +24874,22 @@
         "required": ["id", "name"],
         "additionalProperties": false
       },
+      "Read8ba9678cbdd5": {
+        "type": "object",
+        "properties": {
+          "start": { "type": "string" },
+          "end": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          },
+          "appearance": { "$ref": "#/components/schemas/Read14d957edbabf" }
+        },
+        "required": ["start"],
+        "additionalProperties": false
+      },
       "Read8d1572d5fb08": {
         "type": "object",
         "properties": {
@@ -24221,6 +24913,21 @@
       "Read8d5a1c99ea0a": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read1ca88e138687" }
+      },
+      "Read8ebcc3c0cf25": {
+        "anyOf": [
+          { "type": "null", "x-oclr-undefined": true },
+          { "type": "null" },
+          {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "href": { "type": "string" }
+            },
+            "required": ["id", "href"],
+            "additionalProperties": false
+          }
+        ]
       },
       "Read8efcd0b84d96": {
         "type": "object",
@@ -24619,6 +25326,32 @@
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read0245375d3a3e" }
       },
+      "Readb03e849d2d11": {
+        "type": "object",
+        "properties": {
+          "revision": { "type": "number" },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "registrationPaused": { "type": "boolean" },
+          "edition": { "$ref": "#/components/schemas/Read15d6e2721b79" }
+        },
+        "required": [
+          "revision",
+          "createdAt",
+          "updatedAt",
+          "registrationPaused",
+          "edition"
+        ],
+        "additionalProperties": false
+      },
       "Readb0834aa3d576": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -24893,51 +25626,6 @@
         "required": ["redId", "blueId", "redName", "blueName"],
         "additionalProperties": false
       },
-      "Readbffa6baf835d": {
-        "type": "object",
-        "properties": {
-          "name": { "type": "string" },
-          "timeZone": { "type": "string" },
-          "status": {
-            "anyOf": [
-              { "type": "string", "const": "upcoming" },
-              { "type": "string", "const": "live" },
-              { "type": "string", "const": "completed" }
-            ]
-          },
-          "slug": { "type": "string" },
-          "season": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-          "published": { "type": "boolean" },
-          "defaultAppearance": {
-            "$ref": "#/components/schemas/Read0cdca1ea8fa1"
-          },
-          "summary": { "type": "string" },
-          "archive": { "$ref": "#/components/schemas/Read103ef452f1f2" },
-          "rules": { "$ref": "#/components/schemas/Readcb41459d5612" },
-          "schedule": { "$ref": "#/components/schemas/Read5f151e532958" },
-          "branding": { "$ref": "#/components/schemas/Read5ab2db77dabd" },
-          "seasonSettings": { "$ref": "#/components/schemas/Read90d9a33c81ea" },
-          "eligibility": {
-            "anyOf": [{ "type": "null" }, { "type": "string" }]
-          },
-          "registration": { "$ref": "#/components/schemas/Read0d5183e2fb98" }
-        },
-        "required": [
-          "name",
-          "timeZone",
-          "status",
-          "slug",
-          "season",
-          "published",
-          "summary",
-          "rules",
-          "schedule",
-          "branding",
-          "eligibility",
-          "registration"
-        ],
-        "additionalProperties": false
-      },
       "Readc012244b07fc": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -24960,6 +25648,12 @@
         },
         "required": ["team", "label", "sourceId", "outcome"],
         "additionalProperties": false
+      },
+      "Readc128a9278cdf": {
+        "anyOf": [
+          { "type": "null", "x-oclr-undefined": true },
+          { "$ref": "#/components/schemas/Read29fb55ebfded" }
+        ]
       },
       "Readc17950a64bb7": {
         "type": "object",
@@ -26184,6 +26878,83 @@
           { "$ref": "#/components/schemas/Readd5a1fcb00767" }
         ]
       },
+      "Readf7849ef90edf": {
+        "type": "object",
+        "properties": {
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "season": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+          "branding": { "$ref": "#/components/schemas/Read5a9de05d7a00" },
+          "published": { "type": "boolean" },
+          "status": {
+            "anyOf": [
+              { "type": "string", "const": "upcoming" },
+              { "type": "string", "const": "live" },
+              { "type": "string", "const": "completed" }
+            ]
+          },
+          "summary": { "type": "string" },
+          "timeZone": { "type": "string" },
+          "rules": { "$ref": "#/components/schemas/Readcb41459d5612" },
+          "eligibility": {
+            "anyOf": [{ "type": "null" }, { "type": "string" }]
+          },
+          "registration": { "$ref": "#/components/schemas/Reade8693424c8e5" },
+          "schedule": { "$ref": "#/components/schemas/Read5f151e532958" },
+          "draftPreset": { "$ref": "#/components/schemas/Readb9af2e5247e0" },
+          "questionTemplate": {
+            "$ref": "#/components/schemas/Readfdab20885968"
+          },
+          "streamerRooms": { "$ref": "#/components/schemas/Read3af724306408" },
+          "seasonSettings": { "$ref": "#/components/schemas/Read90d9a33c81ea" },
+          "community": { "$ref": "#/components/schemas/Readc128a9278cdf" },
+          "timeline": { "$ref": "#/components/schemas/Readfb6ca152ca03" },
+          "defaultAppearance": {
+            "$ref": "#/components/schemas/Read0cdca1ea8fa1"
+          },
+          "rosterCapacity": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "coachesEnabled": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "boolean", "const": false },
+              { "type": "boolean", "const": true }
+            ]
+          },
+          "ezScoreMultiplier": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "archive": { "$ref": "#/components/schemas/Read103ef452f1f2" },
+          "automaticEligibility": {
+            "$ref": "#/components/schemas/Read9d043f4f751e"
+          },
+          "rankGraceRange": { "$ref": "#/components/schemas/Readc78fa88a9778" }
+        },
+        "required": [
+          "slug",
+          "name",
+          "season",
+          "branding",
+          "published",
+          "status",
+          "summary",
+          "timeZone",
+          "rules",
+          "eligibility",
+          "registration",
+          "schedule"
+        ],
+        "additionalProperties": false
+      },
       "Readf7db88a1a6af": {
         "type": "object",
         "properties": {
@@ -26294,6 +27065,13 @@
           "scores"
         ],
         "additionalProperties": false
+      },
+      "Readfb6ca152ca03": {
+        "anyOf": [
+          { "type": "null", "x-oclr-undefined": true },
+          { "type": "null" },
+          { "$ref": "#/components/schemas/Read8ba9678cbdd5" }
+        ]
       },
       "Readfbf98bdae6d4": {
         "anyOf": [
@@ -28069,7 +28847,7 @@
             }
           },
           "links": { "$ref": "#/components/schemas/Readab8799e08222" },
-          "edition": { "$ref": "#/components/schemas/Read22a1ad4b5295" },
+          "edition": { "$ref": "#/components/schemas/Readf7849ef90edf" },
           "revision": { "type": "number" },
           "createdAt": {
             "type": "string",
@@ -28427,7 +29205,7 @@
                 "properties": {
                   "slug": { "type": "string" },
                   "configuration": {
-                    "$ref": "#/components/schemas/Read101eb0184845"
+                    "$ref": "#/components/schemas/Read06ca4d3c22b9"
                   },
                   "configurationVersion": { "type": "number" },
                   "createdAt": {
@@ -31045,7 +31823,7 @@
                   "additionalProperties": false
                 },
                 "configuration": {
-                  "$ref": "#/components/schemas/Read101eb0184845"
+                  "$ref": "#/components/schemas/Read06ca4d3c22b9"
                 }
               },
               "required": ["attempt", "snapshot", "configuration"],
@@ -31064,7 +31842,7 @@
             ]
           },
           "acknowledgedConfiguration": {
-            "$ref": "#/components/schemas/Read101eb0184845"
+            "$ref": "#/components/schemas/Read06ca4d3c22b9"
           }
         },
         "required": [
@@ -31193,12 +31971,12 @@
               ]
             },
             "acknowledgedConfiguration": {
-              "$ref": "#/components/schemas/Read101eb0184845"
+              "$ref": "#/components/schemas/Read06ca4d3c22b9"
             },
             "edition": {
               "anyOf": [
                 { "type": "null", "x-oclr-undefined": true },
-                { "$ref": "#/components/schemas/Read22a1ad4b5295" }
+                { "$ref": "#/components/schemas/Readf7849ef90edf" }
               ]
             },
             "withdrawable": { "type": "boolean" },
@@ -31449,16 +32227,16 @@
           }
         ]
       },
-      "publicEnrollment": { "$ref": "#/components/schemas/Read115381988cee" },
+      "publicEnrollment": { "$ref": "#/components/schemas/Readb03e849d2d11" },
       "privateSavedTournament": {
-        "$ref": "#/components/schemas/Read0cbbeb43d4b3"
+        "$ref": "#/components/schemas/Read759fb096cf41"
       },
       "publicNewsModel": {
         "type": "object",
         "properties": {
           "editions": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Read22a1ad4b5295" }
+            "items": { "$ref": "#/components/schemas/Readf7849ef90edf" }
           },
           "items": {
             "type": "array",
@@ -31733,8 +32511,8 @@
       },
       "ownRegistrationForm": {
         "anyOf": [
-          { "$ref": "#/components/schemas/Read0cbbeb43d4b3" },
-          { "$ref": "#/components/schemas/Read115381988cee" }
+          { "$ref": "#/components/schemas/Read759fb096cf41" },
+          { "$ref": "#/components/schemas/Readb03e849d2d11" }
         ]
       },
       "publicContributors": {
