@@ -61,7 +61,15 @@ export function CopyFields({
     [
       "questions",
       tr("Registration questions"),
-      o.questions.questionTemplate.map((q) => q.label).join(" · "),
+      o.questions.questionTemplate
+        .map((q) =>
+          o.questions.introductionTemplateId === q.id
+            ? q.label +
+              " · " +
+              tr("Confirm public use before enabling registration.")
+            : q.label,
+        )
+        .join(" · "),
     ],
     [
       "roster",

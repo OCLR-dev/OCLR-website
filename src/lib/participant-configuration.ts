@@ -13,12 +13,14 @@ export function participantConfiguration(
   const {
     draftPreset,
     questionTemplate,
+    introductionTemplateId,
     streamerRooms,
     seasonSettings,
     ...fields
   } = edition;
   void draftPreset;
   void questionTemplate;
+  void introductionTemplateId;
   void streamerRooms;
   return {
     ...fields,

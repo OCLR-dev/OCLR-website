@@ -147,6 +147,7 @@ export const editionSchema = z
       })
       .optional(),
     questionTemplate: z.array(questionSchema).max(16).optional(),
+    introductionTemplateId: questionFields.id.optional(),
     streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),
     community: communitySchema.optional(),
@@ -275,6 +276,19 @@ export const editionSchema = z
     {
       message:
         "Historical archives require a matching completed edition without registration.",
+    },
+  )
+  .refine(
+    (edition) =>
+      !edition.introductionTemplateId ||
+      (!edition.registration?.enabled &&
+        !edition.registration?.publicIntroductionQuestionId &&
+        (edition.registration?.questions ?? edition.questionTemplate)?.some(
+          (q) => q.type === "text" && q.id === edition.introductionTemplateId,
+        )),
+    {
+      path: ["introductionTemplateId"],
+      message: "Choose a text question for the public self introduction.",
     },
   )
   .refine(

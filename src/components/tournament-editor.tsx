@@ -1256,7 +1256,18 @@ function Registration({ data, saved }: EditorProps) {
     e.registration?.questions ?? e.questionTemplate ?? [],
   );
   const [publicIntroductionQuestionId, setPublicIntroductionQuestionId] =
-    useState(e.registration?.publicIntroductionQuestionId ?? "");
+    useState(
+      e.registration?.publicIntroductionQuestionId ??
+        e.introductionTemplateId ??
+        "",
+    );
+  const [confirmedIntroduction, setConfirmedIntroduction] = useState(false);
+  const introductionQuestion = questions.find(
+    (q) => q.id === publicIntroductionQuestionId && q.type === "text",
+  );
+  const pendingIntroduction = Boolean(
+    e.introductionTemplateId && introductionQuestion,
+  );
   const registration = configured
     ? {
         enabled,
@@ -1264,11 +1275,7 @@ function Registration({ data, saved }: EditorProps) {
         closesAt,
         withdrawUntil,
         questions,
-        publicIntroductionQuestionId: questions.some(
-          (q) => q.id === publicIntroductionQuestionId && q.type === "text",
-        )
-          ? publicIntroductionQuestionId
-          : null,
+        publicIntroductionQuestionId: introductionQuestion?.id ?? null,
       }
     : null;
   const [original] = useState(() => JSON.stringify(registration));
@@ -1447,10 +1454,11 @@ function Registration({ data, saved }: EditorProps) {
               <span>{tr("Public self introduction question")}</span>
               <select
                 aria-label={tr("Public self introduction question")}
-                value={publicIntroductionQuestionId}
-                onChange={(e) =>
-                  setPublicIntroductionQuestionId(e.target.value)
-                }
+                value={introductionQuestion?.id ?? ""}
+                onChange={(event) => {
+                  setConfirmedIntroduction(false);
+                  setPublicIntroductionQuestionId(event.target.value);
+                }}
               >
                 <option value="">{tr("Not set")}</option>
                 {questions
@@ -1467,6 +1475,22 @@ function Registration({ data, saved }: EditorProps) {
                 "The selected answer is public for accepted players, including existing submissions. Select only the self introduction intended for publication.",
               )}
             </p>
+            {pendingIntroduction && (
+              <label className="check-field">
+                <input
+                  type="checkbox"
+                  checked={confirmedIntroduction}
+                  onChange={(event) =>
+                    setConfirmedIntroduction(event.target.checked)
+                  }
+                />
+                <span>
+                  {tr(
+                    "I confirm that accepted players’ answers to this question will be public for this tournament.",
+                  )}
+                </span>
+              </label>
+            )}
           </fieldset>
         </div>
 
@@ -1537,13 +1561,15 @@ function Registration({ data, saved }: EditorProps) {
                   <ApplicationQuestionEditor
                     question={q}
                     index={i}
-                    onChange={(question) =>
+                    onChange={(question) => {
+                      if (q.id === publicIntroductionQuestionId)
+                        setConfirmedIntroduction(false);
                       setQuestions(
                         questions.map((value, index) =>
                           index === i ? question : value,
                         ),
-                      )
-                    }
+                      );
+                    }}
                   />
                 </div>
               </fieldset>
@@ -1576,7 +1602,12 @@ function Registration({ data, saved }: EditorProps) {
           data={data}
           saved={saved}
           action="registration"
-          fields={{ registration }}
+          fields={{
+            registration,
+            ...(configured &&
+              pendingIntroduction &&
+              confirmedIntroduction && { confirmPublicIntroduction: true }),
+          }}
           label={tr("Save registration settings")}
           disabled={
             configured &&
@@ -1586,7 +1617,9 @@ function Registration({ data, saved }: EditorProps) {
               !opensValid ||
               !closesValid ||
               !withdrawValid ||
-              (enabled && blockers.length > 0))
+              (enabled &&
+                (blockers.length > 0 ||
+                  (pendingIntroduction && !confirmedIntroduction))))
           }
         />
       </section>
