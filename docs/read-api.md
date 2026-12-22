@@ -67,6 +67,7 @@ resource families use the same authorization/envelope and existing domain models
 | `/staff/tournaments/{edition}/matches/{id}`, `/matches/{id}/ratings`, `/matches/{id}/review`, `/mappool-entries/{id}/replays`                                       | `tournaments:private:read`; existing authorized saved evidence and replay metadata.                                                                              |
 | `/staff/tournament-workspace`, `/staff/roles`, `/staff/site-settings`, `/staff/registrations`, `/staff/registrations/{id}`, `/staff/audit`                          | `tournaments:private:read`; existing bounded filters/redaction. Selectors reuse the versioned private summary collection; there is no sensitive batch export.    |
 | `/me/staff-access`, `/me/profile`, `/me/applications`, `/me/registrations`, `/me/tournaments/{edition}/team`, `/captain`, `/draft`, `/eligibility`, `/registration` | `identity:read`; the backend supplies the actual subject, with real Captain appointment checks and saved-only eligibility/profile data.                          |
+| `/media/tournaments/{edition}/artwork/{id}` | Current WebP. Private previews require private scope plus permission to configure the edition. |
 | `/media/teams/{id}/avatar`                                                                                                                                          | Published WebP; unpublished identities also require private scope and live staff read authorization.                                                             |
 | `/staff/tournaments/{edition}/mappool-entries/{id}/replays/{replayId}/file`                                                                                         | `tournaments:private:read`; authorized binary download, never a storage path or provider proxy.                                                                  |
 
@@ -517,6 +518,21 @@ score's `rawTotal`, `accuracy`, `combo` and `mods`). A backend without these fie
 cannot reproduce v4 ratings; older remote frontends remain readable but their
 Series table should be upgraded alongside the backend. See
 [YumuRating](yumu-rating.md).
+
+Contract 1.72.0 adds optional `timeline` and `community` fields to season
+summaries and details. Timeline dates use UTC. An absent invitation inherits
+the edition or site default. A null invitation hides that channel. See
+[season setup](tournament-management.md#copy-settings-to-a-new-season).
+
+Branding references may now include local URLs of the form
+`/api/tournaments/{edition}/artwork/{id}.webp`. The remote frontend resolves
+these through the registered binary route
+`/api/v1/media/tournaments/{edition}/artwork/{id}`. Each response holds at most
+1 MiB. The server checks the current reference, publication and viewer access
+on each read. Replacing or removing an upload invalidates its old ID. This
+release requires migration 0177 on the backend before uploading new artwork.
+The existing browser settings command accepts `artworkUploads` alongside the
+general settings. Developer access remains read-only.
 
 Contract 1.71.0 adds optional public `seasonSettings` (playoff format, brand
 and ratings visibility), per-season draft and playoff defaults in authorized

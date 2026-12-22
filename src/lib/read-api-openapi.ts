@@ -138,7 +138,8 @@ export function readApiSpecification() {
         },
         content: operation.binary
           ? {
-              [operation.id === "getTeamAvatar"
+              [operation.id === "getTeamAvatar" ||
+              operation.id === "getEditionArtwork"
                 ? "image/webp"
                 : "application/octet-stream"]: {
                 schema: { type: "string", format: "binary" },
@@ -180,7 +181,8 @@ export function readApiSpecification() {
         "x-oclr-coverage": "docs/remote-coverage.json",
         "x-oclr-read-only": true,
         "x-response-size-limit":
-          operation.id === "getTeamAvatar"
+          operation.id === "getTeamAvatar" ||
+          operation.id === "getEditionArtwork"
             ? 1048576
             : operation.binary
               ? 8388608

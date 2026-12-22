@@ -696,7 +696,7 @@
                     "type": "string"
                   },
                   "configuration": {
-                    "$ref": "#/components/schemas/Read101eb0184845"
+                    "$ref": "#/components/schemas/Read06ca4d3c22b9"
                   },
                   "configurationVersion": {
                     "type": "number"
@@ -1301,17 +1301,17 @@
         ],
         "additionalProperties": false
       },
-      "Read101eb0184845": {
+      "Read06ca4d3c22b9": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read8a21a2b92e4d"
+            "$ref": "#/components/schemas/Read5dff45df5ccb"
           }
         ]
       },
-      "Read8a21a2b92e4d": {
+      "Read5dff45df5ccb": {
         "type": "object",
         "properties": {
           "name": {
@@ -1401,7 +1401,7 @@
             "$ref": "#/components/schemas/Read5f151e532958"
           },
           "branding": {
-            "$ref": "#/components/schemas/Read5ab2db77dabd"
+            "$ref": "#/components/schemas/Read5a9de05d7a00"
           },
           "draftPreset": {
             "$ref": "#/components/schemas/Readb9af2e5247e0"
@@ -1414,6 +1414,12 @@
           },
           "seasonSettings": {
             "$ref": "#/components/schemas/Read90d9a33c81ea"
+          },
+          "community": {
+            "$ref": "#/components/schemas/Readc128a9278cdf"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/Readfb6ca152ca03"
           },
           "rosterCapacity": {
             "anyOf": [
@@ -4116,11 +4122,18 @@
         ],
         "additionalProperties": false
       },
-      "Read5ab2db77dabd": {
+      "Read5a9de05d7a00": {
         "type": "object",
         "properties": {
           "logo": {
-            "$ref": "#/components/schemas/Read23fb18671aa9"
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
           },
           "background": {
             "anyOf": [
@@ -4128,13 +4141,19 @@
                 "type": "null"
               },
               {
-                "type": "string",
-                "const": "/oclr-s11-website-background.webp"
+                "type": "string"
               }
             ]
           },
           "keyVisual": {
-            "$ref": "#/components/schemas/Read789fefbfbc20"
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
           }
         },
         "required": [
@@ -4143,108 +4162,6 @@
           "keyVisual"
         ],
         "additionalProperties": false
-      },
-      "Read23fb18671aa9": {
-        "anyOf": [
-          {
-            "type": "null"
-          },
-          {
-            "type": "string",
-            "const": "/oclr-s11-square-logo.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s10/thumbnail.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s9/thumbnail.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s8/thumbnail.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s7/key-visual.jpg"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s6/key-visual.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s5/key-visual.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s4/key-visual.avif"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s3/key-visual.avif"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s2/key-visual.avif"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s1/key-visual.webp"
-          }
-        ]
-      },
-      "Read789fefbfbc20": {
-        "anyOf": [
-          {
-            "type": "null"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s10/thumbnail.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s9/thumbnail.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s8/thumbnail.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s7/key-visual.jpg"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s6/key-visual.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s5/key-visual.webp"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s4/key-visual.avif"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s3/key-visual.avif"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s2/key-visual.avif"
-          },
-          {
-            "type": "string",
-            "const": "/archive/s1/key-visual.webp"
-          },
-          {
-            "type": "string",
-            "const": "/oclr-s11-key-visual.webp"
-          }
-        ]
       },
       "Readfdab20885968": {
         "anyOf": [
@@ -4514,6 +4431,166 @@
         },
         "required": [],
         "additionalProperties": false
+      },
+      "Readc128a9278cdf": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "$ref": "#/components/schemas/Read29fb55ebfded"
+          }
+        ]
+      },
+      "Read29fb55ebfded": {
+        "type": "object",
+        "properties": {
+          "qq": {
+            "$ref": "#/components/schemas/Read8ebcc3c0cf25"
+          },
+          "discord": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "Read8ebcc3c0cf25": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "href"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Readfb6ca152ca03": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "type": "null"
+          },
+          {
+            "$ref": "#/components/schemas/Read8ba9678cbdd5"
+          }
+        ]
+      },
+      "Read8ba9678cbdd5": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "appearance": {
+            "$ref": "#/components/schemas/Read14d957edbabf"
+          }
+        },
+        "required": [
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "Read14d957edbabf": {
+        "anyOf": [
+          {
+            "type": "null",
+            "x-oclr-undefined": true
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "string",
+            "const": "nebula-bloom"
+          },
+          {
+            "type": "string",
+            "const": "skyline-pop"
+          },
+          {
+            "type": "string",
+            "const": "glacier-blue"
+          },
+          {
+            "type": "string",
+            "const": "sakura-circuit"
+          },
+          {
+            "type": "string",
+            "const": "graphite-arena"
+          },
+          {
+            "type": "string",
+            "const": "orbital-pulse"
+          },
+          {
+            "type": "string",
+            "const": "prism-overture"
+          },
+          {
+            "type": "string",
+            "const": "azure-brush"
+          },
+          {
+            "type": "string",
+            "const": "frost-waltz"
+          },
+          {
+            "type": "string",
+            "const": "verdant-prelude"
+          },
+          {
+            "type": "string",
+            "const": "chromatic-origins"
+          }
+        ]
       },
       "Read9d043f4f751e": {
         "anyOf": [
@@ -12766,7 +12843,7 @@
             "$ref": "#/components/schemas/Readab8799e08222"
           },
           "edition": {
-            "$ref": "#/components/schemas/Read22a1ad4b5295"
+            "$ref": "#/components/schemas/Readf7849ef90edf"
           },
           "revision": {
             "type": "number"
@@ -12827,7 +12904,7 @@
         ],
         "additionalProperties": false
       },
-      "Read22a1ad4b5295": {
+      "Readf7849ef90edf": {
         "type": "object",
         "properties": {
           "slug": {
@@ -12847,7 +12924,7 @@
             ]
           },
           "branding": {
-            "$ref": "#/components/schemas/Read5ab2db77dabd"
+            "$ref": "#/components/schemas/Read5a9de05d7a00"
           },
           "published": {
             "type": "boolean"
@@ -12904,6 +12981,12 @@
           },
           "seasonSettings": {
             "$ref": "#/components/schemas/Read90d9a33c81ea"
+          },
+          "community": {
+            "$ref": "#/components/schemas/Readc128a9278cdf"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/Readfb6ca152ca03"
           },
           "defaultAppearance": {
             "$ref": "#/components/schemas/Read0cdca1ea8fa1"
@@ -38757,7 +38840,7 @@
       "post": {
         "operationId": "changeTournament",
         "summary": "Change tournament settings or correct historical archive evidence",
-        "description": "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. Registration enablement, operational pause and tournament visibility have separate commands. Ending a started registration window sets its cutoff to the server time and retains its withdrawal cutoff. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
+        "description": "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. General settings accept optional base64 JPEG, PNG or WebP artwork up to 5 MiB combined. Uploaded references can only be retained in their existing slot. Registration enablement, operational pause and tournament visibility have separate commands. Ending a started registration window sets its cutoff to the server time and retains its withdrawal cutoff. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
         "security": [
           {
             "browserSession": []
@@ -38789,7 +38872,7 @@
         ],
         "requestBody": {
           "required": true,
-          "x-max-body-bytes": 524288,
+          "x-max-body-bytes": 8388608,
           "content": {
             "application/json": {
               "schema": {
@@ -41106,19 +41189,28 @@
                           "logo": {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "/oclr-s11-square-logo.webp",
-                                  "/archive/s10/thumbnail.webp",
-                                  "/archive/s9/thumbnail.webp",
-                                  "/archive/s8/thumbnail.webp",
-                                  "/archive/s7/key-visual.jpg",
-                                  "/archive/s6/key-visual.webp",
-                                  "/archive/s5/key-visual.webp",
-                                  "/archive/s4/key-visual.avif",
-                                  "/archive/s3/key-visual.avif",
-                                  "/archive/s2/key-visual.avif",
-                                  "/archive/s1/key-visual.webp"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "/oclr-s11-square-logo.webp",
+                                      "/archive/s10/thumbnail.webp",
+                                      "/archive/s9/thumbnail.webp",
+                                      "/archive/s8/thumbnail.webp",
+                                      "/archive/s7/key-visual.jpg",
+                                      "/archive/s6/key-visual.webp",
+                                      "/archive/s5/key-visual.webp",
+                                      "/archive/s4/key-visual.avif",
+                                      "/archive/s3/key-visual.avif",
+                                      "/archive/s2/key-visual.avif",
+                                      "/archive/s1/key-visual.webp"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "maxLength": 160,
+                                    "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                                  }
                                 ]
                               },
                               {
@@ -41129,9 +41221,18 @@
                           "background": {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "/oclr-s11-website-background.webp"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "/oclr-s11-website-background.webp"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "maxLength": 160,
+                                    "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                                  }
                                 ]
                               },
                               {
@@ -41142,19 +41243,28 @@
                           "keyVisual": {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "/oclr-s11-key-visual.webp",
-                                  "/archive/s10/thumbnail.webp",
-                                  "/archive/s9/thumbnail.webp",
-                                  "/archive/s8/thumbnail.webp",
-                                  "/archive/s7/key-visual.jpg",
-                                  "/archive/s6/key-visual.webp",
-                                  "/archive/s5/key-visual.webp",
-                                  "/archive/s4/key-visual.avif",
-                                  "/archive/s3/key-visual.avif",
-                                  "/archive/s2/key-visual.avif",
-                                  "/archive/s1/key-visual.webp"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "/oclr-s11-key-visual.webp",
+                                      "/archive/s10/thumbnail.webp",
+                                      "/archive/s9/thumbnail.webp",
+                                      "/archive/s8/thumbnail.webp",
+                                      "/archive/s7/key-visual.jpg",
+                                      "/archive/s6/key-visual.webp",
+                                      "/archive/s5/key-visual.webp",
+                                      "/archive/s4/key-visual.avif",
+                                      "/archive/s3/key-visual.avif",
+                                      "/archive/s2/key-visual.avif",
+                                      "/archive/s1/key-visual.webp"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "maxLength": 160,
+                                    "pattern": "^\\/api\\/tournaments\\/[a-z0-9]+(?:-[a-z0-9]+)*\\/artwork\\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\\.webp$"
+                                  }
                                 ]
                               },
                               {
@@ -41201,6 +41311,30 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "artworkUploads": {
+                        "type": "object",
+                        "properties": {
+                          "logo": {
+                            "type": "string",
+                            "minLength": 4,
+                            "maxLength": 6990508,
+                            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                          },
+                          "background": {
+                            "type": "string",
+                            "minLength": 4,
+                            "maxLength": 6990508,
+                            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                          },
+                          "keyVisual": {
+                            "type": "string",
+                            "minLength": 4,
+                            "maxLength": 6990508,
+                            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                          }
+                        },
+                        "additionalProperties": false
                       },
                       "streamerRooms": {
                         "maxItems": 128,
@@ -41310,6 +41444,106 @@
                           }
                         },
                         "additionalProperties": false
+                      },
+                      "community": {
+                        "type": "object",
+                        "properties": {
+                          "qq": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[1-9]\\d{4,11}$"
+                                  },
+                                  "href": {
+                                    "type": "string",
+                                    "maxLength": 512,
+                                    "pattern": "^https:\\/\\/qm\\.qq\\.com\\/q\\/[a-zA-Z0-9_-]+\\/?$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "href"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "discord": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 512,
+                                "pattern": "^https:\\/\\/(?:discord\\.gg\\/|discord\\.com\\/invite\\/)[\\w-]+\\/?$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "timeline": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "start": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "end": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "appearance": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "nebula-bloom",
+                                      "skyline-pop",
+                                      "glacier-blue",
+                                      "sakura-circuit",
+                                      "graphite-arena",
+                                      "orbital-pulse",
+                                      "prism-overture",
+                                      "azure-brush",
+                                      "frost-waltz",
+                                      "verdant-prelude",
+                                      "chromatic-origins"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "start"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "status": {
                         "type": "string",

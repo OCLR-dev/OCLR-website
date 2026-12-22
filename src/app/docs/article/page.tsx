@@ -12,6 +12,10 @@ export default async function Page() {
   const tr = await getAppTranslations();
   return remotePage(async () => {
     const selected = featuredEdition(await frontendTournaments());
-    return <WikiDocument article={wikiArticles(tr, selected?.slug)[0]} />;
+    return (
+      <WikiDocument
+        article={wikiArticles(tr, selected?.slug, selected?.community)[0]}
+      />
+    );
   });
 }

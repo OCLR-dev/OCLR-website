@@ -3,6 +3,7 @@ import { appearanceLabel } from "../../src/i18n/appearance";
 import {
   axisFraction,
   buildPlayerTimeline,
+  buildPlayerTimelineViews,
   logAxisFraction,
   readSeasonWindows,
   seasonAppearanceFor,
@@ -327,6 +328,99 @@ describe("buildPlayerTimeline", () => {
       windows,
     });
     expect(timeline.spans[0].editionSlug).toBe("oclr-s9");
+  });
+
+  it("uses the published dates and season themes in both timeline views", () => {
+    const player = edition("S12", "12", ["2027-03-11T12:00:00Z"]);
+    const timeline = buildPlayerTimelineViews({
+      editions: [player],
+      participatedEditions: [player],
+      selectableSlugs: ["s12"],
+      editionPool: [
+        {
+          slug: "s11",
+          season: "11",
+          timeline: {
+            start: "2026-12-02",
+            end: "2027-01-12",
+            appearance: "glacier-blue",
+          },
+        },
+        {
+          slug: "s12",
+          season: "12",
+          timeline: { start: "2027-03-01", appearance: "nebula-bloom" },
+        },
+        {
+          slug: "s13",
+          season: "13",
+          published: false,
+          timeline: { start: "2027-04-01", appearance: "skyline-pop" },
+          registrationClose: "2027-03-30",
+        },
+      ],
+      now: new Date("2028-01-01T00:00:00Z"),
+    });
+    const expected = [
+      expect.objectContaining({
+        season: 11,
+        editionSlug: "s11",
+        start: "2026-12-02T00:00:00.000Z",
+        end: "2027-01-12T23:59:59.999Z",
+        appearance: "glacier-blue",
+        point: false,
+      }),
+      expect.objectContaining({
+        season: 12,
+        editionSlug: "s12",
+        start: "2027-03-01T00:00:00.000Z",
+        point: true,
+        provisional: false,
+        appearance: "nebula-bloom",
+        artwork: null,
+      }),
+    ];
+    const all = timeline.spans.slice(0, timeline.allSpanCount);
+    const selected =
+      timeline.byEdition.s12?.map((i) => timeline.spans[i]) ?? all;
+    for (const spans of [all, selected])
+      expect(spans.filter((span) => span.season >= 11)).toEqual(expected);
+  });
+
+  it("preserves the historical point for a private override and uses published defaults when needed", () => {
+    const model = buildPlayerTimeline({
+      editions: [],
+      editionPool: [
+        {
+          slug: "s11",
+          season: "11",
+          published: false,
+          timeline: { start: "2027-01-01", appearance: "glacier-blue" },
+        },
+        {
+          slug: "s12",
+          season: "12",
+          defaultAppearance: "glacier-blue",
+          timeline: { start: "2027-02-01" },
+        },
+        {
+          slug: "s13",
+          season: "13",
+          defaultAppearance: "retro-arcade",
+          timeline: { start: "2027-04-01" },
+        },
+      ],
+    });
+    expect(model.spans.filter((span) => span.season >= 11)).toMatchObject([
+      {
+        season: 11,
+        editionSlug: null,
+        start: "2026-11-26T00:00:00.000Z",
+        appearance: "nebula-bloom",
+      },
+      { season: 12, appearance: "glacier-blue" },
+      { season: 13, appearance: null, artwork: null },
+    ]);
   });
 
   it("orders marks joined, last seen and updated, dropping unknown dates", () => {

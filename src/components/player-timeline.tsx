@@ -125,7 +125,10 @@ export function PlayerTimeline({ timeline }: { timeline: PlayerTimeline }) {
 
   const seasonTitle = (span: TimelineSpan) =>
     span.appearance
-      ? appearanceLabel(span.appearance, tr)
+      ? appearanceLabel(span.appearance, tr).replace(
+          /^S\d+(?=\s*·)/,
+          `S${span.season}`,
+        )
       : (span.editionName ?? `S${span.season}`);
 
   const spanDetail = (span: TimelineSpan) =>

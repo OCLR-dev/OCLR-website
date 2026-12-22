@@ -121,6 +121,24 @@ After changing a read schema or resource registry, or rebasing or merging `main`
 
 Before adding E2E coverage, explain the missing observable behavior and why it needs a real browser and server. Reuse fixtures for unrelated prerequisites, wait for observable state, and use the viewport supplied by the browser project. Sample shared presentation boundaries once and keep catalog completeness in i18n tests. Merge duplicate checks in both core and full. Record removed cases, surviving coverage, and comparable counts and timings in the PR or linked issue.
 
+### Season rollover regression (#2398)
+
+The [season rollover test](../tests/integration/season-rollover.test.ts) adds one
+continuous integration case where earlier tests covered copying, drafting,
+group results and playoff progression separately. It seeds a synthetic source
+season with one published result, then copies its settings into a private
+edition. The new edition reviews 32 registrations, drafts 16 teams and approves
+24 group fixtures. Each group finishes in reverse input order so an allocation
+based on list position fails. The test checks the 12 qualifying seeds, winner
+and loser paths through 14 playoff matches, one grand final, registration
+closure and a single completion audit. It also checks that the source revision,
+copy digest and published competition stay intact.
+
+With the isolated database migrated as above, run
+`npm test -- tests/integration/season-rollover.test.ts`. The connected workflow
+went from zero to one case, with no existing cases removed. The new case passed
+in 4.94 s including startup on Node.js 24.24.0 and local PostgreSQL 17.
+
 ### Retired player Bloodline coverage (2026-12-01)
 
 Removing the Bloodline section also removes its model and loader suites: 24 cases → 0 (16 model, 8 loader). The retired behavior has no replacement coverage. Reviewed-map relationships remain covered by [the relationship tests](../tests/unit/player-relationships.test.ts), and the i18n module-routing assertion uses the surviving relationships component. Tests and before/after timings were not run under the local resource preference.

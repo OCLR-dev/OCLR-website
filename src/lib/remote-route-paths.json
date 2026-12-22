@@ -109,6 +109,7 @@
     "/api/remote/connection",
     "/api/remote/read/[...path]",
     "/api/teams/[teamId]/avatar",
+    "/api/tournaments/[edition]/artwork/[file]",
     "/api/tournaments/[edition]/awards",
     "/api/tournaments/[edition]/bracket",
     "/api/tournaments/[edition]/draft/captain",

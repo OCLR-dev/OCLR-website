@@ -1,4 +1,7 @@
+import { uploadedArtworkPath } from "./edition-artwork-model";
 import { streamerRoomsSchema } from "./streamer-room-model";
+import { communitySchema } from "./community-model";
+import { editionTimelineSchema, seasonNumber } from "./edition-timeline";
 import { seasonSettingsSchema } from "./season-settings";
 import { createUtcOffsetFormatter } from "./edition-time";
 import { appearances } from "./preferences";
@@ -112,6 +115,11 @@ const keyVisualPaths = [
   "/oclr-s11-key-visual.webp",
   ...archiveArtworkPaths,
 ] as const;
+export const staticBrandingSchema = z.strictObject({
+  logo: z.enum(brandingPaths).nullable(),
+  background: z.enum(["/oclr-s11-website-background.webp"]).nullable(),
+  keyVisual: z.enum(keyVisualPaths).nullable(),
+});
 export const editionSlugSchema = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
@@ -123,9 +131,12 @@ export const editionSchema = z
     season: z.string().trim().min(1).max(40).nullable().default(null),
     branding: z
       .object({
-        logo: z.enum(brandingPaths).nullable(),
-        background: z.enum(["/oclr-s11-website-background.webp"]).nullable(),
-        keyVisual: z.enum(keyVisualPaths).nullable(),
+        logo: z.enum(brandingPaths).or(uploadedArtworkPath).nullable(),
+        background: z
+          .enum(["/oclr-s11-website-background.webp"])
+          .or(uploadedArtworkPath)
+          .nullable(),
+        keyVisual: z.enum(keyVisualPaths).or(uploadedArtworkPath).nullable(),
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
@@ -138,6 +149,8 @@ export const editionSchema = z
     questionTemplate: z.array(questionSchema).max(16).optional(),
     streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),
+    community: communitySchema.optional(),
+    timeline: editionTimelineSchema.nullish(),
     defaultAppearance: z.enum(appearances).nullable().optional(),
     rosterCapacity: z.number().int().min(1).max(256).nullable().optional(),
     coachesEnabled: z.boolean().optional(),
@@ -262,6 +275,13 @@ export const editionSchema = z
     {
       message:
         "Historical archives require a matching completed edition without registration.",
+    },
+  )
+  .refine(
+    (edition) => !edition.timeline || seasonNumber(edition.season) !== null,
+    {
+      path: ["season"],
+      message: "Enter a season number for the player timeline.",
     },
   )
   .refine((edition) => !edition.published || Boolean(edition.summary), {

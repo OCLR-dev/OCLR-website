@@ -183,7 +183,7 @@ export async function remoteMedia(path: string, token?: string) {
     if (!supportsFullSiteRead(response.headers.get(readContractHeader)))
       throw new RemoteDataError("REMOTE_INCOMPATIBLE");
     const type =
-      operation.id === "getTeamAvatar"
+      operation.id === "getTeamAvatar" || operation.id === "getEditionArtwork"
         ? "image/webp"
         : "application/octet-stream";
     if (response.headers.get("content-type") !== type)

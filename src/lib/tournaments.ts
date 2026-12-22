@@ -1,3 +1,4 @@
+import { prepareArtwork, saveArtwork } from "./edition-artwork";
 import { readCopyPreview, saveCopiedRounds } from "./season-copy-server";
 import { selectedOptions } from "./season-copy";
 import { assertPlayoffTemplateChange } from "./playoff-operations";
@@ -163,6 +164,8 @@ export async function tournamentCommand(
   invalid(parsed);
   if (!parsed.success) throw new HttpError(400, "Invalid settings.");
   const c = parsed.data;
+  const images =
+    c.action === "general" ? await prepareArtwork(c.artworkUploads) : {};
   if (c.action === "resolve-archive-staff") {
     const { lookupArchiveStaffIdentity } =
       await import("./archive-staff-identity");
@@ -488,6 +491,8 @@ export async function tournamentCommand(
     if (c.action === "general")
       next = {
         ...e,
+        ...(c.community !== undefined && { community: c.community }),
+        ...(c.timeline !== undefined && { timeline: c.timeline }),
         ...(c.seasonSettings && {
           seasonSettings: { ...e.seasonSettings, ...c.seasonSettings },
         }),
@@ -506,7 +511,7 @@ export async function tournamentCommand(
           ? { ezScoreMultiplier: c.ezScoreMultiplier }
           : {}),
         timeZone: c.timeZone,
-        branding: c.branding,
+        branding: await saveArtwork(tx, e, c.branding, images),
         ...(c.defaultAppearance !== undefined
           ? { defaultAppearance: c.defaultAppearance }
           : {}),

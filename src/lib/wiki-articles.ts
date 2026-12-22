@@ -1,3 +1,4 @@
+import type { Community } from "./community-model";
 import { seasonCommunity } from "./season-community";
 import type { AppTranslator } from "@/i18n/translate";
 
@@ -36,8 +37,12 @@ export type WikiArticle = {
   source?: { title: string; author: string; date: string; href: string };
 };
 
-export function wikiArticles(tr: AppTranslator, slug?: string): WikiArticle[] {
-  const { qq, discord } = seasonCommunity(slug);
+export function wikiArticles(
+  tr: AppTranslator,
+  slug?: string,
+  links?: Community,
+): WikiArticle[] {
+  const { qq, discord } = seasonCommunity(slug, links);
   return [
     {
       slug: "introduction",
@@ -84,13 +89,9 @@ export function wikiArticles(tr: AppTranslator, slug?: string): WikiArticle[] {
           title: "找到赛事社区",
           paragraphs: [
             ...(qq ? [[{ label: `QQ群：${qq.id}`, href: qq.href }]] : []),
-            [
-              "Discord：",
-              {
-                label: discord,
-                href: discord,
-              },
-            ],
+            ...(discord
+              ? [["Discord：", { label: discord, href: discord }]]
+              : []),
             tr(
               "The community shares tournament announcements, team discussions and everyday chat. Open the {informationPage} at the top of the page for this season's registration and stages.",
               { informationPage: tr("Information page") },

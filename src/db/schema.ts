@@ -3689,6 +3689,18 @@ export const osuImagePolicies = pgTable("osu_image_policies", {
 const imageBytes = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => "bytea",
 });
+export const editionArtwork = pgTable(
+  "edition_artwork",
+  {
+    editionSlug: text("edition_slug")
+      .notNull()
+      .references(() => editionState.slug, { onDelete: "cascade" }),
+    slot: text("slot").$type<import("../lib/edition-artwork-model").ArtworkSlot>().notNull(),
+    id: uuid("id").notNull().unique(),
+    image: imageBytes("image").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.editionSlug, t.slot] })],
+);
 export const osuCachedImages = pgTable(
   "osu_cached_images",
   {

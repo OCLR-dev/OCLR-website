@@ -1,4 +1,8 @@
 "use client";
+import { useArtworkFiles } from "./use-artwork-files";
+import { isUploadedArtwork } from "@/lib/edition-artwork-model";
+import { CommunityEditor, useCommunity } from "./community-editor";
+import { TimelineEditor, useTimeline } from "./timeline-editor";
 import { StreamerRoomsEditor, useStreamerRooms } from "./streamer-rooms-editor";
 import { seasonSettings, type SeasonSettings } from "@/lib/season-settings";
 import { CopyFields } from "./season-copy-fields";
@@ -67,6 +71,8 @@ type Identity = Pick<
 >;
 
 function IdentityFields({
+  artwork,
+  savedBranding,
   value,
   onChange,
   published,
@@ -75,6 +81,8 @@ function IdentityFields({
   appearanceSection,
 }: {
   published: boolean;
+  artwork: ReturnType<typeof useArtworkFiles>;
+  savedBranding: Identity["branding"];
   value: Identity;
   onChange: (value: Identity) => void;
   children: ReactNode;
@@ -168,96 +176,149 @@ function IdentityFields({
           </div>
         </div>
         {appearanceSection}
+        <p className="small muted">
+          {tr(
+            "Save up to 5 MB of still JPEG, PNG or WebP images at once. Logos are cropped to a square.",
+          )}
+        </p>
+        {artwork.tooLarge && (
+          <p className="error-text" role="alert">
+            {tr("Choose up to 5 MB of artwork per save.")}
+          </p>
+        )}
         <div className="settings-artwork-grid">
-          {assets.map((asset) => (
-            <div key={asset.key} className={styles.artworkTile}>
-              <label className="field">
-                <span>{asset.label}</span>
-                <select
-                  value={value.branding[asset.key] ?? ""}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      branding: {
-                        ...value.branding,
-                        [asset.key]: e.target.value || null,
-                      },
-                    })
-                  }
-                >
-                  <option value="">{tr("No edition artwork")}</option>
-                  {(asset.key === "logo" || asset.key === "keyVisual") && (
-                    <>
-                      <option value="/archive/s10/thumbnail.webp">
-                        {tr("OCLR Season 10 — ")}
-                        {asset.label}
+          {assets.map((asset) => {
+            const local = artwork.files[asset.key];
+            const source = local?.preview ?? value.branding[asset.key];
+            const existing = savedBranding[asset.key];
+            return (
+              <div key={asset.key} className={styles.artworkTile}>
+                <label className="field">
+                  <span>{asset.label}</span>
+                  <select
+                    value={
+                      local?.preview ? "new" : (value.branding[asset.key] ?? "")
+                    }
+                    onChange={(e) => {
+                      artwork.choose(asset.key);
+                      onChange({
+                        ...value,
+                        branding: {
+                          ...value.branding,
+                          [asset.key]: e.target.value || null,
+                        },
+                      });
+                    }}
+                  >
+                    {local?.preview && (
+                      <option value="new" disabled>
+                        {tr("New upload")}
                       </option>
-                      <option value="/archive/s9/thumbnail.webp">
-                        {tr("OCLR Season 9 — ")}
-                        {asset.label}
-                      </option>
-                      <option value="/archive/s8/thumbnail.webp">
-                        {tr("OCLR Season 8 — ")}
-                        {asset.label}
-                      </option>
-                    </>
-                  )}
-                  {(asset.key === "logo" || asset.key === "keyVisual") && (
-                    <>
-                      <option value="/archive/s1/key-visual.webp">
-                        {tr("OCLR Season 1 — ")}
-                        {asset.label}
-                      </option>
-                      <option value="/archive/s2/key-visual.avif">
-                        {tr("OCLR Season 2 — ")}
-                        {asset.label}
-                      </option>
-                      <option value="/archive/s3/key-visual.avif">
-                        {tr("OCLR Season 3 — ")}
-                        {asset.label}
-                      </option>
-                      <option value="/archive/s4/key-visual.avif">
-                        {tr("OCLR Season 4 — ")}
-                        {asset.label}
-                      </option>
-                      <option value="/archive/s5/key-visual.webp">
-                        {tr("OCLR Season 5 (β) — ")}
-                        {asset.label}
-                      </option>
-                      <option value="/archive/s6/key-visual.webp">
-                        {tr("OCLR Season 6 — ")}
-                        {asset.label}
-                      </option>
-                      <option value="/archive/s7/key-visual.jpg">
-                        {tr("OCLR Season 7 — ")}
-                        {asset.label}
-                      </option>
-                    </>
-                  )}
-                  <option value={asset.path}>
-                    {tr("OCLR Season 11 — ")}
-                    {asset.label}
-                  </option>
-                </select>
-              </label>
-              <div className={styles.artworkFrame}>
-                {value.branding[asset.key] ? (
-                  <Image
-                    className="settings-artwork-preview"
-                    src={value.branding[asset.key]!}
-                    alt={asset.label}
-                    width={240}
-                    height={135}
-                    unoptimized
+                    )}
+                    {existing && isUploadedArtwork(existing) && (
+                      <option value={existing}>{tr("Current upload")}</option>
+                    )}
+                    <option value="">{tr("No edition artwork")}</option>
+                    {(asset.key === "logo" || asset.key === "keyVisual") && (
+                      <>
+                        <option value="/archive/s10/thumbnail.webp">
+                          {tr("OCLR Season 10 — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s9/thumbnail.webp">
+                          {tr("OCLR Season 9 — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s8/thumbnail.webp">
+                          {tr("OCLR Season 8 — ")}
+                          {asset.label}
+                        </option>
+                      </>
+                    )}
+                    {(asset.key === "logo" || asset.key === "keyVisual") && (
+                      <>
+                        <option value="/archive/s1/key-visual.webp">
+                          {tr("OCLR Season 1 — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s2/key-visual.avif">
+                          {tr("OCLR Season 2 — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s3/key-visual.avif">
+                          {tr("OCLR Season 3 — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s4/key-visual.avif">
+                          {tr("OCLR Season 4 — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s5/key-visual.webp">
+                          {tr("OCLR Season 5 (β) — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s6/key-visual.webp">
+                          {tr("OCLR Season 6 — ")}
+                          {asset.label}
+                        </option>
+                        <option value="/archive/s7/key-visual.jpg">
+                          {tr("OCLR Season 7 — ")}
+                          {asset.label}
+                        </option>
+                      </>
+                    )}
+                    <option value={asset.path}>
+                      {tr("OCLR Season 11 — ")}
+                      {asset.label}
+                    </option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{tr("Upload {asset}", { asset: asset.label })}</span>
+                  <input
+                    type="file"
+                    className={styles.artworkInput}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) artwork.choose(asset.key, file);
+                      event.target.value = "";
+                    }}
                   />
-                ) : (
-                  <span className={styles.artworkEmpty}>
-                    {tr("No edition artwork")}
-                  </span>
+                </label>
+                {local?.error && (
+                  <p role="alert" className="error-text">
+                    {local.error}
+                  </p>
                 )}
+                {(local?.preview || local?.error) && (
+                  <button
+                    type="button"
+                    className={controls.secondary}
+                    onClick={() => artwork.choose(asset.key)}
+                  >
+                    {tr("Discard upload")}
+                  </button>
+                )}
+                <div className={styles.artworkFrame} aria-busy={local?.pending}>
+                  {source ? (
+                    <Image
+                      className="settings-artwork-preview"
+                      src={source}
+                      alt={asset.label}
+                      width={240}
+                      height={135}
+                      unoptimized
+                    />
+                  ) : (
+                    <span className={styles.artworkEmpty}>
+                      {tr("No edition artwork")}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </fieldset>
     </>
@@ -529,6 +590,9 @@ function General({ data, saved }: EditorProps) {
     seasonSettings: { ...data.edition.seasonSettings, ...changes },
   });
   const rooms = useStreamerRooms(data.edition);
+  const artwork = useArtworkFiles();
+  const community = useCommunity(data.edition);
+  const timeline = useTimeline(data.edition, value.season, data.revision);
   const [status, setStatus] = useState(data.edition.status);
   const [rosterCapacity, setRosterCapacity] = useState(
     data.edition.rosterCapacity?.toString() ?? "",
@@ -566,6 +630,8 @@ function General({ data, saved }: EditorProps) {
     <ReadOnlyFields>
       <section className={`general-settings form-stack ${styles.sectionStack}`}>
         <IdentityFields
+          artwork={artwork}
+          savedBranding={data.edition.branding}
           value={value}
           onChange={setValue}
           published={data.edition.published}
@@ -711,6 +777,8 @@ function General({ data, saved }: EditorProps) {
             )}
           </fieldset>
         )}
+        <TimelineEditor {...timeline} />
+        <CommunityEditor {...community} />
         <StreamerRoomsEditor {...rooms} />
         <div className={styles.generalCards}>
           <fieldset className="settings-card form-stack">
@@ -828,6 +896,9 @@ function General({ data, saved }: EditorProps) {
             status,
             ...(Object.keys(changes).length ? { seasonSettings: changes } : {}),
             ...rooms.fields,
+            ...timeline.fields,
+            ...community.fields,
+            ...artwork.fields,
             coachesEnabled,
             fmPolicy,
             ezScoreMultiplier:
@@ -845,7 +916,13 @@ function General({ data, saved }: EditorProps) {
             defaultAppearance: appearance === "site" ? null : appearance,
           }}
           label={tr("Save general settings")}
-          disabled={!validEzMultiplier || !rooms.valid}
+          disabled={
+            !artwork.valid ||
+            !validEzMultiplier ||
+            !rooms.valid ||
+            !timeline.valid ||
+            !community.valid
+          }
           confirmation={
             status === "completed" && data.edition.status !== "completed"
           }

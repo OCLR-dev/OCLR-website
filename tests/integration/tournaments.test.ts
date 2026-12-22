@@ -11,6 +11,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { assertTestDatabase } from "../database";
 import { db, closeDb } from "../../src/db";
 import { syntheticRefereePolicy } from "../fixtures/referee";
+import { publicConfigurationModel } from "../../src/lib/frontend-read-models";
+import sharp from "sharp";
+import { readApiRoute } from "../../src/lib/read-api";
+import { readArtwork } from "../../src/lib/edition-artwork";
 import { previewCopy } from "../../src/lib/season-copy-server";
 import { createTournament, tournamentCommand } from "../../src/lib/tournaments";
 import {
@@ -174,6 +178,183 @@ describe.skipIf(!url)("authoritative tournament edition storage", () => {
     });
     expect(await auditEvents()).toHaveLength(1);
     expect((await previewCopy(admin, source)).digest).toBe(digest);
+  });
+  it("stores normalized artwork with the revision, gates reads and invalidates replaced references", async () => {
+    await create();
+    const logo = await sharp({
+      create: { width: 80, height: 40, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+    const upload = {
+      ...fields,
+      status: "upcoming",
+      artworkUploads: { logo: logo.toString("base64") },
+    };
+    const invalid = { ...upload, artworkUploads: { logo: "YWJj" } };
+    await expect(change(0, "general", invalid)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      tournamentCommand(mapper, "s12", {
+        ...upload,
+        action: "general",
+        confirmed: true,
+        expectedRevision: 0,
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    const { edition: saved } = await change(0, "general", upload);
+    const url = saved.branding.logo!;
+    const id = url.split("/").at(-1)!.split(".")[0];
+    const media = () =>
+      readApiRoute(
+        new Request(origin + "/api/v1/media/tournaments/s12/artwork/" + id),
+      );
+    expect((await media()).status).toBe(404);
+    await expect(
+      readArtwork("s12", id, async () => mapper),
+    ).rejects.toMatchObject({ status: 403 });
+    const image = await readArtwork("s12", id, async () => admin);
+    expect(await sharp(image).metadata()).toMatchObject({
+      format: "webp",
+      width: 768,
+      height: 768,
+    });
+    await expect(change(0, "general", upload)).rejects.toMatchObject({
+      status: 409,
+    });
+    await change(1, "publication", { published: true });
+    const response = await media();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/webp");
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(image);
+    const { revision, digest, options } = await previewCopy(admin, "s12");
+    expect(options.branding.branding.logo).toBeNull();
+    const target = await createTournament(admin, {
+      slug: "s13",
+      season: "13",
+      name: "Next season",
+      copy: { source: "s12", revision, digest, sections: ["branding"] },
+      confirmed: true,
+    });
+    expect(target.edition.branding.logo).toBeNull();
+    await expect(
+      tournamentCommand(admin, "s13", {
+        ...fields,
+        branding: saved.branding,
+        status: "upcoming",
+        confirmed: true,
+        action: "general",
+        expectedRevision: 0,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    const replace = await change(2, "general", {
+      ...upload,
+      branding: saved.branding,
+    });
+    expect(replace.edition.branding.logo).not.toBe(url);
+    expect((await media()).status).toBe(404);
+    const nextId = replace.edition.branding
+      .logo!.split("/")
+      .at(-1)!
+      .split(".")[0];
+    await change(3, "publication", { published: false });
+    await expect(
+      readArtwork("s12", nextId, async () => null),
+    ).rejects.toMatchObject({ status: 404 });
+    await change(4, "general", { ...fields, status: "upcoming" });
+    await expect(
+      readArtwork("s12", nextId, async () => admin),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(JSON.stringify(await auditEvents())).not.toContain(
+      upload.artworkUploads.logo,
+    );
+  });
+  it("publishes only the selected season invitations, supports withdrawal and excludes invitations from copies", async () => {
+    const community = {
+      qq: { id: "123456", href: "https://qm.qq.com/q/TestQQ" },
+      discord: "https://discord.gg/test-12",
+    };
+    const general = { ...fields, status: "upcoming", community };
+    const record = async () =>
+      (await publicTournamentListModel()).find((r) => r.slug === "s12");
+    await create();
+    for (const invite of [
+      "https://discord.gg.evil.test/a",
+      "http://discord.gg/a",
+      "https://discord.gg/a?redirect=evil",
+      "https://secret@discord.gg/a",
+    ]) {
+      await expect(
+        change(0, "general", { ...general, community: { discord: invite } }),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    await change(0, "general", general);
+    expect(await record()).toBeUndefined();
+    await change(1, "publication", { published: true });
+    expect((await record())?.community).toEqual(community);
+    const { revision, digest } = await previewCopy(admin, "s12");
+    const draft = await createTournament(admin, {
+      slug: "s13",
+      season: "13",
+      name: "New",
+      copy: {
+        source: "s12",
+        revision,
+        digest,
+        sections: ["general", "branding"],
+      },
+      confirmed: true,
+    });
+    expect(draft.edition.community).toBeUndefined();
+    await change(2, "general", {
+      ...general,
+      community: { qq: null, discord: null },
+    });
+    expect((await record())?.community).toEqual({ qq: null, discord: null });
+    await change(3, "publication", { published: false });
+    expect(await record()).toBeUndefined();
+  });
+  it("checks the timeline and only releases it with its edition", async () => {
+    await create();
+    const general = { ...fields, status: "upcoming" };
+    const timeline = {
+      start: "2027-02-28",
+      end: "2027-03-21",
+      appearance: "nebula-bloom",
+    };
+    for (const invalid of [
+      { ...timeline, end: "2027-02-27" },
+      { ...timeline, start: "2027-02-29" },
+      { ...timeline, appearance: "retro-arcade" },
+      { ...timeline, appearance: "unregistered" },
+    ]) {
+      await expect(
+        change(0, "general", { ...general, timeline: invalid }),
+      ).rejects.toMatchObject({ status: 400 });
+    }
+    await expect(
+      change(0, "general", { ...general, timeline, season: null }),
+    ).rejects.toMatchObject({ status: 400 });
+    const saved = await change(0, "general", { ...general, timeline });
+    expect(saved.edition.timeline).toEqual(timeline);
+    await expect(publicConfigurationModel("s12")).rejects.toMatchObject({
+      status: 404,
+    });
+    await change(1, "publication", { published: true });
+    expect((await publicConfigurationModel("s12")).edition.timeline).toEqual(
+      timeline,
+    );
+    expect(
+      (await publicTournamentListModel()).find((row) => row.slug === "s12")
+        ?.timeline,
+    ).toEqual(timeline);
+    await change(2, "general", { ...general, summary: "Changed summary" });
+    expect((await getPublicEdition("s12"))?.timeline).toEqual(timeline);
+    await change(3, "general", { ...general, timeline: null });
+    expect(
+      (await publicConfigurationModel("s12")).edition.timeline,
+    ).toBeUndefined();
   });
   it("keeps the result artwork choice in the published delivery worker", async () => {
     const settings = {

@@ -1,4 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { prepareArtwork } from "../../src/lib/edition-artwork";
+import {
+  artworkPath,
+  artworkUploadLimit,
+} from "../../src/lib/edition-artwork-model";
+import { portableEdition } from "../../src/lib/historical-season-json";
 import sharp from "sharp";
 import {
   editionSchema,
@@ -105,5 +111,57 @@ describe("built-in tournament branding (#356)", () => {
         null,
       ),
     ).toEqual(assets[2]);
+  });
+});
+
+describe("season uploads", () => {
+  it("keeps landscape artwork proportions and rejects oversized or unsupported input", async () => {
+    const picture = (width: number) =>
+      sharp({ create: { width, height: 100, channels: 3, background: "blue" } })
+        .jpeg()
+        .toBuffer()
+        .then((b) => b.toString("base64"));
+    const valid = await picture(200);
+    const { keyVisual } = await prepareArtwork({ keyVisual: valid });
+    expect(await sharp(keyVisual).metadata()).toMatchObject({
+      width: 200,
+      height: 100,
+      format: "webp",
+    });
+    await expect(
+      prepareArtwork({ background: await picture(4097) }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      prepareArtwork({
+        logo: Buffer.from('<svg width="1" height="1"></svg>').toString(
+          "base64",
+        ),
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      prepareArtwork({
+        logo: valid,
+        background: Buffer.alloc(artworkUploadLimit).toString("base64"),
+      }),
+    ).rejects.toMatchObject({ status: 413 });
+  });
+  it("limits historical transfers to portable settings and static artwork", () => {
+    const saved = portableEdition({
+      ...edition,
+      branding: {
+        ...edition.branding,
+        logo: artworkPath(edition.slug, crypto.randomUUID()),
+        keyVisual: assets[0].src,
+      },
+      community: { discord: null },
+      questionTemplate: [],
+    });
+    expect(saved.branding).toEqual({
+      logo: null,
+      background: null,
+      keyVisual: assets[0].src,
+    });
+    expect(saved).not.toHaveProperty("community");
+    expect(saved).not.toHaveProperty("questionTemplate");
   });
 });

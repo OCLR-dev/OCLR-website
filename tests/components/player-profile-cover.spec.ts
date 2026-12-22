@@ -159,7 +159,7 @@ test("profile rating notes expose both saved breakdowns below the sticky header"
   const sipNote = await openNoteBelowHeader(page, sip, isMobile);
   await expect(sipNote).toContainText("Overall SIP rating: -4");
   await expect(
-    sipNote.getByText(/S11 CSV · OCLR import time/).locator("time"),
+    sipNote.getByText(/CSV · OCLR import time/).locator("time"),
   ).toHaveAttribute("datetime", "2025-06-01T12:00:00Z");
   await expect(
     sipNote.getByText(/SkillIssue API · OCLR fetch time/).locator("time"),

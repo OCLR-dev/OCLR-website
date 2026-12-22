@@ -108,6 +108,18 @@ export const readOperations: readonly ReadOperation[] = [
       "Public evidence maps a participant's current, historical or joined name to one UID. Names claimed by two participants, private applications and withdrawn publications return NOT_FOUND.",
   },
   {
+    id: "getEditionArtwork",
+    path: "/media/tournaments/{edition}/artwork/{id}",
+    schema: "Site",
+    public: true,
+    scope: "tournaments:read",
+    query: [],
+    issues: [269, 271, 272, 2395],
+    binary: true,
+    description:
+      "Current tournament artwork as WebP (1 MiB maximum). Private previews require private scope and configuration permission.",
+  },
+  {
     id: "getTeamAvatar",
     path: "/media/teams/{id}/avatar",
     schema: "Site",

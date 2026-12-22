@@ -36,6 +36,30 @@ Optional approved editorial content lives in `src/content/announcements.json` (o
 
 About lists active persistent staff grants with public visibility in `/admin/staff`. Newly assigned roles default to public when the Admin confirms the grant (#650); the grant audit records that visibility. Admins can hide or show saved roles separately, with scope authorization and automatic audit events. Editing a role set preserves retained roles’ visibility. Existing grants keep their saved state. Unpublished edition assignments and bootstrap environment accounts never become an automatic public roster; revoked roles disappear on the next read. Public fields are limited to username, osu! profile/avatar and published role/scope. About and Privacy use the same explicitly approved `PRIVACY_CONTACT_OSU_ID`; no separate contact identity is configured in source. Do not infer organizer identity from repository ownership. Participant pages show explicitly published captain identities and finalized published team rosters; they never enumerate individual applications or automatically announce accepted/unpicked players. Public pool disclosure remains a separately approved draft-board setting. Privacy/correction/removal requests use the approved privacy contact.
 
+## Player timeline (#2399)
+
+Edition Admins can set the timeline in General settings. Enter a season number,
+a start date and optionally an end date and a registered season theme. Dates
+cover whole UTC days, including the end date. A single start date appears as
+a point. The end cannot precede the start. The theme applies to the profile
+timeline only. When reusing another season’s theme, the displayed season number
+still belongs to this edition.
+
+Saving uses the existing edition revision and audit checks. Only published
+editions supply overrides to public profiles, the tournament API and remote
+readers. The general settings command accepts an optional `timeline` object
+with `start` and nullable `end` in `YYYY-MM-DD` format and an optional
+`appearance` from [the registered season themes](../src/lib/preferences.ts).
+Omitting the field preserves the saved value. Clearing all three controls
+sends `timeline: null` and restores the default behavior.
+
+The [historical dates and themes](../src/content/season-timeline.json) remain
+available without an override. If the timeline has no explicit theme it can
+use a historical theme or the edition’s season appearance. Profiles without
+cover art fall back to the theme artwork or the standard timeline. Seasons
+without dates in either source use recorded matches when available, then a
+published registration deadline that has passed.
+
 ## Public player directory
 
 ### Player reactions (#969, #1193)

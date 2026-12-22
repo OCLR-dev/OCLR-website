@@ -1,6 +1,7 @@
 "use client";
 import { useAppTranslations } from "@/i18n/shared";
 import type { CopyPreview, Section } from "@/lib/season-copy";
+import { copyWarnings } from "@/lib/season-copy-warnings";
 import controls from "./compact-controls.module.css";
 
 export function CopyFields({
@@ -14,6 +15,7 @@ export function CopyFields({
 }) {
   const tr = useAppTranslations();
   const o = preview.options;
+  const warnings = copyWarnings(preview, sections, tr);
   const { draftPreset, awards, rounds } = preview.advanced;
   const { settings } = o;
   const flag = (value: boolean) => (value ? tr("Enabled") : tr("Disabled"));
@@ -142,6 +144,7 @@ export function CopyFields({
     <fieldset className={`settings-card form-stack ${controls.fields}`}>
       <legend>
         {tr("Copy preview")} · {preview.source} · v{preview.revision}
+        {o.sourceSeason && ` · ${tr("Season")} ${o.sourceSeason}`}
       </legend>
       <p className="small muted">
         {tr(
@@ -181,6 +184,15 @@ export function CopyFields({
           <small className="muted" style={{ overflowWrap: "anywhere" }}>
             {description || tr("Not configured")}
           </small>
+          {warnings.has(key) && (
+            <small role="status" style={{ overflowWrap: "anywhere" }}>
+              {warnings.get(key)?.map((warning) => (
+                <span key={warning} style={{ display: "block" }}>
+                  {warning}
+                </span>
+              ))}
+            </small>
+          )}
         </label>
       ))}
       <p className="small muted">
