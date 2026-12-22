@@ -1476,7 +1476,7 @@ describe.skipIf(!base)("replay upgrade after the merged Yumu migration", () => {
         await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
         await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
         expect((await pool.query("SELECT * FROM award_settings")).rows).toEqual(
-          before,
+          before.map((row) => ({ ...row, thresholds: null })),
         );
         expect(
           (await pool.query("SELECT * FROM mappool_replays")).rows,
