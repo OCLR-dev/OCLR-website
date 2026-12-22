@@ -1,3 +1,6 @@
+import type { PlayoffVersion } from "./playoff-format";
+import { seasonSettings } from "./season-settings";
+
 export type PlayoffPlacementSlot = {
   match: string;
   outcome: "winner" | "loser";
@@ -12,9 +15,9 @@ export type PlayoffPlacement = {
   slots: readonly PlayoffPlacementSlot[];
 };
 
-const placements = new Map<string, readonly PlayoffPlacement[]>([
+const placements = new Map<PlayoffVersion, readonly PlayoffPlacement[]>([
   [
-    "s11",
+    "four-groups-v1",
     [
       {
         id: "placement-9-12",
@@ -80,6 +83,9 @@ const placements = new Map<string, readonly PlayoffPlacement[]>([
   ],
 ]);
 
-export function playoffPlacements(slug: string): readonly PlayoffPlacement[] | undefined {
-  return placements.get(slug);
+export function playoffPlacements(
+  slug: string,
+  version?: PlayoffVersion,
+): readonly PlayoffPlacement[] | undefined {
+  return placements.get(version ?? seasonSettings({ slug }).playoffs);
 }

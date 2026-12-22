@@ -310,17 +310,20 @@ async function editionRecord(
         at: fixture.scheduledAt,
       });
     }
-    if (playoffFormat(slug)) {
-      const place = playoffStandings(slug, competition?.fixtures ?? []).find(
-        (p) => teams.has(p.teamId),
-      );
+    if (playoffFormat(slug, competition?.playoffs)) {
+      const place = playoffStandings(
+        slug,
+        competition?.fixtures ?? [],
+        competition?.playoffs,
+      ).find((p) => teams.has(p.teamId));
       return {
         ...base,
         finish: place
           ? {
-              label: place.start === place.end
-                ? String(place.start)
-                : `${place.start}–${place.end}`,
+              label:
+                place.start === place.end
+                  ? String(place.start)
+                  : `${place.start}–${place.end}`,
               derived: true,
             }
           : null,

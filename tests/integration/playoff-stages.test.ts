@@ -1,3 +1,5 @@
+import { playoffPlacements } from "../../src/lib/playoff-placements";
+import { liveTeamPlacements } from "../../src/lib/team-placement";
 import { playoffCalendar } from "../../src/lib/playoff-calendar";
 import { zonedInstants } from "../../src/lib/edition-time";
 import { seedStoredReview } from "../fixtures/results";
@@ -508,11 +510,25 @@ describe.skipIf(!url)("configured playoffs", () => {
           progressionAcknowledged: true,
         });
       }
-      expect((await readTournament(slug))!.edition.status).toBe("completed");
+      expect((await readTournament(slug))!.edition).toMatchObject({
+        status: "completed",
+        registration: { enabled: false },
+      });
       const { fixtures: publicRows, playoffs } =
         (await publicCompetition(slug))!;
       const final = await row("GF");
       const places = playoffStandings(slug, publicRows, playoffs);
+      expect(playoffPlacements(slug, playoffs)).toHaveLength(7);
+      expect(liveTeamPlacements(publicRows, teams, slug, playoffs).size).toBe(
+        12,
+      );
+      expect(
+        playoffStandings(
+          slug,
+          publicRows.filter((f) => f.label !== "L5"),
+          playoffs,
+        ),
+      ).toEqual([]);
       expect(places[0].teamId).toBe(
         side === "home" ? final.homeTeamId : final.awayTeamId,
       );

@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import type { BracketDisplay, BracketDisplayMatch } from "@/lib/bracket-model";
 import { progressionColumns } from "@/lib/bracket-routing";
+import type { PlayoffVersion } from "@/lib/playoff-format";
 import { playoffPlacements } from "@/lib/playoff-placements";
 import type { EventMatch } from "@/lib/event-preview";
 import { compactDateTime } from "@/lib/edition-time";
@@ -59,6 +60,7 @@ export function EventSchedule({
   groups = [],
   summaryGroups,
   edition,
+  playoffs,
   phases,
   defaultPhase,
   heading = true,
@@ -74,6 +76,7 @@ export function EventSchedule({
   groups?: PublicGroup[];
   summaryGroups?: GroupMembership[];
   edition: string;
+  playoffs?: PlayoffVersion;
   phases?: { id: string; label: string }[];
   defaultPhase?: string;
   heading?: boolean;
@@ -386,7 +389,7 @@ export function EventSchedule({
         }}
         hideGroupTabs
         placements={
-          phase === "knockout" ? playoffPlacements(edition) : undefined
+          phase === "knockout" ? playoffPlacements(edition, playoffs) : undefined
         }
       />
     );
