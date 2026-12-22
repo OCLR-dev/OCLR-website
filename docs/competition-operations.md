@@ -291,10 +291,16 @@ then round their weekly mean half up to nine decimal places. Higher is better;
 percentage output has seven decimals. Missing/unverified scores and all-zero games
 require review rather than fabricated values. Excluded games do not count.
 
-MVP requires at least six appearances; MIP requires five in **both adjacent weeks**
+The default MVP threshold is six appearances. MIP requires five in **both adjacent weeks**
 and positive absolute improvement, from Week 2; Best Rookie requires five and an
 explicit Tier of T4, T5 or below. Awards are independent. Equal metrics remain tied;
 no hidden tiebreak is applied. Unknown Tier is not Rookie eligibility.
+
+Edition Admins can set the three appearance thresholds and first eligible
+Rookie Tier in the weekly award configuration. Each must be a positive integer.
+The released report retains its own thresholds. Changes mark earlier
+calculations stale until reviewed and republished. Migration 0176 leaves existing
+settings unset, preserving the historical default rules and fingerprints.
 
 Only approved, published result revisions feed the calculation. A newer unapproved
 import or correction does not replace the published revision. Admin reviews and

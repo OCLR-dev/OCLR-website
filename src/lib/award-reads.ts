@@ -53,6 +53,7 @@ async function databasePublicAwards(slug: string): Promise<PublicAwards> {
             endsAt: report.endsAt,
             timeZone: report.timeZone,
             policy: report.policy,
+            ...(report.thresholds && { thresholds: report.thresholds }),
             candidates: stale
               ? []
               : report.candidates.flatMap((c) => {

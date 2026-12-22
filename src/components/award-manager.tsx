@@ -14,6 +14,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import { awardTierLabel } from "@/lib/award-tiers";
 import type { awardWorkspace } from "@/lib/award-reads";
 import {
+  defaultAwardThresholds,
   awardValue,
   isMraPolicy,
   type AwardWeek,
@@ -51,6 +52,8 @@ export function AwardManager({ initial }: { initial: Data }) {
   const tr = useAppTranslations();
   const [data, setData] = useState(initial),
     [weeks, setWeeks] = useState<AwardWeek[]>(initial.weeks);
+  const thresholds = data.thresholds ?? defaultAwardThresholds;
+  const [limits, setLimits] = useState(thresholds);
   const [policy, setPolicy] = useState<Policy>(initial.policy);
   const [selected, setSelected] = useState(1),
     [busy, setBusy] = useState(false),
@@ -106,6 +109,7 @@ export function AwardManager({ initial }: { initial: Data }) {
 
   const dirty =
     JSON.stringify(weeks) !== JSON.stringify(data.weeks) ||
+    JSON.stringify(limits) !== JSON.stringify(thresholds) ||
     policy !== data.policy;
 
   const weekMeta = useMemo(() => {
@@ -175,6 +179,7 @@ export function AwardManager({ initial }: { initial: Data }) {
       if (command.action === "configure") {
         setWeeks(result.weeks);
         setPolicy(result.policy);
+        setLimits(result.thresholds ?? defaultAwardThresholds);
       }
       setSelected((current) =>
         result.weeks.some((week: AwardWeek) => week.number === current)
@@ -197,8 +202,9 @@ export function AwardManager({ initial }: { initial: Data }) {
   const isStaleRelease = Boolean(
     release && report && release.fingerprint !== report.fingerprint,
   );
-  const policyLabel =
-    isMraPolicy(policy) ? tr("MRA v4") : tr("Legacy relative-score mean");
+  const policyLabel = isMraPolicy(policy)
+    ? tr("MRA v4")
+    : tr("Legacy relative-score mean");
 
   const candidatesWithNames = useMemo(
     () =>
@@ -448,21 +454,30 @@ export function AwardManager({ initial }: { initial: Data }) {
                       {
                         kind: "mvp",
                         label: "MVP",
-                        requirement: tr("6+ appearances"),
+                        requirement: tr("{count}+ appearances", {
+                          count: thresholds.mvp,
+                        }),
                         ids: report.mvp,
                       },
                       {
                         kind: "mip",
                         label: "MIP",
                         requirement: tr(
-                          "Week 2+ · 5+ both weeks · positive gain",
+                          "Week 2+ · {count}+ both weeks · positive gain",
+                          { count: thresholds.mip },
                         ),
                         ids: report.mip,
                       },
                       {
                         kind: "rookie",
                         label: tr("Best Rookie"),
-                        requirement: tr("5+ appearances · Tier T4+"),
+                        requirement: tr(
+                          "{count}+ appearances · Tier T{tier}+",
+                          {
+                            count: thresholds.rookie,
+                            tier: thresholds.rookieTier,
+                          },
+                        ),
                         ids: report.rookie,
                       },
                     ] as const
@@ -681,7 +696,12 @@ export function AwardManager({ initial }: { initial: Data }) {
           className={styles.configBody}
           onSubmit={(e) => {
             e.preventDefault();
-            void send({ action: "configure", weeks, policy });
+            void send({
+              action: "configure",
+              weeks,
+              policy,
+              thresholds: limits,
+            });
           }}
         >
           {busy && activeAction === "configure" && <LoadingRegion />}
@@ -733,6 +753,36 @@ export function AwardManager({ initial }: { initial: Data }) {
                 </MutationButton>
               </div>
             </div>
+            <ReadOnlyFields>
+              <div className={styles.thresholds}>
+                {(
+                  [
+                    ["mvp", tr("MVP minimum appearances")],
+                    ["mip", tr("MIP minimum per week")],
+                    ["rookie", tr("Rookie minimum appearances")],
+                    ["rookieTier", tr("First eligible Rookie Tier")],
+                  ] as const
+                ).map(([field, label]) => (
+                  <label className="field" key={field}>
+                    <span>{label}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      required
+                      disabled={busy}
+                      value={limits[field] || ""}
+                      onChange={(event) =>
+                        setLimits({
+                          ...limits,
+                          [field]: Number(event.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </ReadOnlyFields>
             {weeks.length > 0 && (
               <div className={styles.weeksGrid}>
                 {weeks.map((week, index) => (
@@ -777,10 +827,8 @@ export function AwardManager({ initial }: { initial: Data }) {
             <div className={styles.inlineSaveBar}>
               <p className={styles.inlineSaveHint}>
                 {dirty
-                  ? tr(
-                      "You have unsaved changes to the rating policy or week schedule.",
-                    )
-                  : tr("Rating policy and week boundaries are up to date.")}
+                  ? tr("Unsaved award settings.")
+                  : tr("Award settings are up to date.")}
               </p>
               <MutationButton
                 className={controls.primary}
@@ -918,7 +966,7 @@ export function AwardManager({ initial }: { initial: Data }) {
       )}
 
       {/* 5. Always-visible Award Policy Reference Strip */}
-      <AwardPolicy policy={policy} />
+      <AwardPolicy policy={data.policy} thresholds={thresholds} />
     </div>
   );
 }

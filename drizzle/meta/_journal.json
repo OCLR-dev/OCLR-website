@@ -1233,6 +1233,13 @@
       "when": 1797930000000,
       "tag": "0175_season_archive_seal",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1797931000000,
+      "tag": "0176_award_thresholds",
+      "breakpoints": true
     }
   ]
 }

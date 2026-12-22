@@ -51,6 +51,7 @@ export async function awardCommand(
       const config = awardConfigurationSchema.safeParse({
         weeks: c.weeks,
         policy: c.policy ?? current.policy,
+        thresholds: c.thresholds ?? current.thresholds,
       });
       if (!config.success)
         throw new HttpError(
@@ -60,6 +61,7 @@ export async function awardCommand(
       before = {
         weeks: current.weeks,
         policy: current.policy,
+        thresholds: current.thresholds,
         version: current.version,
       };
       after = { ...config.data, version: current.version + 1 };

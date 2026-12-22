@@ -1676,6 +1676,9 @@ export const awardSettings = pgTable(
       .references(() => editionState.slug),
     version: integer("version").notNull().default(0),
     policy: text("policy").notNull().default("relative-game-mean-v1"),
+    thresholds: jsonb("thresholds").$type<
+      import("@/lib/award-model").AwardThresholds
+    >(),
     weeks: jsonb("weeks")
       .$type<import("@/lib/award-model").AwardWeek[]>()
       .notNull()

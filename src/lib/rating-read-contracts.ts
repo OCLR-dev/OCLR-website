@@ -1,3 +1,4 @@
+import { awardThresholdsSchema } from "./award-model";
 import { z } from "zod";
 import { playerClassificationReadContract } from "./player-leaderboard-model";
 import { MRA_V4_POLICY } from "./mra-v4";
@@ -40,10 +41,7 @@ const rating = z.strictObject({
     }),
   ),
   fingerprint: z.string(),
-  policy: z.union([
-    z.literal(YUMU_POLICY),
-    z.literal(MRA_V4_POLICY),
-  ]),
+  policy: z.union([z.literal(YUMU_POLICY), z.literal(MRA_V4_POLICY)]),
   gameCount: z.number(),
   scoreCount: z.number(),
   playerCount: z.number(),
@@ -63,6 +61,7 @@ export const ratingReadContracts = {
         endsAt: z.string(),
         timeZone: z.string(),
         policy: z.string(),
+        thresholds: awardThresholdsSchema.optional(),
         candidates: z.array(
           z.strictObject({
             username: z.string(),
