@@ -34,6 +34,7 @@ type PoolRules = {
   fmRestrictions: string;
 };
 export type RoundRefereeRule = {
+  pending?: import("./copy-referee").BoundRefereeDraft;
   roundId: string;
   revision: number;
   policy: RefereePolicy | null;

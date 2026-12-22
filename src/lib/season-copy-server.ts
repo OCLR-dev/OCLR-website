@@ -12,6 +12,7 @@ import {
   mappoolEvents,
   awardSettings,
 } from "@/db/schema";
+import { readBoundDrafts, saveBoundDraft } from "./copy-referee";
 import { readPoolTemplates, savePoolTemplates } from "./copy-pools";
 import { copyAwardWeekTemplate } from "./copy-calendar";
 import { draftPresetForCopy } from "./draft-order";
@@ -134,6 +135,7 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
     .select({ items: refereeKeyRulesTemplates.items })
     .from(refereeKeyRulesTemplates)
     .where(eq(refereeKeyRulesTemplates.editionSlug, e.slug));
+  const drafts = await readBoundDrafts(tx, actor, e.slug);
   const templates = await readPoolTemplates(tx, actor, e.slug);
   const rows = await tx
     .select({
@@ -172,8 +174,9 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
       policy,
       reminders,
     }) => {
+      const pending = drafts.get(roundId) ?? null;
       const bound =
-        policy?.steps.some((step) => step.entryIds.length > 0) ?? false;
+        !!pending || !!policy?.steps.some((step) => step.entryIds.length > 0);
       return {
         kind,
         name,
@@ -182,6 +185,7 @@ async function advancedOptions(tx: Tx, e: Edition, actor: User) {
         standings,
         pools: templates.get(roundId) ?? [],
         reminders,
+        pending,
         bound,
         policy: bound ? null : policy,
       };
@@ -318,6 +322,8 @@ export async function saveCopiedRounds(
         0,
         refereeKeyRuleItemsSchema.parse(row.reminders),
       );
+    if (row.pending && sections.includes("referee"))
+      await saveBoundDraft(tx, actor, slug, round.id, row.pending);
     if (row.policy && sections.includes("referee")) {
       const policy = refereePolicySchema.safeParse(row.policy);
       if (!policy.success)
