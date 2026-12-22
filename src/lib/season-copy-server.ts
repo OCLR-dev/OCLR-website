@@ -3,11 +3,16 @@ import {
   tournamentStages,
   tournamentRounds,
   refereeRoundPolicies,
+  refereeRoundKeyRules,
+  refereeKeyRulesTemplates,
+  mappoolEvents,
   awardSettings,
 } from "@/db/schema";
 import { detectDraftOrder } from "./draft-order";
 import { draftTurnSequence } from "./live-season-columns";
 import { scoringRulesSchema, standingsRulesSchema } from "./competition-model";
+import { refereeKeyRuleItemsSchema } from "./referee-key-rules-model";
+import { persistRoundKeyRules } from "./round-key-rules";
 import { refereePolicySchema } from "./referee-model";
 import { persistRoundRefereePolicy } from "./round-referee-policy";
 import {
@@ -86,6 +91,10 @@ async function advancedOptions(tx: Tx, e: Edition) {
     policy: award?.policy,
     thresholds: award?.thresholds ?? defaultAwardThresholds,
   });
+  const [template] = await tx
+    .select({ items: refereeKeyRulesTemplates.items })
+    .from(refereeKeyRulesTemplates)
+    .where(eq(refereeKeyRulesTemplates.editionSlug, e.slug));
   const rows = await tx
     .select({
       kind: tournamentStages.kind,
@@ -94,6 +103,7 @@ async function advancedOptions(tx: Tx, e: Edition) {
       scoring: tournamentRounds.scoringRules,
       standings: tournamentRounds.standingsRules,
       policy: refereeRoundPolicies.policy,
+      reminders: refereeRoundKeyRules.items,
     })
     .from(tournamentRounds)
     .innerJoin(
@@ -104,10 +114,14 @@ async function advancedOptions(tx: Tx, e: Edition) {
       refereeRoundPolicies,
       eq(refereeRoundPolicies.roundId, tournamentRounds.id),
     )
+    .leftJoin(
+      refereeRoundKeyRules,
+      eq(refereeRoundKeyRules.roundId, tournamentRounds.id),
+    )
     .where(eq(tournamentRounds.editionSlug, e.slug))
     .orderBy(tournamentStages.kind, tournamentRounds.position);
   const rounds = rows.map(
-    ({ kind, name, position, scoring, standings, policy }) => {
+    ({ kind, name, position, scoring, standings, policy, reminders }) => {
       const bound =
         policy?.steps.some((step) => step.entryIds.length > 0) ?? false;
       return {
@@ -116,12 +130,14 @@ async function advancedOptions(tx: Tx, e: Edition) {
         position,
         scoring,
         standings,
+        reminders,
         bound,
         policy: bound ? null : policy,
       };
     },
   );
   return {
+    keyRules: template?.items ?? null,
     draftPreset,
     awards: {
       ...awards,
@@ -144,6 +160,25 @@ export async function saveCopiedRounds(
     await tx
       .insert(awardSettings)
       .values({ editionSlug: slug, thresholds, policy });
+  }
+  if (sections.includes("keyRules") && advanced.keyRules) {
+    await assertCapability(actor, "manage_fixtures", slug, tx);
+    const saved = {
+      items: refereeKeyRuleItemsSchema.parse(advanced.keyRules),
+      revision: 1,
+    };
+    await tx
+      .insert(refereeKeyRulesTemplates)
+      .values({ editionSlug: slug, ...saved });
+    await tx
+      .insert(mappoolEvents)
+      .values({
+        editionSlug: slug,
+        actorId: actor.osuId,
+        action: "key_rules_template",
+        before: null,
+        after: saved,
+      });
   }
   if (!sections.includes("rounds")) return;
   await assertCapability(actor, "manage_fixtures", slug, tx);
@@ -190,6 +225,15 @@ export async function saveCopiedRounds(
           : null,
       })
       .returning({ id: tournamentRounds.id });
+    if (sections.includes("keyRules") && row.reminders)
+      await persistRoundKeyRules(
+        tx,
+        actor,
+        slug,
+        round.id,
+        0,
+        refereeKeyRuleItemsSchema.parse(row.reminders),
+      );
     if (row.policy && sections.includes("referee")) {
       const policy = refereePolicySchema.safeParse(row.policy);
       if (!policy.success)
