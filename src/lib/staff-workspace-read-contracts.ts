@@ -172,6 +172,7 @@ export type StaffWorkspaceReadContracts = {
     archived: boolean;
   };
   staffDraft: {
+    draftPreset?: import("./editions").Edition["draftPreset"];
     canConfigure: boolean;
     recordingUrl?: string | null;
     availablePool: Identity[];

@@ -129,6 +129,12 @@ export const editionSchema = z
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
+    draftPreset: z
+      .strictObject({
+        mode: z.enum(["snake", "forward"]),
+        rounds: z.number().int().min(1).max(4096),
+      })
+      .optional(),
     questionTemplate: z.array(questionSchema).max(16).optional(),
     streamerRooms: streamerRoomsSchema.optional(),
     seasonSettings: seasonSettingsSchema.optional(),

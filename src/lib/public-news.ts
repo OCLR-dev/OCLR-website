@@ -131,11 +131,13 @@ async function loadNews(
   return {
     editions: editions.map(({ edition }) => {
       const {
+        draftPreset,
         questionTemplate,
         streamerRooms,
         seasonSettings,
         ...publicFields
       } = edition;
+      void draftPreset;
       void questionTemplate;
       void streamerRooms;
       return {

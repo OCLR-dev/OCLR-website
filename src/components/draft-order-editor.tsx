@@ -26,7 +26,9 @@ export function DraftOrderEditor({
   const teamIds = data.teams.map((t) => t.team.id);
   const saved = data.session?.turnSequence ?? [];
   const [mode, setMode] = useState<DraftOrderMode>(() =>
-    initialDraftOrderMode(teamIds, saved),
+    !saved.length && data.draftPreset
+      ? data.draftPreset.mode
+      : initialDraftOrderMode(teamIds, saved),
   );
   const [custom, setCustom] = useState(saved);
   const capacities = data.teams.map((t) =>
@@ -40,9 +42,11 @@ export function DraftOrderEditor({
   const [rounds, setRounds] = useState(
     saved.length && teamIds.length && saved.length % teamIds.length === 0
       ? String(saved.length / teamIds.length)
-      : approvedRounds
-        ? String(approvedRounds)
-        : "",
+      : !saved.length && data.draftPreset
+        ? String(data.draftPreset.rounds)
+        : approvedRounds
+          ? String(approvedRounds)
+          : "",
   );
   let sequence = custom,
     generationError = "";
