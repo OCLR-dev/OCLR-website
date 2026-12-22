@@ -184,3 +184,30 @@ it("does not flag a reusable draft or another season with the same numeric prefi
     ).size,
   ).toBe(0);
 });
+
+it("can select rules with only an approved rank grace range", () => {
+  vi.stubGlobal("React", React);
+  const range = { minRank: 2000, maxRank: 9000 };
+  const preview = previewOf({
+    ...edition,
+    rules: null,
+    eligibility: null,
+    automaticEligibility: null,
+    rankGraceRange: range,
+  });
+  const html = renderToStaticMarkup(
+    <CopyFields preview={preview} sections={["rules"]} onChange={vi.fn()} />,
+  );
+  const label = html
+    .match(/<label[^>]*>.*?<\/label>/g)
+    ?.find((item) => item.includes("Rules and eligibility"));
+  expect(label).toContain("Rank grace range (manual review) #2000–#9000");
+  expect(label).toContain('checked=""');
+  expect(label).not.toContain("disabled");
+  expect(
+    selectedOptions(preview.options, ["rules"]).fields.rankGraceRange,
+  ).toEqual(range);
+  expect(
+    selectedOptions(preview.options, ["general"]).fields,
+  ).not.toHaveProperty("rankGraceRange");
+});

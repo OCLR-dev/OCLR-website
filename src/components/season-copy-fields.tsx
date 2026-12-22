@@ -48,6 +48,9 @@ export function CopyFields({
         o.rules.rules?.version,
         ...(o.rules.rules?.sections.map((s) => s.heading) ?? []),
         o.rules.eligibility,
+        o.rules.rankGraceRange &&
+          `${tr("Rank grace range (manual review)")} #${o.rules.rankGraceRange.minRank}–#${o.rules.rankGraceRange.maxRank}`,
+
         ...Object.entries(o.rules.automaticEligibility ?? {})
           .filter(([, n]) => n != null)
           .map(([k, n]) => k + " " + n),
