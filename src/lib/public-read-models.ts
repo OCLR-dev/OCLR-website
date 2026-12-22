@@ -1,3 +1,4 @@
+import { publicSeasonSettings } from "./season-settings";
 import { isActiveFixtureStatus } from "./fixture-status";
 import { compareTournamentSeasons } from "./tournament-order";
 import { db, readOnlyData } from "@/db";
@@ -112,6 +113,9 @@ function summary(
     slug: fields.slug,
     name: fields.name,
     season: fields.season,
+    ...(row.edition.seasonSettings && {
+      seasonSettings: publicSeasonSettings(row.edition.seasonSettings),
+    }),
     summary: fields.summary,
     status: fields.status,
     timeZone: fields.timeZone,

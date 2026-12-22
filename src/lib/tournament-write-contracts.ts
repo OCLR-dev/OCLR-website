@@ -103,6 +103,7 @@ const commandSchema = z.discriminatedUnion("action", [
       ...version,
       action: z.literal("general"),
       ...identity,
+      seasonSettings: shape.seasonSettings,
       status: shape.status,
       fmPolicy: z
         .strictObject({
@@ -214,7 +215,8 @@ export const changeTournamentWrite = {
   description:
     "Requires configure_tournament for the selected edition, explicit confirmation and the current configuration revision. Registration enablement, operational pause and tournament visibility have separate commands. Ending a started registration window sets its cutoff to the server time and retains its withdrawal cutoff. Archive corrections require eligible saved history. Historical staff linking rechecks the verified provider ID and records the confirmation source without creating a role grant. A save with no change at the current revision creates no audit event. A committed change and its audit entry are transactional.",
   successStatus: 200,
-  successDescription: "The saved private tournament admin workspace and revision.",
+  successDescription:
+    "The saved private tournament admin workspace and revision.",
   response: workspace,
   errors: {
     ...errors,
@@ -252,7 +254,10 @@ export const deleteTournamentDraftWrite = {
     "Requires global configure_tournament, the exact draft slug and the current revision. Any existing tournament data, staff history or nonblank current or earlier revision prevents deletion. The draft disappears from readers while its slug and history remain reserved. A repeat returns not found.",
   successStatus: 200,
   successDescription: "Confirmation that the draft was retired.",
-  response: z.strictObject({ deleted: z.literal(true), slug: editionSlugSchema }),
+  response: z.strictObject({
+    deleted: z.literal(true),
+    slug: editionSlugSchema,
+  }),
   errors: {
     ...errors,
     400: "Invalid command or confirmation slug.",
@@ -262,8 +267,12 @@ export const deleteTournamentDraftWrite = {
   consumers: [editor],
 } as const satisfies WriteApiOperation;
 
-export type CreateTournamentInput = z.input<typeof createTournamentWrite.request>;
-export type TournamentSettingsInput = z.input<typeof changeTournamentWrite.request>;
+export type CreateTournamentInput = z.input<
+  typeof createTournamentWrite.request
+>;
+export type TournamentSettingsInput = z.input<
+  typeof changeTournamentWrite.request
+>;
 export type DeleteTournamentDraftInput = z.input<
   typeof deleteTournamentDraftWrite.request
 >;

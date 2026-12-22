@@ -436,6 +436,9 @@ export async function tournamentCommand(
     if (c.action === "general")
       next = {
         ...e,
+        ...(c.seasonSettings && {
+          seasonSettings: { ...e.seasonSettings, ...c.seasonSettings },
+        }),
         name: c.name,
         season: c.season,
         summary: c.summary,

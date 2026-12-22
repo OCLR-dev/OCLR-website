@@ -1,0 +1,38 @@
+import { z } from "zod";
+
+// Absence preserves historical behavior. Explicit false/standard always wins.
+export const seasonSettingsSchema = z.strictObject({
+  playoffs: z.enum(["standard", "four-groups-v1"]).optional(),
+  referee: z.enum(["standard", "split-v1"]).optional(),
+  exTiers: z.boolean().optional(),
+  branding: z.enum(["standard", "nebula-v1"]).optional(),
+  ratingImport: z.boolean().optional(),
+  ratingRefresh: z.boolean().optional(),
+  ratings: z.boolean().optional(),
+});
+export type SeasonSettings = z.infer<typeof seasonSettingsSchema>;
+export function seasonSettings(e: {
+  slug: string;
+  season?: string | null;
+  seasonSettings?: SeasonSettings;
+}) {
+  const official = e.slug === "s11";
+  const preview = official || e.slug === "dev-s11";
+  const value = e.seasonSettings;
+  return {
+    playoffs: value?.playoffs ?? (official ? "four-groups-v1" : "standard"),
+    referee:
+      value?.referee ??
+      (/^s?11$/i.test(e.season ?? "") ? "split-v1" : "standard"),
+    exTiers: value?.exTiers ?? preview,
+    branding: value?.branding ?? (preview ? "nebula-v1" : "standard"),
+    ratingImport: value?.ratingImport ?? official,
+    ratingRefresh: value?.ratingRefresh ?? official,
+    ratings: value?.ratings ?? official,
+  } satisfies Required<SeasonSettings>;
+}
+export function publicSeasonSettings(value?: SeasonSettings) {
+  if (!value) return undefined;
+  const { playoffs, branding, ratings } = value;
+  return { playoffs, branding, ratings };
+}

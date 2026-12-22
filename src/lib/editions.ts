@@ -1,3 +1,4 @@
+import { seasonSettingsSchema } from "./season-settings";
 import { createUtcOffsetFormatter } from "./edition-time";
 import { appearances } from "./preferences";
 import { eligibilityLimitsSchema } from "./eligibility-model";
@@ -127,6 +128,7 @@ export const editionSchema = z
       })
       .strict()
       .default({ logo: null, background: null, keyVisual: null }),
+    seasonSettings: seasonSettingsSchema.optional(),
     defaultAppearance: z.enum(appearances).nullable().optional(),
     rosterCapacity: z.number().int().min(1).max(256).nullable().optional(),
     coachesEnabled: z.boolean().optional(),
