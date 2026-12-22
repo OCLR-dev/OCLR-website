@@ -901,9 +901,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .home-layered-hero[data-brand="standard"] .home-hero-sky {
   background-image: radial-gradient(ellipse at 75% 40%, #48375e, #171225 70%);
 }
-.home-layered-hero[data-brand="standard"] .home-feature-inner {
-  justify-content: center;
-}
 .home-season-number {
   position: absolute;
   left: 83%;
@@ -914,10 +911,4 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-style: italic;
   color: #ece0ff;
   text-shadow: 0 0 0.5rem #9160f3;
-}
-@media (max-width: 760px) {
-  .home-layered-hero[data-brand="standard"] :is(.home-hero-logo, .home-entry-links) {
-    left: 50%;
-    transform: translateX(-50%);
-  }
 }

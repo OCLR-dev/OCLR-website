@@ -28,7 +28,6 @@ export function editionBrand(edition: EditionIdentity) {
           : null,
     dashboard: nebula ? nebulaBackground : null,
     wordmark: nebula ? nebulaWordmark : null,
-    portrait: nebula ? "/branding/home-hero/liru-jade-fan-610.webp" : null,
     draft: nebula
       ? numbered
         ? "/branding/oclr-s11-logo.svg"

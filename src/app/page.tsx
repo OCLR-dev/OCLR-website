@@ -381,73 +381,53 @@ async function HomeContent() {
           {/* Liru and her character-sheet card (#638). The wrapper has no box
            * (display: contents), so hovering or focusing either the hit area
            * or the card keeps the card open. */}
-          {brand.portrait && (
-            <div className="home-liru">
-              {/* The WebP crop follows the original hero framing. The box
-               * crops it further per breakpoint (home.css). */}
-              <div className="home-hero-character">
-                <div className="home-liru-art">
-                  <picture>
-                    <source
-                      type="image/webp"
-                      srcSet="/branding/home-hero/liru-jade-fan-480.webp 480w, /branding/home-hero/liru-jade-fan-610.webp 610w"
-                      sizes="(max-width: 760px) 86vw, 390px"
-                    />
-                    <Image
-                      src={brand.portrait}
-                      unoptimized
-                      alt={tr(
-                        "Liru, the OCLR mascot, in her Chinese-style outfit holding a folding fan",
-                      )}
-                      width={610}
-                      height={1090}
-                      loading="eager"
-                    />
-                  </picture>
-                  {/* Hit area over her head and body only, not the fan or the
-                   * empty sky: a link with a mouse, a button that asks first on
-                   * touch screens. */}
-                  <Link
-                    className="home-liru-hit home-liru-link"
-                    href="/amusement/liru"
-                    aria-label={tr("View Liru's character sheet")}
+          <div className="home-liru">
+            {/* The WebP crop follows the original hero framing. The box
+             * crops it further per breakpoint (home.css). */}
+            <div className="home-hero-character">
+              <div className="home-liru-art">
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcSet="/branding/home-hero/liru-jade-fan-480.webp 480w, /branding/home-hero/liru-jade-fan-610.webp 610w"
+                    sizes="(max-width: 760px) 86vw, 390px"
                   />
-                  <button
-                    type="button"
-                    className="home-liru-hit home-liru-tap"
-                    popoverTarget="home-liru-ask"
-                    aria-label={tr("View Liru's character sheet")}
+                  <Image
+                    src="/branding/home-hero/liru-jade-fan-610.webp"
+                    unoptimized
+                    alt={tr(
+                      "Liru, the OCLR mascot, in her Chinese-style outfit holding a folding fan",
+                    )}
+                    width={610}
+                    height={1090}
+                    loading="eager"
                   />
-                </div>
+                </picture>
+                {/* Hit area over her head and body only, not the fan or the
+                 * empty sky: a link with a mouse, a button that asks first on
+                 * touch screens. */}
+                <Link
+                  className="home-liru-hit home-liru-link"
+                  href="/amusement/liru"
+                  aria-label={tr("View Liru's character sheet")}
+                />
+                <button
+                  type="button"
+                  className="home-liru-hit home-liru-tap"
+                  popoverTarget="home-liru-ask"
+                  aria-label={tr("View Liru's character sheet")}
+                />
               </div>
-              <Link
-                className="home-liru-card"
-                href="/amusement/liru"
-                tabIndex={-1}
-                aria-hidden="true"
-              >
-                <LiruBubble
-                  label={tr("View Liru's character sheet")}
-                  action="→"
-                />
-                <Image
-                  src="/branding/home-hero/liru-chibi-wave-400.webp"
-                  unoptimized
-                  alt=""
-                  width={282}
-                  height={400}
-                  className="home-liru-chibi"
-                />
-              </Link>
             </div>
-          )}
-        </div>
-        {brand.portrait && (
-          <div id="home-liru-ask" popover="auto" className="home-liru-ask">
-            <Link href="/amusement/liru" className="home-liru-ask-card">
+            <Link
+              className="home-liru-card"
+              href="/amusement/liru"
+              tabIndex={-1}
+              aria-hidden="true"
+            >
               <LiruBubble
-                label={tr("Go to Liru's character page?")}
-                action={`${tr("Go")} →`}
+                label={tr("View Liru's character sheet")}
+                action="→"
               />
               <Image
                 src="/branding/home-hero/liru-chibi-wave-400.webp"
@@ -459,7 +439,23 @@ async function HomeContent() {
               />
             </Link>
           </div>
-        )}
+        </div>
+        <div id="home-liru-ask" popover="auto" className="home-liru-ask">
+          <Link href="/amusement/liru" className="home-liru-ask-card">
+            <LiruBubble
+              label={tr("Go to Liru's character page?")}
+              action={`${tr("Go")} →`}
+            />
+            <Image
+              src="/branding/home-hero/liru-chibi-wave-400.webp"
+              unoptimized
+              alt=""
+              width={282}
+              height={400}
+              className="home-liru-chibi"
+            />
+          </Link>
+        </div>
       </section>
       <div className="container home-season-sections">
         {current.length > 0 && (
