@@ -113,7 +113,7 @@ describe("unified OCLR dialog UI", () => {
           }}
         />,
       ),
-      renderToStaticMarkup(<PlayerRatingImport />),
+      renderToStaticMarkup(<PlayerRatingImport edition="s11" />),
       renderToStaticMarkup(
         <ManualRegistration
           edition={{ slug: "s11", name: "OCLR Season 11" }}

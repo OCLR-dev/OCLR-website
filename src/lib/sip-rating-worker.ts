@@ -1,11 +1,9 @@
+import { ratingDirectory } from "./rating-directory";
 import { db, getPool, readOnlyData } from "@/db";
-import { registrations, sipRatingCache } from "@/db/schema";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { sipRatingCache } from "@/db/schema";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { setTimeout as wait } from "node:timers/promises";
-import { eventPreview } from "./event-preview";
-import { importedRatingsEdition as edition } from "./player-rating-import-contract";
-import { historicalDirectoryPlayerIds } from "./public-player-ids";
 import {
   pauseRatingRefresh,
   ratingRefreshCooldown,
@@ -17,7 +15,6 @@ import {
 } from "./rating-refresh-policy";
 import { fetchSipRating } from "./sip-provider";
 import type { SipSnapshot } from "./sip-rating-model";
-import { readTournament } from "./tournament-reads";
 
 function hasSipRating(value: number | null, snapshot: SipSnapshot | null) {
   return (
@@ -30,22 +27,8 @@ function hasSipRating(value: number | null, snapshot: SipSnapshot | null) {
 
 async function pendingPlayers(now: Date) {
   return readOnlyData(async () => {
-    const tournament = await readTournament(edition, db(), true);
-    const accepted =
-      tournament && !tournament.edition.archive && !eventPreview(edition)
-        ? await db()
-            .select({ osuId: registrations.userId })
-            .from(registrations)
-            .where(
-              and(
-                eq(registrations.editionSlug, edition),
-                eq(registrations.status, "accepted"),
-              ),
-            )
-            .orderBy(asc(registrations.userId))
-        : [];
-    const currentIds = accepted.map(({ osuId }) => osuId);
-    const historicalIds = await historicalDirectoryPlayerIds();
+    const { current, historicalIds } = await ratingDirectory();
+    const currentIds = [...current];
     const ids = [...new Set([...currentIds, ...historicalIds])];
     if (!ids.length) return [];
     const saved = await db()

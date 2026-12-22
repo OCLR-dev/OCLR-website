@@ -1,3 +1,4 @@
+import { seasonSettings } from "./season-settings";
 import { db } from "@/db";
 import {
   editionEvents,
@@ -13,7 +14,6 @@ import { assertCapability } from "./auth/staff";
 import { HttpError } from "./http-error";
 import { parsePlayerRatingCsv } from "./player-rating-csv";
 import {
-  importedRatingsEdition,
   importPlayerRatingsWrite,
   playerRatingCsvLimit,
 } from "./player-rating-import-contract";
@@ -24,8 +24,7 @@ export async function importPlayerRatings(
   input: unknown,
 ) {
   await assertCapability(actor, "manage_registrations", slug);
-  if (slug !== importedRatingsEdition)
-    throw new HttpError(404, "Tournament not found.");
+
   const parsed = importPlayerRatingsWrite.request.safeParse(input);
   if (!parsed.success)
     throw new HttpError(
@@ -38,13 +37,21 @@ export async function importPlayerRatings(
   const rows = parsePlayerRatingCsv(csv);
 
   return db().transaction(async (tx) => {
-    await tx
-      .select({ slug: editionState.slug })
+    const [edition] = await tx
+      .select({
+        settings: sql<
+          import("./season-settings").SeasonSettings
+        >`${editionState.configuration}->'seasonSettings'`,
+      })
       .from(editionState)
       .where(eq(editionState.slug, slug))
       .for("update");
     await assertCapability(actor, "manage_registrations", slug, tx);
     await assertOperationalEdition(slug, tx);
+    if (
+      !seasonSettings({ slug, seasonSettings: edition?.settings }).ratingImport
+    )
+      throw new HttpError(404, "Tournament not found.");
     const accepted = await tx
       .select({ userId: registrations.userId })
       .from(registrations)

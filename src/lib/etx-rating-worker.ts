@@ -1,12 +1,10 @@
+import { ratingDirectory } from "./rating-directory";
 import { setTimeout } from "node:timers/promises";
 import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { db, getPool, readOnlyData } from "@/db";
+import { getPool, readOnlyData } from "@/db";
 import { etxRatingCache } from "@/db/schema";
 import { etxRatingTransport, fetchEtxRating } from "./etx-provider";
-import { importedRatingsEdition } from "./player-rating-import-contract";
-import { publicPlayerFilters, publicPlayersForEditions } from "./players";
-import { historicalDirectoryPlayerIds } from "./public-player-ids";
 import {
   pauseRatingRefresh,
   ratingRefreshCooldown,
@@ -16,7 +14,6 @@ import {
   ratingRefreshDay,
   ratingRefreshFailureLimit,
 } from "./rating-refresh-policy";
-import { readTournament } from "./tournament-reads";
 
 const requestIntervalMs = 1000;
 const etxLockKey = [1329810514, 1176704];
@@ -39,27 +36,8 @@ export async function refreshEtxRatings() {
     const cooldown = await ratingRefreshCooldown(database, "etx");
     if (cooldown) return { state: "cooldown", retryAt: cooldown } as const;
 
-    const directory = await readOnlyData(async () => {
-      const tournament = await readTournament(
-        importedRatingsEdition,
-        db(),
-        true,
-      );
-      const current =
-        tournament && !tournament.edition.archive
-          ? await publicPlayersForEditions(
-              publicPlayerFilters({ edition: importedRatingsEdition }),
-              [tournament.edition],
-            )
-          : null;
-      const historicalIds = await historicalDirectoryPlayerIds();
-      if (!current && !historicalIds.length) return null;
-      return {
-        current: new Set(current?.rows.map(({ osuId }) => osuId)),
-        historicalIds,
-      };
-    });
-    if (!directory) return { state: "unavailable" } as const;
+    const directory = await readOnlyData(ratingDirectory);
+    if (!directory.available) return { state: "unavailable" } as const;
 
     const { current, historicalIds } = directory;
     const observations = await database

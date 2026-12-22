@@ -2,7 +2,6 @@
 
 import { useAppTranslations } from "@/i18n/shared";
 import {
-  importedRatingsEdition,
   importPlayerRatingsWrite,
   playerRatingCsvLimit,
 } from "@/lib/player-rating-import-contract";
@@ -12,7 +11,7 @@ import { PendingButtonLabel } from "./pending-button-label";
 
 type Result = z.infer<typeof importPlayerRatingsWrite.response>;
 
-export function PlayerRatingImport() {
+export function PlayerRatingImport({ edition }: { edition: string }) {
   const tr = useAppTranslations();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -39,10 +38,7 @@ export function PlayerRatingImport() {
     setPending(true);
     try {
       const response = await fetch(
-        importPlayerRatingsWrite.path.replace(
-          "{edition}",
-          importedRatingsEdition,
-        ),
+        importPlayerRatingsWrite.path.replace("{edition}", edition),
         {
           method: importPlayerRatingsWrite.method,
           headers: { "Content-Type": "application/json" },
@@ -100,7 +96,9 @@ export function PlayerRatingImport() {
             <div className="oclr-dialog-title-stack">
               <h2 id={`${id}-title`}>{title}</h2>
               <p id={`${id}-help`}>
-                {tr("Import matches accepted S11 players by osu! ID.")}
+                {tr(
+                  "Import matches accepted players in this tournament by osu! ID.",
+                )}
               </p>
             </div>
             <button

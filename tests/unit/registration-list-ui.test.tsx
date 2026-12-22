@@ -28,6 +28,7 @@ vi.mock("@/lib/auth/staff", () => ({
 }));
 
 vi.mock("@/lib/content", () => ({
+  getEdition: async () => ({ slug: "s11" }),
   getEditionChoices: async () => [{ slug: "s11", name: "OCLR S11" }],
 }));
 
