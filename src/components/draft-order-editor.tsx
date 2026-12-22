@@ -277,7 +277,12 @@ export function DraftOrderEditor({
         )}
         {problem && (
           <p className="muted small" role="status">
-            {tr(problem)}
+            {problem ===
+            "The copied order requires the same number of captain teams."
+              ? tr(
+                  "The copied order requires the same number of captain teams.",
+                )
+              : tr(problem)}
           </p>
         )}
         {!applying && sequence.length - committed > poolSize && (
