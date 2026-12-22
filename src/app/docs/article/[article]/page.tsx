@@ -1,3 +1,6 @@
+import { featuredEdition } from "@/lib/featured-edition";
+import { frontendTournaments, frontendTournament } from "@/lib/frontend-data";
+import { currentExChapter } from "@/lib/season-community";
 import { WikiDocument } from "@/components/wiki-document";
 import { getAppTranslations } from "@/i18n/server";
 import { remotePage } from "@/lib/remote-page";
@@ -20,6 +23,13 @@ export async function generateMetadata({ params }: Props) {
 async function Issue271Page({ params }: Props) {
   const article = await findArticle((await params).article);
   if (!article) notFound();
+  if (article.slug === "ex") {
+    const current = featuredEdition(await frontendTournaments());
+    if (current)
+      article.related = currentExChapter(
+        await frontendTournament(current.slug),
+      );
+  }
   return <WikiDocument article={article} />;
 }
 

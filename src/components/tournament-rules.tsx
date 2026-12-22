@@ -6,17 +6,8 @@ import { RulesHandbook } from "./rules-handbook";
 import { Action, EmptyState } from "./ui";
 import regStyles from "./registration-form.module.css";
 
-export function tournamentRuleSections(
-  edition: Pick<PublicTournament, "rules" | "eligibility">,
-  eligibilityHeading: string,
-) {
-  return [
-    ...(edition.eligibility
-      ? [{ heading: eligibilityHeading, body: edition.eligibility }]
-      : []),
-    ...(edition.rules?.sections ?? []),
-  ].map((section, index) => ({ ...section, id: `rules-${index + 1}` }));
-}
+import { tournamentRuleSections } from "@/lib/rules-navigation";
+export { tournamentRuleSections };
 
 /** The public homepage owns the published rules and their publication state. */
 export async function TournamentRules({

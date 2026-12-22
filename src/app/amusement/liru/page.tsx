@@ -1,3 +1,6 @@
+import { featuredEdition } from "@/lib/featured-edition";
+import { frontendTournaments } from "@/lib/frontend-data";
+import { seasonNumber } from "@/lib/player-timeline";
 import { WikiDocument } from "@/components/wiki-document";
 import { getAppTranslations } from "@/i18n/server";
 import { remotePage } from "@/lib/remote-page";
@@ -14,7 +17,10 @@ export async function generateMetadata() {
 
 async function MascotPage() {
   const tr = await getAppTranslations();
-  const article = mascotArticle(tr);
+  const article = mascotArticle(
+    tr,
+    seasonNumber(featuredEdition(await frontendTournaments())?.season),
+  );
   if (!article) notFound();
   return (
     <WikiDocument
