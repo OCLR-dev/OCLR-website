@@ -254,11 +254,18 @@ describe.skipIf(!url)("S11 imported player ratings", () => {
     expect(await read(second)).toBeNull();
     await db()
       .update(editionState)
-      .set({ configuration: { ...edition, seasonSettings: { ratings: true } } })
+      .set({
+        configuration: {
+          ...edition,
+          season: "12",
+          seasonSettings: { ratings: true },
+        },
+      })
       .where(eq(editionState.slug, second));
     expect(await read(second)).toMatchObject({
       value: 6,
       editionSlug: second,
+      editionSeason: "12",
       source: "csv",
     });
     expect(await read(slug)).toMatchObject({

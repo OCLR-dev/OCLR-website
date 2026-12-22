@@ -30,6 +30,7 @@ export function playerRatingSources(
         unit: "stars",
         source: etx.source,
         editionSlug: etx.editionSlug,
+        editionSeason: etx.editionSeason,
         observedAt: etx.importedAt,
         scope: "current public profile",
         provisional: etx.provisional,

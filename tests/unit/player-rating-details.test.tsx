@@ -10,7 +10,11 @@ import { sipRating, sipResponse } from "../fixtures/sip-response";
 
 vi.mock("../../src/i18n/shared", () => ({
   useAppTranslations: () =>
-    Object.assign((text: string) => text, { locale: "en" }),
+    Object.assign(
+      (text: string, values?: { edition?: string }) =>
+        values?.edition ? text.replace("{edition}", values.edition) : text,
+      { locale: "en" },
+    ),
 }));
 
 it("labels rating sources and keeps dashboard and profile ETX precision", () => {
@@ -95,10 +99,19 @@ it("preserves SIP API zero, CSV fallback and ETX details in rating notes", () =>
 
   const withCsv = render({
     ...ratings,
-    sip: { ...ratings.sip, api: null },
+    sip: {
+      ...ratings.sip,
+      api: null,
+      csv: {
+        ...ratings.sip.csv!,
+        editionSlug: "winter-cup",
+        editionSeason: "12",
+      },
+    },
   });
   expect(withCsv).toMatch(/<dt>SIP<\/dt><dd[^>]*>75</);
   expect(withCsv).toContain(`dateTime="${sipImportTime}"`);
+  expect(withCsv).toContain("S12 CSV · OCLR import time");
   expect(withCsv).not.toContain(fetchedAt);
 
   const empty = render(null);

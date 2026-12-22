@@ -21,6 +21,7 @@ async function acceptedCsv(osuIds: number[], slugs: string[]) {
   return db()
     .select({
       slug: importedPlayerRatings.editionSlug,
+      season: sql<string | null>`${editionState.configuration}->>'season'`,
       settings: sql<SeasonSettings | null>`${editionState.configuration}->'seasonSettings'`,
       osuId: importedPlayerRatings.userId,
       source: importedPlayerRatings.source,
@@ -108,7 +109,10 @@ export async function readListedPlayerRatings(
     const csvTotal = profileCsvTotalSchema.safeParse(
       sip && {
         value: sip.value,
-        ...(!legacy && { editionSlug: sip.slug }),
+        ...(!legacy && {
+          editionSlug: sip.slug,
+          ...(sip.season && { editionSeason: sip.season }),
+        }),
         importedAt: sip.importedAt?.toISOString() ?? null,
       },
     );
@@ -133,7 +137,11 @@ export async function readListedPlayerRatings(
             outdated: etx.outdated,
             importedAt: etx.importedAt?.toISOString() ?? null,
             mods: etx.mods,
-            ...(!legacy && { source: "csv", editionSlug: etx.slug }),
+            ...(!legacy && {
+              source: "csv",
+              editionSlug: etx.slug,
+              ...(etx.season && { editionSeason: etx.season }),
+            }),
           },
         );
     result.set(osuId, {
