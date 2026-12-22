@@ -71,6 +71,7 @@ async function Issue271Page({
                 slug,
                 seasonSettings: { branding: row.brandPreset },
               },
+              "dashboard",
             ).dashboard
               ? "nebula"
               : undefined
