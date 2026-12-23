@@ -429,9 +429,9 @@ html[data-appearance="retro-arcade"]
   transform: none;
 }
 
-/* Inputs: square, 2px edge; focus adds the cyan edge as well as the ring. */
-html[data-appearance="retro-arcade"]
-  .themed-site
+/* Inputs: square, 2px edge via :where() so compact module toolbars keep their
+ * own control sizing; focus adds the cyan edge as well as the ring. */
+:where(html[data-appearance="retro-arcade"] .themed-site)
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
     select,
@@ -507,6 +507,11 @@ html[data-appearance="retro-arcade"]
   html[data-appearance="retro-arcade"]
     .themed-site
     .main-nav
+    > a[aria-current],
+  html[data-appearance="retro-arcade"]
+    .themed-site
+    .main-nav
+    > .nav-item
     > a[aria-current] {
     background: var(--arcade-cursor);
     color: var(--arcade-on-cursor);
@@ -519,7 +524,7 @@ html[data-appearance="retro-arcade"]
   .themed-site
   :is(
     .tournament-navigation nav,
-    .workspace-tabs,
+    .workspace-tabs:where(:not([data-appearance="line"])),
     .mappool-mods,
     .event-pills,
     .bracket-tabs,
@@ -533,7 +538,7 @@ html[data-appearance="retro-arcade"]
   .themed-site
   :is(
     .tournament-navigation nav a,
-    .workspace-tabs button,
+    .workspace-tabs:where(:not([data-appearance="line"])) button,
     .mappool-mods button,
     .event-pills button,
     .bracket-tabs button,
@@ -548,7 +553,7 @@ html[data-appearance="retro-arcade"]
   .themed-site
   :is(
     .tournament-navigation nav a,
-    .workspace-tabs button,
+    .workspace-tabs:where(:not([data-appearance="line"])) button,
     .mappool-mods button,
     .event-pills button,
     .bracket-tabs button,
@@ -563,7 +568,8 @@ html[data-appearance="retro-arcade"]
   .themed-site
   :is(
     .tournament-navigation nav a[aria-current],
-    .workspace-tabs button[aria-selected="true"],
+    .workspace-tabs:where(:not([data-appearance="line"]))
+      button[aria-selected="true"],
     .mappool-mods button[aria-pressed="true"],
     .event-pills button[aria-pressed="true"],
     .bracket-tabs button[aria-pressed="true"],
@@ -581,10 +587,22 @@ html[data-appearance="retro-arcade"]
   a[aria-current]::before {
   background: currentColor;
 }
-html[data-appearance="retro-arcade"] .themed-site .event-tabs {
+html[data-appearance="retro-arcade"]
+  .themed-site
+  :is(.event-tabs, .bracket-tabs) {
   width: fit-content;
   max-width: 100%;
   padding: 0.25rem;
+  gap: 0.25rem;
+}
+html[data-appearance="retro-arcade"] .themed-site .bracket-tabs button {
+  min-height: 2.1rem;
+  padding: 0.28rem 0.82rem;
+}
+@media (pointer: coarse) {
+  html[data-appearance="retro-arcade"] .themed-site .bracket-tabs button {
+    min-height: 44px;
+  }
 }
 
 /* Hero: one framed screen per page, 4px cyan frame and a magenta hard shadow.
