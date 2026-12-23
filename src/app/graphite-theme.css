@@ -268,11 +268,6 @@ html[data-appearance="graphite-arena"] .themed-site .archive-counts dd {
 html[data-appearance="graphite-arena"]
   .themed-site
   :is(
-    button,
-    .button,
-    input,
-    select,
-    textarea,
     .badge,
     .map-slot-badge,
     .settings-card,
@@ -285,6 +280,16 @@ html[data-appearance="graphite-arena"]
     .empty-state,
     .tournament-navigation nav,
     .tournament-navigation nav a
+  ) {
+  border-radius: 4px;
+}
+:where(html[data-appearance="graphite-arena"] .themed-site)
+  :is(
+    button,
+    .button,
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea
   ) {
   border-radius: 4px;
 }
@@ -314,8 +319,7 @@ html[data-appearance="graphite-arena"]
   background-image: var(--graphite-satin);
   box-shadow: var(--graphite-relief);
 }
-html[data-appearance="graphite-arena"]
-  .themed-site
+:where(html[data-appearance="graphite-arena"] .themed-site)
   :is(button, .button):not(
     [role="menuitemradio"],
     [role="tab"],
@@ -380,9 +384,8 @@ html[data-appearance="graphite-arena"]
   text-underline-offset: 0.2em;
   transform: none;
 }
-html[data-appearance="graphite-arena"]
-  .themed-site
-  :is(input, select, textarea) {
+:where(html[data-appearance="graphite-arena"] .themed-site)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   border-color: var(--site-control-border);
 }
 html[data-appearance="graphite-arena"]

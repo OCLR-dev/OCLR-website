@@ -302,8 +302,8 @@
   height: 1.15rem;
   padding: 0 0.28rem;
   border-radius: 999px;
-  background: var(--site-accent);
-  color: var(--site-accent-ink, #fff);
+  background: var(--site-primary);
+  color: var(--site-on-primary);
   font-size: 0.68rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;

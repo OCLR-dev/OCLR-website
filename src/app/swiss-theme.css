@@ -212,6 +212,8 @@ html[data-appearance="swiss-minimal"]
   .themed-site
   :is(
     .workspace-tabs,
+    .event-tabs,
+    .bracket-tabs,
     .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
@@ -228,6 +230,8 @@ html[data-appearance="swiss-minimal"]
   .themed-site
   :is(
     .workspace-tabs,
+    .event-tabs,
+    .bracket-tabs,
     .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
@@ -245,6 +249,8 @@ html[data-appearance="swiss-minimal"]
   .themed-site
   :is(
     .workspace-tabs,
+    .event-tabs,
+    .bracket-tabs,
     .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
