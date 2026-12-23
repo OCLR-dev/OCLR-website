@@ -589,30 +589,31 @@ html[data-appearance="frutiger-aero"]
   color: var(--site-accent-strong);
 }
 
-/* Inputs: solid capsules for single-line controls, a 20px well for text. */
-html[data-appearance="frutiger-aero"]
-  .themed-site
+/* Inputs: softened capsules for standalone controls via :where() so compact
+ * module toolbars can keep their own tight sizing and border-radius. */
+:where(html[data-appearance="frutiger-aero"] .themed-site)
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
     select
   ) {
   border-color: var(--site-control-border);
-  border-radius: var(--button-radius);
+  border-radius: 0.85rem;
   background-color: var(--site-surface);
   box-shadow: var(--frutiger-well);
 }
 /* Native chrome draws its arrow at the border; a single custom chevron sits
- * comfortably inside the capsule while the native popup stays functional. */
-html[data-appearance="frutiger-aero"] .themed-site select:not([multiple]) {
+ * comfortably inside the control while excluding multi/size/compact selects. */
+:where(html[data-appearance="frutiger-aero"] .themed-site)
+  select:not([multiple]):not([size]):not([data-select-compact]) {
   appearance: none;
   -webkit-appearance: none;
-  padding-inline: 1.1rem 2.75rem;
+  padding-inline: 0.8rem 2.2rem;
   background-image: var(--frutiger-chevron);
   background-repeat: no-repeat;
-  background-position: right 1rem center;
+  background-position: right 0.7rem center;
   background-size: 12px 8px;
 }
-html[data-appearance="frutiger-aero"] .themed-site textarea {
+:where(html[data-appearance="frutiger-aero"] .themed-site) textarea {
   border-color: var(--site-control-border);
   border-radius: var(--radius-panel);
   background-color: var(--site-surface);
@@ -638,7 +639,7 @@ html[data-appearance="frutiger-aero"]
   .themed-site
   :is(
     .tournament-navigation nav,
-    .workspace-tabs,
+    .workspace-tabs:where(:not([data-appearance="line"])),
     .mappool-mods,
     .event-pills,
     .bracket-tabs,
@@ -653,7 +654,7 @@ html[data-appearance="frutiger-aero"]
   .themed-site
   :is(
     .tournament-navigation nav a,
-    .workspace-tabs :is(button, .button),
+    .workspace-tabs:where(:not([data-appearance="line"])) :is(button, .button),
     .mappool-mods :is(button, .button),
     .event-pills :is(button, .button),
     .bracket-tabs :is(button, .button),
@@ -670,7 +671,7 @@ html[data-appearance="frutiger-aero"]
   .themed-site
   :is(
     .tournament-navigation nav a,
-    .workspace-tabs :is(button, .button),
+    .workspace-tabs:where(:not([data-appearance="line"])) :is(button, .button),
     .mappool-mods :is(button, .button),
     .event-pills :is(button, .button),
     .bracket-tabs :is(button, .button),
@@ -683,7 +684,8 @@ html[data-appearance="frutiger-aero"]
   .themed-site
   :is(
     .tournament-navigation nav a[aria-current],
-    .workspace-tabs :is(button, .button)[aria-selected="true"],
+    .workspace-tabs:where(:not([data-appearance="line"]))
+      :is(button, .button)[aria-selected="true"],
     .mappool-mods :is(button, .button)[aria-pressed="true"],
     .event-pills :is(button, .button)[aria-pressed="true"],
     .bracket-tabs :is(button, .button)[aria-pressed="true"],
@@ -708,10 +710,22 @@ html[data-appearance="frutiger-aero"]
   a[aria-current]::before {
   background: #ffffff;
 }
-html[data-appearance="frutiger-aero"] .themed-site .event-tabs {
+html[data-appearance="frutiger-aero"]
+  .themed-site
+  :is(.event-tabs, .bracket-tabs) {
   width: fit-content;
   max-width: 100%;
   padding: 0.25rem;
+  gap: 0.25rem;
+}
+html[data-appearance="frutiger-aero"] .themed-site .bracket-tabs button {
+  min-height: 2.1rem;
+  padding: 0.28rem 0.82rem;
+}
+@media (pointer: coarse) {
+  html[data-appearance="frutiger-aero"] .themed-site .bracket-tabs button {
+    min-height: 44px;
+  }
 }
 html[data-appearance="frutiger-aero"] .themed-site .tournament-menu {
   border-radius: 18px;

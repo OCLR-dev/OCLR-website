@@ -487,9 +487,9 @@ html[data-appearance="manga-halftone"]
   --site-button-shadow: none;
 }
 
-/* Inputs: square ink boxes on paper. */
-html[data-appearance="manga-halftone"]
-  .themed-site
+/* Inputs: square ink boxes on paper via :where() so compact module toolbars
+ * retain their own spacing and radius controls. */
+:where(html[data-appearance="manga-halftone"] .themed-site)
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
     select,
@@ -622,6 +622,11 @@ html[data-appearance="manga-halftone"]
   html[data-appearance="manga-halftone"]
     .themed-site
     .main-nav
+    > a[aria-current],
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    .main-nav
+    > .nav-item
     > a[aria-current] {
     background: var(--site-primary);
     color: var(--site-on-primary);
@@ -633,10 +638,10 @@ html[data-appearance="manga-halftone"]
 @media (min-width: 1101px) and (max-width: 1320px) {
   html[data-appearance="manga-halftone"] .themed-site .nav-wrap {
     padding-inline: 0.7rem;
-    gap: 0.75rem;
+    gap: 0.65rem;
   }
   html[data-appearance="manga-halftone"] .themed-site .main-nav {
-    gap: 0.1rem;
+    gap: 0.12rem;
   }
   html[data-appearance="manga-halftone"] .themed-site .main-nav > a,
   html[data-appearance="manga-halftone"]
@@ -644,7 +649,7 @@ html[data-appearance="manga-halftone"]
     .main-nav
     > .nav-item
     > a {
-    padding-inline: 0.18rem;
+    padding-inline: 0.48rem;
   }
 }
 @media (max-width: 1100px) {
@@ -665,6 +670,11 @@ html[data-appearance="manga-halftone"]
   html[data-appearance="manga-halftone"]
     .themed-site
     .main-nav
+    > a[aria-current],
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    .main-nav
+    > .nav-item
     > a[aria-current] {
     border-color: var(--site-primary);
     background: var(--site-primary);
@@ -678,7 +688,7 @@ html[data-appearance="manga-halftone"]
   .themed-site
   :is(
     .tournament-navigation nav,
-    .workspace-tabs,
+    .workspace-tabs:where(:not([data-appearance="line"])),
     .event-pills,
     .bracket-tabs,
     .event-tabs
@@ -692,7 +702,7 @@ html[data-appearance="manga-halftone"]
   .themed-site
   :is(
     .tournament-navigation nav a,
-    .workspace-tabs button,
+    .workspace-tabs:where(:not([data-appearance="line"])) button,
     .event-pills button,
     .bracket-tabs button,
     .event-tabs button
@@ -711,6 +721,8 @@ html[data-appearance="manga-halftone"] .themed-site .mappool-mods {
   box-shadow: none;
 }
 html[data-appearance="manga-halftone"] .themed-site .mappool-mods button {
+  min-height: 2.05rem;
+  padding: 0.24rem 0.68rem;
   border: 2px solid var(--manga-ink);
   border-radius: var(--button-radius);
   background: var(--site-surface);
@@ -721,7 +733,7 @@ html[data-appearance="manga-halftone"]
   .themed-site
   :is(
     .tournament-navigation nav a,
-    .workspace-tabs button,
+    .workspace-tabs:where(:not([data-appearance="line"])) button,
     .mappool-mods button,
     .event-pills button,
     .bracket-tabs button,
@@ -734,7 +746,8 @@ html[data-appearance="manga-halftone"]
   .themed-site
   :is(
     .tournament-navigation nav a[aria-current],
-    .workspace-tabs button[aria-selected="true"],
+    .workspace-tabs:where(:not([data-appearance="line"]))
+      button[aria-selected="true"],
     .mappool-mods button[aria-pressed="true"],
     .event-pills button[aria-pressed="true"],
     .bracket-tabs button[aria-pressed="true"],
@@ -759,10 +772,25 @@ html[data-appearance="manga-halftone"]
   border-radius: 0;
   background: var(--site-on-primary);
 }
-html[data-appearance="manga-halftone"] .themed-site .event-tabs {
+html[data-appearance="manga-halftone"]
+  .themed-site
+  :is(.event-tabs, .bracket-tabs) {
   width: fit-content;
   max-width: 100%;
   padding: 0.25rem;
+  gap: 0.25rem;
+}
+html[data-appearance="manga-halftone"] .themed-site .bracket-tabs button {
+  min-height: 2.1rem;
+  padding: 0.28rem 0.82rem;
+}
+@media (pointer: coarse) {
+  html[data-appearance="manga-halftone"]
+    .themed-site
+    :is(.bracket-tabs, .mappool-mods)
+    button {
+    min-height: 44px;
+  }
 }
 
 /* Speech bubbles: the current phase and status notices. */
