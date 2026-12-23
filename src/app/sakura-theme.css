@@ -203,14 +203,14 @@ html[data-appearance="sakura-circuit"]
   color: var(--site-accent);
   box-shadow: inset 0 -3px var(--site-accent);
 }
-html[data-appearance="sakura-circuit"]
-  .themed-site
-  :is(input, select, textarea) {
+:where(html[data-appearance="sakura-circuit"] .themed-site)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   border-color: var(--site-control-border);
   border-radius: 8px;
-  background: var(--site-surface);
+  background-color: var(--site-surface);
 }
-html[data-appearance="sakura-circuit"] .themed-site :is(button, .button) {
+:where(html[data-appearance="sakura-circuit"] .themed-site)
+  :is(button, .button) {
   border-radius: 8px;
 }
 /* Follow the 8px buttons and their existing 4px inset instead of a capsule. */
@@ -284,6 +284,11 @@ html[data-appearance="sakura-circuit"] .themed-site .main-nav > .nav-item > a {
 html[data-appearance="sakura-circuit"]
   .themed-site
   .main-nav
+  > a[aria-current],
+html[data-appearance="sakura-circuit"]
+  .themed-site
+  .main-nav
+  > .nav-item
   > a[aria-current] {
   color: var(--site-accent);
   border-bottom-color: var(--site-accent);

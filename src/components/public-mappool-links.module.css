@@ -33,6 +33,19 @@
 
 @media (pointer: coarse), (max-width: 640px) {
   :global(.themed-site) :is(a, button).link:global(.button) {
+    height: auto;
     min-height: 2.75rem;
   }
+}
+
+:global(html[data-appearance="retro-arcade"]) .link,
+:global(html[data-appearance="retro-arcade"] .themed-site)
+  :is(a, button).link:global(.button) {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="swiss-minimal"]) .link,
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  :is(a, button).link:global(.button) {
+  border-radius: 0;
 }

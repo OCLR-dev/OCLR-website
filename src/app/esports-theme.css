@@ -355,7 +355,7 @@ html[data-appearance="esports-broadcast"]
   .themed-site
   :is(input, select, textarea):disabled {
   border-style: dashed;
-  background: var(--site-raised);
+  background-color: var(--site-raised);
   color: var(--site-muted);
 }
 html[data-appearance="esports-broadcast"]

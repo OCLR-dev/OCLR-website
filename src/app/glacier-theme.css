@@ -96,11 +96,12 @@ html[data-appearance="glacier-blue"]
 html[data-appearance="glacier-blue"] .themed-site .settings-card {
   background: var(--site-surface);
 }
-html[data-appearance="glacier-blue"] .themed-site :is(input, select, textarea) {
+:where(html[data-appearance="glacier-blue"] .themed-site)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   border-color: var(--site-control-border);
   border-radius: var(--button-radius);
 }
-html[data-appearance="glacier-blue"] .themed-site :is(button, .button) {
+:where(html[data-appearance="glacier-blue"] .themed-site) :is(button, .button) {
   border-radius: var(--button-radius);
 }
 /* Match the button corners plus the control's 4px inset and 1px border. */
@@ -372,8 +373,9 @@ html[data-appearance="glacier-blue"] .themed-site .rules-article h2 {
   padding-bottom: 0;
   border-bottom: 0;
 }
-html[data-appearance="glacier-blue"] .themed-site :is(input, select, textarea) {
-  background: var(--ice-well);
+:where(html[data-appearance="glacier-blue"] .themed-site)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--ice-well);
   box-shadow:
     inset 0 1px 2px var(--ice-contact),
     0 1px 0 var(--ice-rim-bright);

@@ -357,10 +357,17 @@
 .modFilterChip[aria-pressed="true"],
 :global(.themed-site) .workspace .modFilterChip[aria-pressed="true"] {
   border-color: transparent;
-  background: var(--chip-bg, var(--site-accent));
-  color: #ffffff;
+  background: var(--chip-bg, var(--site-primary));
+  color: var(--site-on-primary);
   box-shadow: none;
   transform: none;
+}
+
+.modFilterChip[style*="--chip-bg"][aria-pressed="true"],
+:global(.themed-site)
+  .workspace
+  .modFilterChip[style*="--chip-bg"][aria-pressed="true"] {
+  color: #ffffff;
 }
 
 /* Compact Editorial Sheet Frame (shared Option A visual spec with #ban-pick) */

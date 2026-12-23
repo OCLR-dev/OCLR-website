@@ -56,9 +56,9 @@
 }
 
 .weekTab[aria-current="page"] {
-  background: var(--site-accent);
-  border-color: var(--site-accent);
-  color: var(--site-accent-ink, #ffffff);
+  background: var(--site-primary);
+  border-color: var(--site-primary);
+  color: var(--site-on-primary);
 }
 
 .weekTabTitle {

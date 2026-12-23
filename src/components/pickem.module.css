@@ -771,16 +771,24 @@
   overflow-wrap: anywhere;
 }
 
+:global(.themed-site) .scoreFields select,
 .scoreFields select {
   display: block;
   width: 100%;
-  min-height: 44px;
-  padding: 0.45rem 0.7rem;
+  min-height: 2.25rem;
+  padding: 0.38rem 2.1rem 0.38rem 0.7rem;
   border: 1px solid var(--site-control-border, var(--site-border));
   border-radius: 0.55rem;
-  background: var(--site-surface);
+  background-color: var(--site-surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.9rem;
+  appearance: none;
+  -webkit-appearance: none;
   color: var(--site-foreground);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
 .scoreFields small {
@@ -1052,8 +1060,12 @@
 
 .card button.namedTrigger.namedTrigger[aria-pressed="true"] {
   border-color: var(--card-accent, var(--site-accent));
-  background: var(--card-accent, var(--site-accent));
-  color: var(--site-accent-ink, #fff);
+  background: color-mix(
+    in srgb,
+    var(--card-accent, var(--site-accent)) 18%,
+    var(--site-surface)
+  );
+  color: var(--card-ink, var(--site-accent-strong, var(--site-foreground)));
   box-shadow: none;
   transform: none;
 }
@@ -2892,7 +2904,9 @@
 
 @media (forced-colors: active) {
   :global(.themed-site) .adminFilter select,
-  .adminFilter select {
+  .adminFilter select,
+  :global(.themed-site) .scoreFields select,
+  .scoreFields select {
     appearance: auto;
     -webkit-appearance: auto;
     background-image: none;
@@ -2900,16 +2914,20 @@
   }
 }
 
-:global(html[data-appearance="swiss-minimal"]) .adminFilter select {
+:global(html[data-appearance="swiss-minimal"]) .adminFilter select,
+:global(html[data-appearance="swiss-minimal"]) .scoreFields select {
   border-radius: 0;
 }
 
 :global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
-  .adminFilter select {
+  .adminFilter select,
+:global(html:is([data-appearance="manga-halftone"], [data-appearance="retro-arcade"]))
+  .scoreFields select {
   border-radius: 2px;
 }
 
-:global(html[data-appearance="esports-broadcast"]) .adminFilter select {
+:global(html[data-appearance="esports-broadcast"]) .adminFilter select,
+:global(html[data-appearance="esports-broadcast"]) .scoreFields select {
   border-radius: 4px;
 }
 
@@ -3118,6 +3136,10 @@
 
 /* Responsive & accessibility breakpoints */
 @media (pointer: coarse) {
+  :global(.themed-site) .scoreFields select,
+  .scoreFields select {
+    min-height: 44px;
+  }
   .rounds a,
   .filters a {
     min-height: 40px;

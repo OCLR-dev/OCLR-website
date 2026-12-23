@@ -6,10 +6,15 @@
   --sched-avail-border: rgba(16, 138, 98, 0.42);
   --sched-avail-ink: #0b664a;
   --sched-progress-fill: #299774;
+  --sched-approve-bg: #176d52;
+  --sched-approve-bg-hover: #125842;
+  --sched-approve-ink: #ffffff;
   --sched-official-dot: #b46506;
   --sched-waiting-fill: rgba(217, 119, 6, 0.12);
   --sched-waiting-border: rgba(217, 119, 6, 0.38);
   --sched-waiting-rail: #d97706;
+  --sched-waiting-step-bg: #b45309;
+  --sched-waiting-step-ink: #ffffff;
   --sched-pending-fill: rgba(124, 58, 237, 0.1);
   --sched-pending-border: rgba(124, 58, 237, 0.36);
   --sched-danger-fill: rgba(185, 28, 28, 0.1);
@@ -24,10 +29,15 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   --sched-avail-border: rgba(52, 211, 153, 0.44);
   --sched-avail-ink: #6ee7b7;
   --sched-progress-fill: #51cba4;
+  --sched-approve-bg: #51cba4;
+  --sched-approve-bg-hover: #6ad7b4;
+  --sched-approve-ink: #0a261e;
   --sched-official-dot: #fbbf24;
   --sched-waiting-fill: rgba(251, 191, 36, 0.15);
   --sched-waiting-border: rgba(251, 191, 36, 0.42);
   --sched-waiting-rail: #f59e0b;
+  --sched-waiting-step-bg: #f59e0b;
+  --sched-waiting-step-ink: #241400;
   --sched-pending-fill: rgba(167, 139, 250, 0.16);
   --sched-pending-border: rgba(167, 139, 250, 0.44);
   --sched-danger-fill: rgba(248, 113, 113, 0.16);
@@ -143,15 +153,18 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   border-radius: 0.9rem;
   background: var(--site-surface);
   min-width: 0;
-  --card-step-accent: var(--site-accent);
+  --card-step-accent: var(--site-primary);
+  --card-step-ink: var(--site-on-primary);
 }
 
 .schedule-tool .schedule-editor[data-request-status="waiting"] {
-  --card-step-accent: var(--sched-waiting-rail);
+  --card-step-accent: var(--sched-waiting-step-bg);
+  --card-step-ink: var(--sched-waiting-step-ink);
 }
 
 .schedule-tool .schedule-editor[data-request-status="approved"] {
-  --card-step-accent: var(--sched-progress-fill);
+  --card-step-accent: var(--sched-approve-bg);
+  --card-step-ink: var(--sched-approve-ink);
 }
 
 .schedule-heading {
@@ -263,14 +276,14 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 
 .schedule-stepper li[data-state="active"] .schedule-step-num {
   border-color: transparent;
-  background: var(--card-step-accent, var(--site-accent));
-  color: #ffffff;
+  background: var(--card-step-accent, var(--site-primary));
+  color: var(--card-step-ink, var(--site-on-primary));
 }
 
 .schedule-stepper li[data-state="done"] .schedule-step-num {
   border-color: transparent;
-  background: var(--sched-progress-fill);
-  color: #ffffff;
+  background: var(--sched-approve-bg);
+  color: var(--sched-approve-ink);
 }
 
 /* Semantic condition alerts (conflict / locked / resolved rejection note) */
@@ -379,15 +392,15 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
 .themed-site .schedule-tool button.schedule-btn-approve,
 .schedule-tool button.schedule-btn-approve {
   border-color: transparent;
-  background: var(--sched-progress-fill);
-  color: #ffffff;
+  background: var(--sched-approve-bg);
+  color: var(--sched-approve-ink);
 }
 
 .themed-site .schedule-tool button.schedule-btn-approve:hover:not(:disabled),
 .schedule-tool button.schedule-btn-approve:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sched-progress-fill) 88%, #000000);
+  background: var(--sched-approve-bg-hover);
   border-color: transparent;
-  color: #ffffff;
+  color: var(--sched-approve-ink);
 }
 
 .themed-site .schedule-tool button.schedule-btn-danger,

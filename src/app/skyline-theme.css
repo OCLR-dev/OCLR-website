@@ -242,12 +242,13 @@ html[data-appearance="skyline-pop"] .themed-site .rules-article h2 {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--site-border);
 }
-html[data-appearance="skyline-pop"] .themed-site :is(input, select, textarea) {
+:where(html[data-appearance="skyline-pop"] .themed-site)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   border-color: var(--site-control-border);
   border-radius: var(--button-radius);
-  background: var(--site-surface);
+  background-color: var(--site-surface);
 }
-html[data-appearance="skyline-pop"] .themed-site :is(button, .button) {
+:where(html[data-appearance="skyline-pop"] .themed-site) :is(button, .button) {
   border-radius: var(--button-radius);
 }
 /* Match the button corners plus the control's 4px inset and 1px border. */
