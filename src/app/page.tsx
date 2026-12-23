@@ -1,6 +1,10 @@
 import { seasonCommunity } from "@/lib/season-community";
 import { featuredEdition } from "@/lib/featured-edition";
-import { editionBrand, nebulaWordmark } from "@/lib/edition-brand";
+import {
+  editionBrand,
+  nebulaBackground,
+  nebulaWordmark,
+} from "@/lib/edition-brand";
 import { seasonNumber } from "@/lib/player-timeline";
 import { QqIcon } from "@/components/qq-icon";
 import { DiscordIcon } from "@/components/discord-icon";
@@ -96,6 +100,9 @@ async function HomeContent() {
   const featured = featuredEdition(current);
   const community = seasonCommunity(featured?.slug, featured?.community);
   const brand = editionBrand(featured ?? { slug: "" });
+  // The built-in backdrop already includes Liru. Let CSS supply the
+  // responsive sky behind the interactive portrait instead.
+  const background = featured?.branding.background;
   const number = seasonNumber(featured?.season);
   const badge = number ? `S${number}` : null;
   const detail = featured
@@ -218,8 +225,8 @@ async function HomeContent() {
           <div
             className="home-hero-sky"
             style={
-              featured?.branding.background
-                ? { backgroundImage: `url("${featured.branding.background}")` }
+              background && background !== nebulaBackground
+                ? { backgroundImage: `url("${background}")` }
                 : undefined
             }
           />

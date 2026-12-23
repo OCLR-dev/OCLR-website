@@ -3,6 +3,7 @@ import { renderToReadableStream } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { english } from "../../src/i18n/translate";
 import { edition } from "../fixtures/edition";
+import { nebulaBackground } from "../../src/lib/edition-brand";
 import Home from "../../src/app/page";
 import {
   frontendTournament,
@@ -83,6 +84,22 @@ describe("homepage milestone banner", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+  it("keeps the built-in portrait out of the sky layer while allowing uploaded backgrounds", async () => {
+    const item = {
+      ...summary("open"),
+      slug: "s12",
+      season: "12",
+      seasonSettings: { branding: "nebula-v1" as const },
+    };
+    const sky = async (background: string) => {
+      showTournament({ ...item, branding: { ...item.branding, background } });
+      return (await render()).match(/<div class="home-hero-sky"[^>]*>/)?.[0];
+    };
+    const upload =
+      "/api/tournaments/s12/artwork/00000000-0000-4000-8000-000000000001.webp";
+    expect(await sky(nebulaBackground)).not.toContain(nebulaBackground);
+    expect(await sky(upload)).toContain(upload);
   });
   it("offers Liru as responsive WebP sources without preloading the full size", async () => {
     const html = await render();
