@@ -112,6 +112,13 @@ async function inspectArchive(
           (beatmapId === "index" || /^[a-f0-9]{32}$/.test(stdout.trim()))
         ) {
           resolve(stdout.trim());
+        } else if (signal?.aborted) {
+          reject(
+            new HttpError(
+              504,
+              "The beatmap package operation was interrupted.",
+            ),
+          );
         } else if (error?.code === "ENOENT") {
           reject(
             new HttpError(
@@ -160,12 +167,13 @@ export function inspectBeatmapPackage(
 export async function indexBeatmapDifficulties(
   bytes: Uint8Array,
   expectedSet?: number,
+  signal?: AbortSignal,
 ) {
   const output = await inspectArchive(
     bytes,
     "index",
     undefined,
-    undefined,
+    signal,
     expectedSet,
   );
   return output.split("\n").flatMap((line) => {

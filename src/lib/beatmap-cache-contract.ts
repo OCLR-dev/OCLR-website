@@ -74,9 +74,9 @@ export const archiveBeatmapCacheWrite = {
   parameters: { beatmapId: z.string().regex(/^[1-9]\d{0,9}$/) },
   summary: "Manage a published historical beatmap's cached package",
   description:
-    "Requires edition-scoped manage_mappools access. Send the cache expectedVersion as a decimal integer and confirmed as true. Sync uses an eligible built-in mirror ID. Upload supplies a publicly shareable OSZ. Changes are audited and affect all occurrences of this BID in the published archive.",
+    "Requires edition-scoped manage_mappools access. Send the cache expectedVersion as a decimal integer and confirmed as true. Sync fetches from a built-in mirror for the published archive's beatmapset ID, defaulting to Catboy with fallback to the other built-in mirrors. Upload supplies a publicly shareable OSZ. Changes are audited and affect all occurrences of this BID in the published archive.",
   successDescription:
-    "Current cache version, eligible mirrors and saved package status.",
+    "Current cache version, available built-in mirrors and saved package status.",
   errors: {
     ...beatmapCacheWrite.errors,
     404: "No matching published archive entry.",

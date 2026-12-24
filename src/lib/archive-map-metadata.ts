@@ -38,10 +38,14 @@ export function archiveBeatmapSetId(edition: string, map: MapEntry) {
   ).find(
     (entry) => entry.beatmapId === map.beatmapId && entry.slot === map.slot,
   );
+  const savedArtwork = (
+    artworkSetIds as Record<string, Record<number, number>>
+  )[edition];
   return (
     map.beatmapSetId ??
     recovered?.beatmapSetId ??
-    (recorded?.beatmapId === map.beatmapId ? recorded.setId : undefined)
+    (recorded?.beatmapId === map.beatmapId ? recorded.setId : undefined) ??
+    savedArtwork?.[map.beatmapId]
   );
 }
 

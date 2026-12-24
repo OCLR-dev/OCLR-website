@@ -139,7 +139,7 @@ export function MappoolBeatmapCache({
       <p className="small muted">
         {historical
           ? tr(
-              "Visitors can download the entire OSZ. Only upload packages you may share publicly.",
+              "Visitors can download the entire OSZ. Only cache packages you may share publicly.",
             )
           : tr(
               "Publishing the pool makes the cached OSZ available for playback, even without a replay.",

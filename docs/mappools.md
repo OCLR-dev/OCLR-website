@@ -237,23 +237,29 @@ edition permissions and public playback checks publication on each request. See
 
 ## Historical Auto preview (#2428)
 
-### Managing a historical package (#2435)
+### Managing a historical package (#2435, updated by #2437)
 
 On a published archive, the edition's Admin or Mappooler can open **Server
-beatmap cache** next to a map. For sets eligible under #2431, select Catboy
-(the default), BeatConnect or Sayobot and choose **Sync from mirror**.
-The server contacts the selected mirror directly. It checks any pinned
-digest and rechecks eligibility before saving and on playback.
+beatmap cache** next to a map. When the published archive metadata records a
+beatmapset ID for that BID, select Catboy (the default), BeatConnect or
+Sayobot and choose **Sync from mirror** without maintaining
+`archive-mirror-approvals.json`, a local OSZ library or a precomputed SHA-256.
+The server builds the mirror URLs from the published BID and set ID, ignores
+visitor URLs and archival download links, and reuses the live pool mirror
+download, failover, validation and storage flow.
 
 **Upload beatmap package** accepts a publicly shareable OSZ without a
 library, approval file or precomputed digest. Visitors receive the whole
-package. The server validates the set, BID and known checksum, calculates
-SHA-256 and stores the file under the existing `beatmaps/` quota. Apply
-migration 0179 and the [upload body limit](deployment.md#private-beatmap-cache-1224).
+package. For both sync and upload, the server validates the set, BID and known
+difficulty checksum, calculates SHA-256, rechecks edition access and map
+identity before saving, and stores the file under the existing `beatmaps/`
+quota. Apply migration 0179 and the [upload body limit](deployment.md#private-beatmap-cache-1224).
 The version and audit event belong to the edition and BID. All stages with
-that BID use the saved package first and keep their own slot mods.
-**Remove cached package** clears this source and restores the usual lookup.
-A separately eligible first-play mirror can still populate its own cache.
+that BID use the saved package directly for Auto preview and keep their own
+slot mods. **Remove cached package** revokes this source and restores the
+usual lookup. A separately eligible legacy first-play mirror can still
+populate its own cache, while visitors cannot select mirrors or trigger new
+downloads without an approval file.
 
 ### Reusing a published pool cache (#2433)
 
@@ -320,7 +326,7 @@ share a download within each server process. Failures can be retried.
 A changed release needs fresh approval.
 
 Removing an approval blocks subsequent mirror requests, including cached
-copies. For a full withdrawal also remove any managed upload and local index entry and withdraw
+copies. For a full withdrawal also remove any managed archive cache and local index entry and withdraw
 the source from published live pools. With writes stopped,
 `npm run media:cleanup` uses the current valid approvals file to remove unreferenced mirror packages and temporary files
 older than 24 hours. The mirror cache has a separate 4 GiB / 1,024 file limit.

@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { archivePoolMetadata } from "../../src/lib/archive-map-metadata";
+import {
+  archiveBeatmapSetId,
+  archivePoolMetadata,
+} from "../../src/lib/archive-map-metadata";
 import { historicalArchiveSchema } from "../../src/lib/historical-archive";
 import { statisticsArchiveKey } from "../../src/lib/archive-statistics-key";
 import files from "../../src/data/archive-file-supplements.json";
@@ -107,6 +110,33 @@ describe("S2 exact file recovery", () => {
     expect(archivePoolMetadata(preserved, "s2").pool.maps[0].stars).toBe(6);
     expect(
       archivePoolMetadata({ ...pool, id: "gs" }, "s2").pool.maps[0].coverPath,
+    ).toBeUndefined();
+  });
+});
+
+describe("archiveBeatmapSetId", () => {
+  it("resolves saved exact BID set IDs without falling back to originalId", () => {
+    const base = {
+      slot: "NM1",
+      title: "Synthetic",
+      mapper: null,
+      stars: null,
+      bpm: null,
+      drainSeconds: null,
+      cs: null,
+      ar: null,
+      od: null,
+      source: "synthetic",
+    };
+    expect(
+      archiveBeatmapSetId("s8", { ...base, beatmapId: 3645338 }),
+    ).toBe(1765297);
+    expect(
+      archiveBeatmapSetId("s10", {
+        ...base,
+        beatmapId: 99999999,
+        originalId: 1509453,
+      }),
     ).toBeUndefined();
   });
 });

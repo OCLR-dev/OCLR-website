@@ -69,9 +69,7 @@ async function targets(edition: string, maps: Maps) {
     if (
       cached &&
       (!checksum || cached.md5 === checksum) &&
-      cached.setId === setId &&
-      (cached.source === "upload" ||
-        (mirror && (!mirror.sha256 || mirror.sha256 === cached.sha256)))
+      cached.setId === setId
     ) {
       matches.set(bid, {
         kind: "shared",
