@@ -14,10 +14,17 @@ import { useAppTranslations } from "@/i18n/shared";
 import { autoPreviewMod, slotCategory } from "@/lib/mappool-model";
 import styles from "./mappool-replay-player.module.css";
 
+type ReplayHudHandlers = {
+  onWake: () => void;
+  onLeave: () => void;
+  onHeaderHover: (hovered: boolean) => void;
+};
+
 type ReplayDialogContextValue = {
   getContainer: () => HTMLDialogElement | null;
+  blurHeading: () => void;
   setHudIdle: (idle: boolean) => void;
-  wakeHud: () => void;
+  registerHudHandlers: (handlers: ReplayHudHandlers | null) => void;
 };
 
 const ReplayDialogContext = createContext<ReplayDialogContextValue | null>(null);
@@ -55,6 +62,7 @@ export function MappoolReplayDialog({
   const tr = useAppTranslations();
   const panel = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const hudHandlers = useRef<ReplayHudHandlers | null>(null);
   const [hudIdle, setHudIdle] = useState(false);
   const category = slotCategory(slot) ?? undefined;
   const fixedMod = autoPreview ? autoPreviewMod(slot) : null;
@@ -67,11 +75,19 @@ export function MappoolReplayDialog({
     heading.current?.focus();
   }, []);
 
-  const wakeHud = useCallback(() => setHudIdle(false), []);
   const getContainer = useCallback(() => panel.current, []);
+  const blurHeading = useCallback(() => {
+    if (document.activeElement === heading.current) heading.current?.blur();
+  }, []);
+  const registerHudHandlers = useCallback(
+    (handlers: ReplayHudHandlers | null) => {
+      hudHandlers.current = handlers;
+    },
+    [],
+  );
   const contextValue = useMemo<ReplayDialogContextValue>(
-    () => ({ getContainer, setHudIdle, wakeHud }),
-    [getContainer, wakeHud],
+    () => ({ getContainer, blurHeading, setHudIdle, registerHudHandlers }),
+    [getContainer, blurHeading, registerHudHandlers],
   );
 
   return (
@@ -82,14 +98,25 @@ export function MappoolReplayDialog({
       data-hud-idle={hudIdle ? "true" : undefined}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-map`}
-      onPointerMove={wakeHud}
-      onFocus={wakeHud}
+      onPointerMove={() => {
+        if (hudHandlers.current) hudHandlers.current.onWake();
+        else setHudIdle(false);
+      }}
+      onPointerLeave={() => {
+        hudHandlers.current?.onLeave();
+      }}
       onClose={onClose}
     >
       <ReplayDialogContext.Provider value={contextValue}>
         <header
           className={styles.header}
-          onPointerEnter={wakeHud}
+          onPointerEnter={() => {
+            if (hudHandlers.current) hudHandlers.current.onHeaderHover(true);
+            else setHudIdle(false);
+          }}
+          onPointerLeave={() => {
+            hudHandlers.current?.onHeaderHover(false);
+          }}
           onClick={(event) => event.stopPropagation()}
         >
           <div className={styles.brand}>
