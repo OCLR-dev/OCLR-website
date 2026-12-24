@@ -202,7 +202,7 @@ or a known checksum mismatch disables public auto preview. A failed replay
 download reports the error so staff can investigate.
 
 The player uses [OCLR's replayviewer-js fork](https://github.com/OCLR-dev/replayviewer-js)
-at [`055030bd3`](https://github.com/OCLR-dev/replayviewer-js/commit/055030bd3f09f574d0e21f80502bb8c3243e03cd). The auto preview follows the playback model of
+at [`b764db223`](https://github.com/OCLR-dev/replayviewer-js/commit/b764db22352511150a1854dd374ddee88bd1f6a8). The auto preview follows the playback model of
 [osu-preview](https://github.com/TechnoZamb/osu-preview).
 Stable osu!standard replays with SV2 use the ScoreV2 timeline in the player.
 The website installs the fork's 2.0.0 build from the npm archive in `vendor/`
