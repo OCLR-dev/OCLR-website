@@ -10,7 +10,10 @@ import {
   type ArchiveMirrorApproval,
   archiveMirrorApprovals,
   archiveMirrorBeatmap,
+  archiveMirrorVersion,
 } from "./archive-mirror";
+import { readCachedBeatmapPackage } from "./beatmap-cache-storage";
+import { publicBeatmapCaches } from "./public-mappool-replays";
 import { remoteMode } from "./data-source";
 import { editionSlugSchema } from "./editions";
 import type { HistoricalArchive } from "./historical-archive";
@@ -20,18 +23,24 @@ import { readPlaybackSkin } from "./replay-playback-storage";
 type Preview = { assetsUrl: string; beatmapMd5: string | null };
 type Maps = HistoricalArchive["pools"][number]["maps"];
 type Local = Awaited<ReturnType<typeof archiveBeatmapIndex>>[string];
+type Shared = Awaited<ReturnType<typeof publicBeatmapCaches>>[number];
 type Target =
-  | { local: Local; mirror?: never; checksum: string }
-  | { local?: never; mirror: ArchiveMirrorApproval; checksum?: string };
+  | { kind: "local"; source: Local; checksum: string }
+  | { kind: "shared"; source: Shared; checksum: string }
+  | { kind: "mirror"; source: ArchiveMirrorApproval; checksum?: string };
 
 async function targets(edition: string, maps: Maps) {
-  const [index, sets] = await Promise.all([
+  const grouped = Map.groupBy(maps, (map) => map.beatmapId);
+  const bids = Array.from(grouped.keys()).filter((bid) => bid !== null);
+  const [index, sets, shared] = await Promise.all([
     archiveBeatmapIndex(),
     archiveMirrorApprovals(),
+    publicBeatmapCaches(bids),
   ]);
+  const byBid = Map.groupBy(shared, (row) => row.bid);
   const matches = new Map<number, Target>();
   // A BID may appear in several stages. Resolve all known identities together.
-  for (const [bid, entries] of Map.groupBy(maps, (map) => map.beatmapId)) {
+  for (const [bid, entries] of grouped) {
     if (!bid) continue;
     const snapshots = entries.flatMap((map) => map.difficultySnapshot ?? []);
     if (
@@ -47,22 +56,46 @@ async function targets(edition: string, maps: Maps) {
     const [checksum] = checksums;
     const local = index[bid];
     if (local && (!checksum || checksum === local.md5)) {
-      matches.set(bid, { local, checksum: local.md5 });
+      matches.set(bid, { kind: "local", source: local, checksum: local.md5 });
       continue;
     }
-    if (!sets?.size) continue;
+    if (!sets?.size && !byBid.has(bid)) continue;
     const ids = new Set(
       entries.flatMap((map) => archiveBeatmapSetId(edition, map) ?? []),
     );
     const [setId] = ids;
-    const mirror = ids.size === 1 && sets.get(setId);
-    if (mirror) matches.set(bid, { mirror, checksum });
+    if (ids.size > 1) continue;
+    const candidates = byBid
+      .get(bid)
+      ?.filter(
+        (row) =>
+          (!checksum || row.md5 === checksum) &&
+          (!setId || row.setId === setId),
+      );
+    // Without an archived checksum, do not guess between distinct versions.
+    if (
+      candidates?.length &&
+      new Set(candidates.map((row) => row.md5)).size === 1
+    ) {
+      const [source] = candidates;
+      matches.set(bid, { kind: "shared", source, checksum: source.md5 });
+      continue;
+    }
+    const mirror = setId && sets?.get(setId);
+    if (mirror) matches.set(bid, { kind: "mirror", source: mirror, checksum });
   }
   return matches;
 }
 
 function version(target: Target) {
-  return target.local ? target.local.md5 : target.mirror.sha256;
+  switch (target.kind) {
+    case "local":
+      return target.source.md5;
+    case "shared":
+      return "cache-" + target.source.sha256;
+    case "mirror":
+      return archiveMirrorVersion(target.source);
+  }
 }
 
 export async function archivePreviews(
@@ -101,7 +134,7 @@ export async function loadArchivePreview({
     remoteMode() ||
     !editionSlugSchema.safeParse(edition).success ||
     !/^[1-9]\d{0,9}$/.test(beatmapId) ||
-    !/^(?:[a-f0-9]{32}){1,2}$/.test(hash) ||
+    !/^(?:[a-f0-9]{32}|(?:cache-)?[a-f0-9]{64}|set-[1-9]\d{0,9})$/.test(hash) ||
     (asset !== "beatmap.osz" && asset !== "skin.osk")
   )
     throw missing();
@@ -136,26 +169,45 @@ export async function loadArchivePreview({
   async function recheck() {
     const current = await authorize();
     if (
+      current.kind !== record.kind ||
       current.checksum !== record.checksum ||
-      current.local?.sha256 !== record.local?.sha256 ||
-      current.mirror?.setId !== record.mirror?.setId
+      current.source.sha256 !== record.source.sha256 ||
+      (current.kind === "shared" &&
+        record.kind === "shared" &&
+        current.source.fileKey !== record.source.fileKey) ||
+      (current.kind === "mirror" &&
+        record.kind === "mirror" &&
+        current.source.setId !== record.source.setId)
     )
       throw missing();
   }
-  const result =
-    asset === "skin.osk"
-      ? { bytes: await readPlaybackSkin(), md5: undefined }
-      : record.local
-        ? {
-            bytes: await cachedArchiveBeatmap(record.local),
-            md5: record.local.md5,
-          }
-        : await archiveMirrorBeatmap(
-            record.mirror,
-            Number(beatmapId),
-            record.checksum,
-            recheck,
-          );
+
+  async function readAsset() {
+    if (asset === "skin.osk")
+      return { bytes: await readPlaybackSkin(), md5: undefined };
+    switch (record.kind) {
+      case "local":
+        return {
+          bytes: await cachedArchiveBeatmap(record.source),
+          md5: record.checksum,
+        };
+      case "shared": {
+        const { fileKey, size, sha256 } = record.source;
+        return {
+          bytes: await readCachedBeatmapPackage(fileKey, size, sha256),
+          md5: record.checksum,
+        };
+      }
+      case "mirror":
+        return archiveMirrorBeatmap(
+          record.source,
+          Number(beatmapId),
+          record.checksum,
+          recheck,
+        );
+    }
+  }
+  const result = await readAsset();
   await recheck();
   return result;
 }

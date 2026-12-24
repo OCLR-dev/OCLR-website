@@ -1,11 +1,12 @@
 import { db } from "@/db";
 import {
+  editionState,
   mappoolBeatmapCache,
   mappoolEntries,
   mappoolReplays,
   mappools,
 } from "@/db/schema";
-import { and, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getPublicEdition } from "./content";
 import { remoteMode } from "./data-source";
@@ -17,6 +18,42 @@ import {
 } from "./replay-playback-storage";
 import { autoPreviewEligible } from "./mappool-beatmap-cache";
 import { readReplay } from "./replay-storage";
+
+/** A historical page can reuse the published OSZ only. Never select an OSR. */
+export async function publicBeatmapCaches(bids: number[]) {
+  if (
+    !bids.length ||
+    remoteMode() ||
+    !process.env.DATABASE_URL ||
+    !process.env.OCLR_MEDIA_DIR
+  )
+    return [];
+  return db()
+    .select({
+      bid: mappoolEntries.beatmapId,
+      setId: sql<number>`${mappoolEntries.metadata}->'setId'`,
+      md5: mappoolBeatmapCache.beatmapMd5,
+      sha256: mappoolBeatmapCache.sha256,
+      size: mappoolBeatmapCache.size,
+      fileKey: mappoolBeatmapCache.fileKey,
+    })
+    .from(mappoolBeatmapCache)
+    .innerJoin(
+      mappoolEntries,
+      eq(mappoolEntries.id, mappoolBeatmapCache.entryId),
+    )
+    .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
+    .innerJoin(editionState, eq(editionState.slug, mappools.editionSlug))
+    .where(
+      and(
+        inArray(mappoolEntries.beatmapId, bids),
+        sql`${editionState.configuration}->>'published' = 'true'`,
+        isNotNull(mappools.publishedAt),
+        autoPreviewEligible,
+      ),
+    )
+    .orderBy(mappoolBeatmapCache.fileKey);
+}
 
 async function publicReplayRows(
   slug: string,

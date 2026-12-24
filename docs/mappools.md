@@ -237,6 +237,20 @@ edition permissions and public playback checks publication on each request. See
 
 ## Historical Auto preview (#2428)
 
+### Reusing a published pool cache (#2433)
+
+The historical player first checks the optional local library, then looks for
+the same BID in the existing server cache of published pools. This second path
+needs no archive approvals file, separate OSZ library or indexing command.
+It reads the original managed file in place and checks its stored size and
+SHA-256. The original pool and both editions must remain public. The player
+never receives a private cache key or replay through this route.
+
+Only osu!standard entries with compatible set IDs and difficulty checksums
+qualify. When the archive has no checksum and multiple live versions disagree,
+the server skips the shared source. Unpublishing a pool or replacing its cache
+invalidates the shared link. Reload the historical page to resolve it again.
+
 ### First-play mirror cache (#2431)
 
 For an approved set, the first playback request can populate the cache directly
@@ -246,32 +260,38 @@ indexing step for this path.
 
 An operator maintains `OCLR_MEDIA_DIR/archive-mirror-approvals.json`. Only
 include sets whose entire audio content has been confirmed to be in the public
-domain and whose **complete OSZ** is approved for public distribution. Obtain
-the exact package SHA-256 from trusted release metadata. The operator attests
-to these conditions before the server contacts a mirror. A set ID, a public
-tournament or a listed mirror alone cannot establish eligibility.
+domain and whose **complete OSZ** is approved for public distribution.
+The operator attests to these conditions before the server contacts a mirror.
+A set ID, a public tournament or a listed mirror alone cannot establish eligibility.
 
 Use a JSON array with one entry per approved package. The example below uses
-a synthetic ID and placeholder digest. Keep the file private and replace it
-atomically. Use `[]` to withdraw all approvals.
+a synthetic ID. Keep the file private and replace it atomically. Use `[]` to
+withdraw all approvals.
 
 ```json
 [
   {
     "setId": 999001,
-    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "publicDomainAudio": true,
     "publicDistribution": true
   }
 ]
 ```
 
-The file is limited to 1 MiB. Set IDs and lowercase SHA-256 values must be
+The optional `sha256` field pins a specific package to a known lowercase
+64-character digest. Omit it only when the confirmation applies to the entire
+set. On the first successful download the server calculates SHA-256, checks the
+difficulty and records the digest in the filename
+`archive-mirrors/set-<setId>-<sha256>.osz`. Later requests verify the stored
+digest. A repair must match the recorded version. Removing that file also
+removes the recorded digest. A configured pin still applies after cache loss.
+
+The file is limited to 1 MiB. Set IDs and any supplied digests must be
 unique. Missing, malformed or ambiguous approvals disable mirror playback.
 The server resolves the set from the archived BID and recorded metadata.
 Browsing and requesting a skin never contact a mirror. An eligible local
-index entry takes precedence. Otherwise, playback checks the private
-`archive-mirrors/` cache before contacting the built-in set mirrors. The
+index entry or public pool cache takes precedence. Otherwise, playback
+checks the private `archive-mirrors/` cache before contacting the built-in set mirrors. The
 server ignores visitor URLs and archival download links.
 
 The server verifies package SHA-256, ZIP limits, osu!standard BID, embedded
@@ -282,9 +302,9 @@ share a download within each server process. Failures can be retried.
 A changed release needs fresh approval.
 
 Removing an approval blocks subsequent mirror requests, including cached
-copies. For a full withdrawal also remove any local index entry as described
-below. With writes stopped, `npm run media:cleanup` uses the current valid
-approvals file to remove unreferenced mirror packages and temporary files
+copies. For a full withdrawal also remove any local index entry and withdraw
+the source from published live pools. With writes stopped,
+`npm run media:cleanup` uses the current valid approvals file to remove unreferenced mirror packages and temporary files
 older than 24 hours. The mirror cache has a separate 4 GiB / 1,024 file limit.
 
 ### Optional local library

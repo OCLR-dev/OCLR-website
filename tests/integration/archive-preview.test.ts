@@ -255,6 +255,51 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     return archive;
   }
 
+  it("records the first verified digest without a prefilled SHA-256 and rejects changed repair bytes", async () => {
+    const archive = await mirrorSeason();
+    await approve(
+      [999001, 999002].map((setId) => ({
+        setId,
+        publicDomainAudio: true,
+        publicDistribution: true,
+      })),
+    );
+    const key = "set-999001";
+    const preview = (await archivePreviews(archive))[10001];
+    expect(preview.assetsUrl).toBe(
+      `/api/tournaments/s7/mappools/archive-preview/10001/${key}`,
+    );
+    expect((await asset(key, "10001", "skin.osk")).status).toBe(200);
+    expect(download).not.toHaveBeenCalled();
+    const [one, two] = await Promise.all([asset(key), asset(key, "10002")]);
+    expect(one.status).toBe(200);
+    expect(two.status).toBe(200);
+    expect(one.headers.get("X-Beatmap-MD5")).not.toEqual(
+      two.headers.get("X-Beatmap-MD5"),
+    );
+    const dir = join(root, "media", "archive-mirrors");
+    const name = `${key}-${sha256}.osz`;
+    expect(await readdir(dir)).toEqual([name]);
+    expect((await asset(key)).status).toBe(200);
+    expect(download).toHaveBeenCalledTimes(1);
+    await writeFile(join(dir, name), "damaged");
+    download.mockResolvedValueOnce(
+      Buffer.from(zipSync({ ...files, "extra.txt": strToU8("new version") })),
+    );
+    expect((await asset(key)).status).toBe(409);
+    expect(await readdir(dir)).toEqual([name]);
+    expect(new Uint8Array(await (await asset(key)).arrayBuffer())).toEqual(
+      bytes,
+    );
+    const later = Date.now() + 2 * 86400000;
+    await writeFile(join(dir, key + ".osz"), "unmanaged");
+    expect(await cleanupArchiveMirrors(later)).toBe(0);
+    await approve([]);
+    expect((await asset(key)).status).toBe(404);
+    expect(await cleanupArchiveMirrors(later)).toBe(1);
+    expect(await readdir(dir)).toEqual([key + ".osz"]);
+  });
+
   it("loads a preapproved set only on first play and returns each exact difficulty hash", async () => {
     const archive = await mirrorSeason();
     await approve();
@@ -323,6 +368,7 @@ describe.skipIf(!url)("published historical Auto preview", () => {
   it("does not request unknown, unapproved, forged or unpublished targets", async () => {
     const archive = await mirrorSeason();
     expect(await archivePreviews(archive)).toEqual({});
+    expect((await asset("set-999001")).status).toBe(404);
     for (const rows of [
       [{ ...approval, publicDomainAudio: false }],
       [{ ...approval, publicDistribution: false }],
