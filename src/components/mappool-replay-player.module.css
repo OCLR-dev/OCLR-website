@@ -78,11 +78,11 @@ dialog.viewer::backdrop {
   pointer-events: none;
 }
 
-.viewer:has(.frame) .header:focus-within {
+.viewer:has(.frame) .header:has(:focus-visible) {
   opacity: 1;
 }
 
-.viewer:has(.frame) .header:focus-within > * {
+.viewer:has(.frame) .header:has(:focus-visible) > * {
   pointer-events: auto;
 }
 
@@ -484,7 +484,7 @@ dialog.viewer::backdrop {
   pointer-events: none;
 }
 
-.controls:focus-within {
+.controls:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
 }

@@ -197,6 +197,7 @@ export function MappoolReplayPlayer({
   const idleTimer = useRef<number | null>(null);
   const flashTimer = useRef<number | null>(null);
   const controlsHovered = useRef(false);
+  const headerHovered = useRef(false);
 
   const [prefs, setPrefs] = useState<SavedPrefs>(initialPrefs);
   const {
@@ -231,6 +232,8 @@ export function MappoolReplayPlayer({
   const effectiveHudIdle = canAutoHide && hudIdle;
   const setDialogHudIdle = dialogCtx?.setHudIdle;
   const getDialogContainer = dialogCtx?.getContainer;
+  const blurDialogHeading = dialogCtx?.blurHeading;
+  const registerDialogHudHandlers = dialogCtx?.registerHudHandlers;
 
   const updatePrefs = useCallback(
     (updater: (current: SavedPrefs) => SavedPrefs) => {
@@ -277,10 +280,12 @@ export function MappoolReplayPlayer({
         window.clearTimeout(idleTimer.current);
         idleTimer.current = null;
       }
-      if (!canAutoHide || controlsHovered.current) return;
+      if (!canAutoHide || controlsHovered.current || headerHovered.current)
+        return;
       idleTimer.current = window.setTimeout(() => {
         idleTimer.current = null;
-        if (!controlsHovered.current) setHudIdle(true);
+        if (!controlsHovered.current && !headerHovered.current)
+          setHudIdle(true);
       }, delayMs);
     },
     [canAutoHide],
@@ -290,6 +295,42 @@ export function MappoolReplayPlayer({
     setHudIdle(false);
     scheduleHudHide(HUD_IDLE_MS);
   }, [scheduleHudHide]);
+
+  const handleDialogLeave = useCallback(() => {
+    controlsHovered.current = false;
+    headerHovered.current = false;
+    if (canAutoHide) scheduleHudHide(400);
+  }, [canAutoHide, scheduleHudHide]);
+
+  const handleHeaderHover = useCallback(
+    (hovered: boolean) => {
+      headerHovered.current = hovered;
+      if (hovered) {
+        if (idleTimer.current !== null) {
+          window.clearTimeout(idleTimer.current);
+          idleTimer.current = null;
+        }
+        setHudIdle(false);
+      } else {
+        scheduleHudHide(HUD_IDLE_MS);
+      }
+    },
+    [scheduleHudHide],
+  );
+
+  useEffect(() => {
+    registerDialogHudHandlers?.({
+      onWake: wakeHud,
+      onLeave: handleDialogLeave,
+      onHeaderHover: handleHeaderHover,
+    });
+    return () => registerDialogHudHandlers?.(null);
+  }, [
+    registerDialogHudHandlers,
+    wakeHud,
+    handleDialogLeave,
+    handleHeaderHover,
+  ]);
 
   useEffect(() => {
     scheduleHudHide(HUD_IDLE_MS);
@@ -463,6 +504,7 @@ export function MappoolReplayPlayer({
       session.player.setClockFn(session.audioSync.clockFn);
       session.renderer.start();
       setDuration(session.player.durationMs);
+      blurDialogHeading?.();
       await playFrom(playback, 0);
     } catch (error) {
       disposePlayback(playback);
@@ -492,6 +534,7 @@ export function MappoolReplayPlayer({
     showKeyOverlay,
     showJudgement,
     showFollowpoints,
+    blurDialogHeading,
     playFrom,
   ]);
 
@@ -721,7 +764,7 @@ export function MappoolReplayPlayer({
       onPointerMove={wakeHud}
       onPointerLeave={() => {
         controlsHovered.current = false;
-        if (ready && playing && !settingsOpen && !failure)
+        if (ready && playing && !settingsOpen && !failure && !headerHovered.current)
           scheduleHudHide(400);
       }}
     >
@@ -729,6 +772,7 @@ export function MappoolReplayPlayer({
         className={styles.stage}
         data-interactive={!loading ? "true" : undefined}
         onClick={() => {
+          blurDialogHeading?.();
           if (settingsOpen) {
             setSettingsOpen(false);
             return;
