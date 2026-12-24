@@ -1,11 +1,14 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
-import { editionState } from "@/db/schema";
+import { archiveBeatmapCache } from "@/db/schema";
 import {
   archiveBeatmapIndex,
   cachedArchiveBeatmap,
 } from "./archive-beatmap-cache";
-import { archiveBeatmapSetId } from "./archive-map-metadata";
+import {
+  archiveMapIdentity,
+  publishedArchiveMaps,
+} from "./archive-cache-target";
 import {
   type ArchiveMirrorApproval,
   archiveMirrorApprovals,
@@ -23,7 +26,10 @@ import { readPlaybackSkin } from "./replay-playback-storage";
 type Preview = { assetsUrl: string; beatmapMd5: string | null };
 type Maps = HistoricalArchive["pools"][number]["maps"];
 type Local = Awaited<ReturnType<typeof archiveBeatmapIndex>>[string];
-type Shared = Awaited<ReturnType<typeof publicBeatmapCaches>>[number];
+type Shared = Pick<
+  Awaited<ReturnType<typeof publicBeatmapCaches>>[number],
+  "fileKey" | "sha256" | "size"
+>;
 type Target =
   | { kind: "local"; source: Local; checksum: string }
   | { kind: "shared"; source: Shared; checksum: string }
@@ -32,39 +38,53 @@ type Target =
 async function targets(edition: string, maps: Maps) {
   const grouped = Map.groupBy(maps, (map) => map.beatmapId);
   const bids = Array.from(grouped.keys()).filter((bid) => bid !== null);
-  const [index, sets, shared] = await Promise.all([
+  const [index, sets, shared, managed] = await Promise.all([
     archiveBeatmapIndex(),
     archiveMirrorApprovals(),
     publicBeatmapCaches(bids),
+    bids.length && process.env.DATABASE_URL && process.env.OCLR_MEDIA_DIR
+      ? db()
+          .select()
+          .from(archiveBeatmapCache)
+          .where(
+            and(
+              eq(archiveBeatmapCache.editionSlug, edition),
+              inArray(archiveBeatmapCache.beatmapId, bids),
+              isNotNull(archiveBeatmapCache.package),
+            ),
+          )
+      : [],
   ]);
+  const packages = new Map(managed.map((row) => [row.beatmapId, row.package]));
   const byBid = Map.groupBy(shared, (row) => row.bid);
   const matches = new Map<number, Target>();
   // A BID may appear in several stages. Resolve all known identities together.
   for (const [bid, entries] of grouped) {
     if (!bid) continue;
-    const snapshots = entries.flatMap((map) => map.difficultySnapshot ?? []);
+    const identity = archiveMapIdentity(edition, bid, entries);
+    if (!identity) continue;
+    const { checksum, setId } = identity;
+    const cached = packages.get(bid);
+    const mirror = setId ? sets?.get(setId) : undefined;
     if (
-      snapshots.some(
-        (snapshot) => snapshot.beatmapId !== bid || snapshot.ruleset !== "osu",
-      )
-    )
+      cached &&
+      (!checksum || cached.md5 === checksum) &&
+      cached.setId === setId &&
+      (cached.source === "upload" ||
+        (mirror && (!mirror.sha256 || mirror.sha256 === cached.sha256)))
+    ) {
+      matches.set(bid, {
+        kind: "shared",
+        source: cached,
+        checksum: cached.md5,
+      });
       continue;
-    const checksums = new Set(
-      snapshots.flatMap((snapshot) => snapshot.checksum?.toLowerCase() ?? []),
-    );
-    if (checksums.size > 1) continue;
-    const [checksum] = checksums;
+    }
     const local = index[bid];
     if (local && (!checksum || checksum === local.md5)) {
       matches.set(bid, { kind: "local", source: local, checksum: local.md5 });
       continue;
     }
-    if (!sets?.size && !byBid.has(bid)) continue;
-    const ids = new Set(
-      entries.flatMap((map) => archiveBeatmapSetId(edition, map) ?? []),
-    );
-    const [setId] = ids;
-    if (ids.size > 1) continue;
     const candidates = byBid
       .get(bid)
       ?.filter(
@@ -81,7 +101,6 @@ async function targets(edition: string, maps: Maps) {
       matches.set(bid, { kind: "shared", source, checksum: source.md5 });
       continue;
     }
-    const mirror = setId && sets?.get(setId);
     if (mirror) matches.set(bid, { kind: "mirror", source: mirror, checksum });
   }
   return matches;
@@ -140,27 +159,8 @@ export async function loadArchivePreview({
     throw missing();
 
   async function authorize() {
-    // Query the authoritative saved archive on both sides of file I/O.
-    // Only return matching pool entries, even for seasons with large match logs.
-    const configuration = editionState.configuration;
-    const [published] = await db()
-      .select({
-        maps: sql<Maps>`jsonb_path_query_array(
-          ${configuration}, '$.archive.pools[*].maps[*] ? (@.beatmapId == $bid)',
-          jsonb_build_object('bid', ${Number(beatmapId)}::bigint)
-        )`,
-      })
-      .from(editionState)
-      .where(
-        and(
-          eq(editionState.slug, edition),
-          sql`${configuration}->>'published' = 'true'`,
-          sql`${configuration} #>> '{archive,editionSlug}' = ${edition}`,
-        ),
-      );
-    const target =
-      published &&
-      (await targets(edition, published.maps)).get(Number(beatmapId));
+    const maps = await publishedArchiveMaps(edition, Number(beatmapId));
+    const target = (await targets(edition, maps)).get(Number(beatmapId));
     if (!target || version(target) !== hash) throw missing();
     return target;
   }

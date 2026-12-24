@@ -30,6 +30,17 @@ import {
   GET,
   HEAD,
 } from "../../src/app/api/tournaments/[edition]/mappools/archive-preview/[beatmapId]/[hash]/[asset]/route";
+import { POST } from "../../src/app/api/admin/tournaments/[edition]/mappools/archive/[beatmapId]/beatmap-cache/route";
+import {
+  archiveBeatmapCacheStatus,
+  changeArchiveBeatmapCache,
+} from "../../src/lib/archive-cache-management";
+import {
+  archiveBeatmapCache,
+  editionEvents,
+  users,
+  staffRoles,
+} from "../../src/db/schema";
 import { db, closeDb } from "../../src/db";
 import {
   archiveBeatmapIndex,
@@ -47,6 +58,12 @@ vi.mock("../../src/lib/beatmap-cache-mirror", async (importOriginal) => ({
     typeof import("../../src/lib/beatmap-cache-mirror")
   >()),
   downloadBeatmapMirror: vi.fn(),
+}));
+const admin = { osuId: 185001, username: "Synthetic Admin" };
+const mapper = { osuId: 185002, username: "Synthetic Mapper" };
+const tester = { osuId: 185003, username: "Synthetic Tester" };
+vi.mock("../../src/lib/auth/user", () => ({
+  requireUser: vi.fn(async () => mapper),
 }));
 const download = vi.mocked(downloadBeatmapMirror);
 const url = process.env.TEST_DATABASE_URL;
@@ -254,6 +271,168 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     await seedEditions([{ ...season, archive }]);
     return archive;
   }
+
+  async function management() {
+    const archive = await mirrorSeason();
+    vi.stubEnv("APP_URL", "https://oclr.example.test");
+    vi.stubEnv("ADMIN_OSU_IDS", String(admin.osuId));
+    await db().insert(users).values([admin, mapper, tester]);
+    await db()
+      .insert(staffRoles)
+      .values([
+        {
+          userId: mapper.osuId,
+          role: "mappooler",
+          editionSlug: "s7",
+          grantedBy: admin.osuId,
+        },
+        {
+          userId: tester.osuId,
+          role: "tester",
+          editionSlug: "s7",
+          grantedBy: admin.osuId,
+        },
+      ]);
+    return archive;
+  }
+
+  async function manage(
+    action: "sync" | "upload" | "remove",
+    version: number,
+    content: Uint8Array = bytes,
+  ) {
+    const form = new FormData();
+    form.set("confirmed", "true");
+    form.set("action", action);
+    form.set("expectedVersion", String(version));
+    if (action === "sync") form.set("mirror", "catboy");
+    if (action === "upload")
+      form.set("file", new File([new Uint8Array(content)], "synthetic.osz"));
+    return POST(
+      new Request(
+        "https://oclr.example.test/api/admin/tournaments/s7/mappools/archive/10001/beatmap-cache",
+        {
+          method: "POST",
+          headers: { Origin: "https://oclr.example.test" },
+          body: form,
+        },
+      ),
+      { params: Promise.resolve({ edition: "s7", beatmapId: "10001" }) },
+    );
+  }
+
+  it("lets a scoped manager upload without a library, preserves good bytes on error and audits versioned removal", async () => {
+    const archive = await management();
+    const key = "cache-" + sha256;
+    expect((await manage("sync", 0)).status).toBe(409);
+    expect(download).not.toHaveBeenCalled();
+    const response = await manage("upload", 0);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      version: 1,
+      mirrors: [],
+      package: { source: "upload", size: bytes.length },
+    });
+    expect((await archivePreviews(archive))[10001].assetsUrl).toContain(key);
+    expect((await asset(key, "10002")).status).toBe(404);
+    expect(
+      (
+        await manage(
+          "upload",
+          1,
+          zipSync({
+            "wrong.osu": difficulty(10002),
+            "test.wav": files["test.wav"],
+          }),
+        )
+      ).status,
+    ).toBe(409);
+    expect((await manage("remove", 0)).status).toBe(409);
+    expect(Buffer.from(await (await asset(key)).arrayBuffer())).toEqual(
+      Buffer.from(bytes),
+    );
+    await seedEditions([{ ...season, archive, published: false }]);
+    expect((await asset(key)).status).toBe(404);
+    expect((await manage("upload", 1)).status).toBe(404);
+    await seedEditions([{ ...season, archive }]);
+    expect((await manage("remove", 1)).status).toBe(200);
+    expect((await asset(key)).status).toBe(404);
+    expect((await manage("upload", 0)).status).toBe(409);
+    expect(await archiveBeatmapCacheStatus(admin, "s7", "10001")).toEqual({
+      version: 2,
+      mirrors: [],
+      package: null,
+    });
+    const events = await db()
+      .select()
+      .from(editionEvents)
+      .where(sql`kind='archive_beatmap_cache'`);
+    expect(events).toHaveLength(2);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        actorId: mapper.osuId,
+        detail: expect.objectContaining({
+          beatmapId: 10001,
+          action: "upload",
+          after: sha256,
+        }),
+      }),
+    );
+  });
+
+  it("uses the selected built-in Catboy URL, calculates the digest and rechecks mirror eligibility on reads", async () => {
+    await management();
+    await approve([{ ...approval, sha256: undefined }]);
+    const status = await archiveBeatmapCacheStatus(admin, "s7", "10001");
+    expect(status.mirrors.map((m) => m.id)).toEqual([
+      "catboy",
+      "beatconnect",
+      "sayobot",
+    ]);
+    expect((await manage("sync", 0)).status).toBe(200);
+    expect(download.mock.calls[0][0].href).toBe("https://catboy.best/d/999001");
+    expect((await asset("cache-" + sha256)).status).toBe(200);
+    expect(download).toHaveBeenCalledTimes(1);
+    await approve([{ ...approval, sha256: "0".repeat(64) }]);
+    expect((await asset("cache-" + sha256)).status).toBe(404);
+    expect((await manage("sync", 1)).status).toBe(409);
+    await approve([]);
+    expect((await asset("cache-" + sha256)).status).toBe(404);
+  });
+
+  it("checks scope before consuming a body and rejects lost access during mirror I/O", async () => {
+    await management();
+    const read = vi.fn();
+    await expect(
+      changeArchiveBeatmapCache(
+        tester,
+        "s7",
+        "10001",
+        read,
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(read).not.toHaveBeenCalled();
+    await expect(
+      archiveBeatmapCacheStatus(mapper, "s8", "10001"),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      archiveBeatmapCacheStatus(admin, "s7", "10003"),
+    ).rejects.toMatchObject({ status: 404 });
+    await approve();
+    download.mockImplementationOnce(async () => {
+      await approve([]);
+      return Buffer.from(bytes);
+    });
+    expect((await manage("sync", 0)).status).toBe(409);
+    await approve();
+    download.mockImplementationOnce(async () => {
+      await db().delete(staffRoles);
+      return Buffer.from(bytes);
+    });
+    expect((await manage("sync", 0)).status).toBe(403);
+    expect(await db().select().from(archiveBeatmapCache)).toEqual([]);
+  });
 
   it("records the first verified digest without a prefilled SHA-256 and rejects changed repair bytes", async () => {
     const archive = await mirrorSeason();

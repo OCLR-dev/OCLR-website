@@ -950,6 +950,22 @@
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
     {
+      "file": "src/app/api/admin/tournaments/[edition]/mappools/archive/[beatmapId]/beatmap-cache/route.ts",
+      "kind": "read-route",
+      "authority": "denied",
+      "operations": [],
+      "commands": "Browser-session mutation only",
+      "metadata": "Native cache state",
+      "services": [
+        "src/lib/archive-cache-management.ts#archiveBeatmapCacheStatus"
+      ],
+      "test": "integration/archive-preview.test.ts",
+      "authorization": "Current edition-scoped mappool management, local browser session",
+      "adapter": "Browser-session media route",
+      "media": "Private beatmap archive cache",
+      "requiredVerification": "Edition scope, pool version, archive identity and atomic replacement"
+    },
+    {
       "file": "src/app/api/admin/tournaments/[edition]/mappools/entries/[entryId]/beatmap-cache/route.ts",
       "kind": "read-route",
       "authority": "denied",

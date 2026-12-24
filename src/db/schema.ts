@@ -1300,6 +1300,27 @@ export const mappoolBeatmapCache = pgTable("mappool_beatmap_cache", {
   source: text("source", { enum: ["mirror", "upload"] }).notNull(),
   cachedAt: timestamp("cached_at", { withTimezone: true }).notNull(),
 });
+// Keep a version after removal so stale confirmations cannot recreate a package.
+export const archiveBeatmapCache = pgTable(
+  "archive_beatmap_cache",
+  {
+    editionSlug: text("edition_slug")
+      .notNull()
+      .references(() => editionState.slug, { onDelete: "cascade" }),
+    beatmapId: bigint("beatmap_id", { mode: "number" }).notNull(),
+    version: integer("version").notNull(),
+    package: jsonb("package").$type<{
+      source: "upload" | "mirror";
+      fileKey: string;
+      size: number;
+      sha256: string;
+      md5: string;
+      setId?: number;
+      cachedAt: string;
+    }>(),
+  },
+  (t) => [primaryKey({ columns: [t.editionSlug, t.beatmapId] })],
+);
 /** Current provider data shared by published pools, independent of tournament revisions. */
 export const beatmapDifficultySnapshots = pgTable(
   "beatmap_difficulty_snapshots",

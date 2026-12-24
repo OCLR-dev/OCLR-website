@@ -44,6 +44,8 @@ import {
   archiveStaffRoleTitles,
   groupArchiveStaff,
 } from "@/lib/archive-staff-groups";
+import { currentUser } from "@/lib/auth/user";
+import { hasCapability } from "@/lib/auth/staff";
 import { archivePreviews } from "@/lib/archive-preview";
 import { remoteMode } from "@/lib/data-source";
 import { formatDate, type Edition } from "@/lib/editions";
@@ -1158,10 +1160,20 @@ async function HistoricalArchiveContent({
         )
       : null;
     const artworkSetIds = { ...artwork?.setIds, ...savedSetIds };
+    const manager =
+      pool && !preview && !remoteMode() && process.env.DATABASE_URL
+        ? await currentUser()
+        : null;
     title = tr("Mappools");
     content =
       pool && display ? (
         <ArchiveMappoolCollection
+          manageCacheFor={
+            manager &&
+            (await hasCapability(manager, "manage_mappools", a.editionSlug))
+              ? a.editionSlug
+              : undefined
+          }
           previews={preview ? undefined : await archivePreviews(a)}
           initialPoolId={id ? pool.id : undefined}
           deepLink={deepLink}

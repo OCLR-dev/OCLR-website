@@ -1254,6 +1254,13 @@
       "when": 1798032000000,
       "tag": "0178_referee_binding_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1798033000000,
+      "tag": "0179_archive_beatmap_cache",
+      "breakpoints": true
     }
   ]
 }

@@ -362,6 +362,9 @@ const rows = files.map((file) => {
     };
   }
   const beatmapCacheRoute = file.endsWith("/beatmap-cache/route.ts");
+  const archiveCacheRoute = file.endsWith(
+    "/archive/[beatmapId]/beatmap-cache/route.ts",
+  );
   if (beatmapCacheRoute || file.endsWith("/mappool-beatmap-cache.tsx")) {
     return {
       file,
@@ -370,8 +373,12 @@ const rows = files.map((file) => {
       operations: [],
       commands: "Browser-session mutation only",
       metadata: "Native cache state",
-      services: ["src/lib/mappool-beatmap-cache.ts#mappoolBeatmapCacheStatus"],
-      test: "integration/mappool-replays.test.ts",
+      services: archiveCacheRoute
+        ? ["src/lib/archive-cache-management.ts#archiveBeatmapCacheStatus"]
+        : ["src/lib/mappool-beatmap-cache.ts#mappoolBeatmapCacheStatus"],
+      test: archiveCacheRoute
+        ? "integration/archive-preview.test.ts"
+        : "integration/mappool-replays.test.ts",
       authorization:
         "Current edition-scoped mappool management, local browser session",
       adapter: "Browser-session media route",
