@@ -88,6 +88,7 @@ const poolFields = {
 async function databaseMappoolWorkspace(
   actor: User,
   slug: string,
+  includePlaybackAvailability: boolean,
 ): Promise<MappoolWorkspace> {
   await assertReadCapability(actor, "view_replays", slug);
   if (!(await getEdition(slug))) throw new HttpError(404, "Edition not found.");
@@ -165,7 +166,7 @@ async function databaseMappoolWorkspace(
                 select count(*)::int from ${mappoolReplays}
                 where ${mappoolReplays.entryId} = ${mappoolEntries}.${sql.identifier(mappoolEntries.id.name)}
               )`,
-              ...(canManageCache && {
+              ...((canManageCache || includePlaybackAvailability) && {
                 beatmapCached: sql<boolean>`exists (
                   select 1 from ${mappoolBeatmapCache}
                   where ${mappoolBeatmapCache.entryId} = ${mappoolEntries}.${sql.identifier(mappoolEntries.id.name)}
@@ -296,12 +297,13 @@ async function databaseMappoolWorkspace(
 export async function mappoolWorkspace(
   actor: User,
   slug: string,
+  { includePlaybackAvailability = false } = {},
 ): Promise<MappoolWorkspace> {
   const remote = remoteMode();
   if (remote) await assertRemoteSubject(actor.osuId);
   const workspace = remote
     ? await frontendResource<MappoolWorkspace>("mappoolWorkspace", { slug })
-    : await databaseMappoolWorkspace(actor, slug);
+    : await databaseMappoolWorkspace(actor, slug, includePlaybackAvailability);
   return {
     ...workspace,
     entries: workspace.entries.toSorted(compareMappoolSlots),

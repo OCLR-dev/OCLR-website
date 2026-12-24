@@ -174,7 +174,10 @@ The public player can retrieve only the preferred replay of a published pool wit
 In mappool management, choose **Open replay player** from a map's actions.
 The player opens in a dialog and selects the preferred replay when one is set.
 Otherwise it selects the first saved osu!standard replay when available.
-Use the file selector to choose another attachment.
+Use the file selector to choose another attachment. If the list is empty,
+**Auto preview** plays the cached osu!standard difficulty with NoMod. The
+browser generates the cursor and key presses in memory. It does not create
+an attachment or record a score.
 The playback controls include the timeline, play and pause, and volume.
 Close the dialog with the close button or Escape. Open **Saved replays** to
 download a file from another game mode, upload a replay, or delete an attachment.
@@ -183,17 +186,21 @@ Staff with replay management permission can use **Set as preferred replay**
 or **Clear preferred replay** there. Each map has at most one preferred
 osu!standard replay. Showcase replay access provides only the preferred file.
 
-Publishing a pool automatically shows a play button on each map card whose
-preferred replay matches the cached beatmap. The public player retrieves the
-preferred replay, matching beatmap package and installed redistributable skin.
-Unpublishing the pool or clearing the preference removes public access.
-Changing the preferred replay makes the previous replay unavailable publicly.
+Publishing a pool makes the **entire cached OSZ** and installed skin
+available for playback on the public map card. Use packages cleared for
+distribution. A matching preferred replay takes priority. Otherwise the
+card offers **Auto preview** for a cached osu!standard difficulty. Only
+the preferred replay can be downloaded publicly. Clearing the preference
+revokes access to that replay and restores the preview. Unpublishing the
+pool revokes public access to both.
 
-Playback reads the saved attachment through the edition-scoped route and
-uses the server's cached beatmap package. To provide a local `.osz` for
-playback, upload it through **Server beatmap cache**.
+Upload the package through **Server beatmap cache**. A missing package
+or a known checksum mismatch disables public auto preview. A failed replay
+download reports the error so staff can investigate.
 
-The player uses [OCLR's replayviewer-js fork at `06bd864ee`](https://github.com/OCLR-dev/replayviewer-js/tree/06bd864ee6f0886c77ef18b71e4490aad3c0b9ba).
+The player uses [OCLR's replayviewer-js fork](https://github.com/OCLR-dev/replayviewer-js)
+at [`afd1b64ee`](https://github.com/OCLR-dev/replayviewer-js/commit/afd1b64ee93026e69ad49db4257bd00a1713d58e). The auto preview follows the playback model of
+[osu-preview](https://github.com/TechnoZamb/osu-preview).
 Stable osu!standard replays with SV2 use the ScoreV2 timeline in the player.
 The website installs the fork's 2.0.0 build from the npm archive in `vendor/`
 with the integrity recorded in `package-lock.json`. To refresh the archive,
@@ -220,8 +227,9 @@ A maintainer provisions the shared osu!standard skin at
 `OCLR_MEDIA_DIR/replay-skins/default.osk`. Use a skin with redistribution
 rights and record the source, version, license and attribution. A draft-era
 operator-provisioned `beatmaps/<entryId>-<beatmapMd5>.osz` remains
-available when an entry has no managed cache. Both playback asset routes
-require current permission for the selected replay. See
+available for staff replay playback when an entry has no managed cache.
+Auto preview requires a managed cache. Staff playback checks current
+edition permissions and public playback checks publication on each request. See
 [deployment, mirror settings and backups](deployment.md#private-beatmap-cache-1224).
 
 ## Historical S4–S6 metadata

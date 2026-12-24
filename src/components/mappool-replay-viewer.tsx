@@ -23,6 +23,7 @@ export function MappoolReplayViewer({
 }) {
   const tr = useAppTranslations();
   const [replays, setListState] = useState<ReplayItem[] | "error" | null>(null);
+  const [previewHash, setPreviewHash] = useState<string | null>(null);
   const [listRevision, setListRevision] = useState(0);
   const [selectedId, setSelectedId] = useState("");
   const selected = Array.isArray(replays)
@@ -66,7 +67,10 @@ export function MappoolReplayViewer({
         const items: ReplayItem[] = await response.json();
         if (!Array.isArray(items) || items.some((item) => !item?.summary))
           throw new Error();
-        if (!controller.signal.aborted) setReplays(items);
+        if (!controller.signal.aborted) {
+          setPreviewHash(response.headers.get("X-Auto-Preview-MD5"));
+          setReplays(items);
+        }
       } catch {
         if (!controller.signal.aborted) setListState("error");
       }
@@ -75,6 +79,7 @@ export function MappoolReplayViewer({
     return () => controller.abort();
   }, [listUrl, listRevision]);
 
+  const empty = Array.isArray(replays) && !replays.length;
   const replayPicker =
     Array.isArray(replays) && replays.length > 1 ? (
       <label className={styles.selection}>
@@ -98,6 +103,7 @@ export function MappoolReplayViewer({
       slot={slot}
       map={`${entry.metadata.title} · ${entry.metadata.difficulty}`}
       replayer={selected?.summary.playerName}
+      autoPreview={empty && !!previewHash}
       headerActions={replayPicker}
       onClose={onClose}
     >
@@ -117,9 +123,17 @@ export function MappoolReplayViewer({
             )}
           </p>
         ))}
-      {Array.isArray(replays) && !replays.length && (
-        <p role="status">{tr("No replays attached.")}</p>
-      )}
+      {empty &&
+        (previewHash ? (
+          <MappoolReplayPlayer
+            key={previewHash}
+            assetsUrl={`${listUrl}/auto/playback`}
+            beatmapMd5={previewHash}
+            filename={entry.metadata.title}
+          />
+        ) : (
+          <p role="status">{tr("No replays attached.")}</p>
+        ))}
       {replays === "error" && (
         <div className={styles.listError}>
           <p role="alert" className="error-text">

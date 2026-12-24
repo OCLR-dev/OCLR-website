@@ -131,6 +131,11 @@ export function MappoolBeatmapCache({
   const statusState = pending ? "busy" : cache?.package ? "cached" : "empty";
   return (
     <div className="form-stack mappool-beatmap-cache">
+      <p className="small muted">
+        {tr(
+          "Publishing the pool makes the cached OSZ available for playback, even without a replay.",
+        )}
+      </p>
       <div className="mappool-cache-status" data-state={statusState}>
         <div className="mappool-cache-status-main">
           <span className="mappool-cache-status-icon" aria-hidden="true">

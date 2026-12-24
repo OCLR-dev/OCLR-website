@@ -162,6 +162,9 @@ export function MappoolReplays({
       ? observedCount.count
       : entry.replayCount;
   const hasReplays = count !== undefined && count > 0;
+  const preview =
+    !hasReplays && cached && (!metadata.mode || metadata.mode === "osu");
+  const playLabel = preview ? tr("Auto preview") : tr("Open replay player");
   const triggerLabel = hasReplays
     ? tr("Saved replays ({value0})", { value0: count })
     : writable
@@ -513,21 +516,19 @@ export function MappoolReplays({
             <button
               type="button"
               className="secondary mappool-labeled-action mappool-replay-action"
-              disabled={!hasReplays}
+              disabled={!hasReplays && !preview}
               title={
-                hasReplays
-                  ? tr("Open replay player")
-                  : tr("No replays attached.")
+                hasReplays || preview ? playLabel : tr("No replays attached.")
               }
               aria-haspopup="dialog"
               aria-expanded={playbackOpen}
               aria-controls={playbackOpen ? playbackId : undefined}
               onClick={(event) => {
-                if (hasReplays) onOpenPlayback(url, event.currentTarget);
+                onOpenPlayback(url, event.currentTarget);
               }}
             >
               <MappoolActionIcon kind="play" />
-              <span>{tr("Open replay player")}</span>
+              <span>{playLabel}</span>
             </button>
           )}
           {showCacheAction && (
@@ -609,6 +610,7 @@ export function MappoolReplays({
                 onSavingChange={setCacheSaving}
                 onStatus={observeCache}
                 onChanged={(newVersion) => {
+                  notifyReplayListChanged(url);
                   setKnownVersion(newVersion);
                   refresh();
                 }}

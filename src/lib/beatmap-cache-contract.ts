@@ -38,9 +38,9 @@ export const beatmapCacheWrite = {
     }),
     replayWriteCommand.extend({ action: z.literal("remove") }),
   ]),
-  summary: "Manage a mappool entry's private beatmap package",
+  summary: "Manage a mappool entry's cached beatmap package",
   description:
-    "Requires current edition-scoped manage_mappools access and an operational edition. Send expectedVersion as a decimal integer and confirmed as the literal true. Sync identifies an approved saved or built-in mirror by ID. Upload sends one .osz. Changes are versioned and audited. The package is only served through the private replay playback route.",
+    "Requires current edition-scoped manage_mappools access and an operational edition. Send expectedVersion as a decimal integer and confirmed as the literal true. Sync identifies an approved saved or built-in mirror by ID. Upload sends one .osz. Changes are versioned and audited. Published pools can serve the cached package for a preferred replay or an automatic beatmap preview.",
   successStatus: 200,
   successDescription:
     "The current pool version, available mirror choices and saved cache status.",

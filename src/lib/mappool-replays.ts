@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import {
   editionState,
+  mappoolBeatmapCache,
   mappoolEntries,
   mappoolEvents,
   mappoolReplays,
@@ -25,7 +26,10 @@ import {
   type ReplaySummary,
 } from "./replay-model";
 import { parseReplay, readSavedReplaySummary } from "./replay-parser";
-import { cachedBeatmapForReplay } from "./mappool-beatmap-cache";
+import {
+  autoPreviewEligible,
+  cachedBeatmapForReplay,
+} from "./mappool-beatmap-cache";
 import {
   deleteReplayWrite,
   preferredReplayWrite,
@@ -35,6 +39,7 @@ import {
   type ReplayDeleteReceipt,
   type ReplayUploadReceipt,
 } from "./replay-write-contract";
+import { readCachedBeatmapPackage } from "./beatmap-cache-storage";
 import { readReplay, removeReplayFile, storeReplay } from "./replay-storage";
 import {
   readReplayPlaybackAsset,
@@ -294,6 +299,43 @@ export async function downloadMappoolReplay(
   await assertReadCapability(actor, "view_replays", slug);
   return { filename: row.filename, bytes };
 }
+
+async function staffPreviewTarget(actor: User, slug: string, entryId: string) {
+  if (remoteMode()) return;
+  await assertReadCapability(actor, "view_replays", slug);
+  validId(entryId);
+  const [cache] = await db()
+    .select({
+      fileKey: mappoolBeatmapCache.fileKey,
+      size: mappoolBeatmapCache.size,
+      sha256: mappoolBeatmapCache.sha256,
+      beatmapMd5: mappoolBeatmapCache.beatmapMd5,
+    })
+    .from(mappoolBeatmapCache)
+    .innerJoin(
+      mappoolEntries,
+      eq(mappoolEntries.id, mappoolBeatmapCache.entryId),
+    )
+    .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
+    .where(
+      and(
+        eq(mappools.editionSlug, slug),
+        eq(mappoolEntries.id, entryId),
+        autoPreviewEligible,
+        sql`not exists (select 1 from ${mappoolReplays} where ${mappoolReplays.entryId} = ${entryId})`,
+      ),
+    );
+  return cache;
+}
+
+export async function staffAutoPreviewHash(
+  actor: User,
+  slug: string,
+  entryId: string,
+) {
+  return (await staffPreviewTarget(actor, slug, entryId))?.beatmapMd5;
+}
+
 export async function loadMappoolReplayPlaybackAsset(
   actor: User,
   slug: string,
@@ -301,6 +343,26 @@ export async function loadMappoolReplayPlaybackAsset(
   replayId: string,
   asset: ReplayPlaybackAsset,
 ) {
+  if (replayId === "auto") {
+    const missing = () =>
+      new HttpError(404, "The replay playback asset is missing.");
+    const cache = await staffPreviewTarget(actor, slug, entryId);
+    if (!cache) throw missing();
+    const bytes =
+      asset === "beatmap.osz"
+        ? await readCachedBeatmapPackage(
+            cache.fileKey,
+            cache.size,
+            cache.sha256,
+          )
+        : await readReplayPlaybackAsset(entryId, cache.beatmapMd5, asset);
+    if (
+      (await staffPreviewTarget(actor, slug, entryId))?.fileKey !==
+      cache.fileKey
+    )
+      throw missing();
+    return bytes;
+  }
   const row = await findMappoolReplay(actor, slug, entryId, replayId);
   if (row.summary.mode !== "osu")
     throw new HttpError(404, "Replay playback is available for osu!standard.");

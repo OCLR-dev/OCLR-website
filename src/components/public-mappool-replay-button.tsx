@@ -8,6 +8,7 @@ import { MappoolReplayPlayer } from "./mappool-replay-player";
 
 export function PublicMappoolReplayButton({
   assetsUrl,
+  autoPreview = false,
   beatmapMd5,
   playerName,
   slot,
@@ -15,6 +16,7 @@ export function PublicMappoolReplayButton({
   difficulty,
 }: {
   assetsUrl?: string;
+  autoPreview?: boolean;
   beatmapMd5?: string;
   playerName?: string;
   slot: string;
@@ -26,6 +28,7 @@ export function PublicMappoolReplayButton({
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const available = Boolean(assetsUrl && beatmapMd5);
+  const label = autoPreview ? tr("Auto preview") : tr("Open replay player");
   return (
     <>
       <button
@@ -36,8 +39,8 @@ export function PublicMappoolReplayButton({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={`${tr("Open replay player")} · ${slot}`}
-        title={available ? tr("Open replay player") : tr("No replays attached.")}
+        aria-label={`${label} · ${slot}`}
+        title={available ? label : tr("No replays attached.")}
         onClick={() => available && setOpen(true)}
       >
         <MappoolActionIcon kind="play" />
@@ -47,14 +50,16 @@ export function PublicMappoolReplayButton({
           id={id}
           slot={slot}
           map={`${title} · ${difficulty}`}
-          replayer={playerName}
+          autoPreview={autoPreview}
+          replayer={autoPreview ? undefined : playerName}
           onClose={() => {
             setOpen(false);
             trigger.current?.focus();
           }}
         >
           <MappoolReplayPlayer
-            replayUrl={`${assetsUrl}/replay.osr`}
+            key={`${assetsUrl}:${beatmapMd5}`}
+            replayUrl={autoPreview ? undefined : `${assetsUrl}/replay.osr`}
             assetsUrl={assetsUrl}
             beatmapMd5={beatmapMd5}
             filename={title}
