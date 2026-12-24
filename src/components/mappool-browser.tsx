@@ -218,9 +218,10 @@ export function MappoolBrowser({
       <PublicMappoolReplayButton
         assetsUrl={
           replay
-            ? `/api/tournaments/${encodeURIComponent(slug)}/mappools/${pool.id}/entries/${entry.id}/replay/${replay.replayId}`
+            ? `/api/tournaments/${encodeURIComponent(slug)}/mappools/${pool.id}/entries/${entry.id}/replay/${replay.replayId ?? "auto"}`
             : undefined
         }
+        autoPreview={replay?.replayId === null}
         beatmapMd5={replay?.beatmapMd5}
         playerName={replay?.playerName}
         slot={slotLabel(entry.category, entry.position)}

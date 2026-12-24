@@ -711,6 +711,27 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(replaysHtml).toContain("replay-upload-grid");
     expect(replaysHtml).toContain("mappool-cache-body");
 
+    const previewHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReplays
+          slug="s11"
+          pool={baseData.pools[0]}
+          entry={{ ...baseData.entries[0], beatmapCached: true }}
+          canManage
+          canPlay
+          onOpenPlayback={vi.fn()}
+        />
+        <MappoolReplayPlayer
+          assetsUrl="/api/replays/auto/playback"
+          beatmapMd5={"a".repeat(32)}
+          filename="Synthetic map"
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(previewHtml).toMatch(/<button [^>]*title="Auto preview"[^>]*>/);
+    expect(previewHtml).toContain('aria-label="Play preview"');
+    expect(previewHtml).not.toContain("Replayer");
+
     const playerHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         <MappoolReplayDialog

@@ -86,11 +86,13 @@ export function MappoolReplayPlayer({
   beatmapMd5,
   filename,
 }: {
-  replayUrl: string;
-  assetsUrl?: string;
   beatmapMd5: string;
   filename: string;
-}) {
+} & (
+  | { replayUrl: string; assetsUrl?: string }
+  | { replayUrl?: undefined; assetsUrl: string }
+)) {
+  const auto = replayUrl === undefined;
   const tr = useAppTranslations();
   const canvas = useRef<HTMLCanvasElement>(null);
   const active = useRef<Playback | null>(null);
@@ -166,7 +168,9 @@ export function MappoolReplayPlayer({
         await Promise.all([
           import("replayviewer-js"),
           import("@/lib/replay-playback-worker-client"),
-          fetchAsset(replayUrl, signal, REPLAY_MAX_BYTES, "replay"),
+          auto
+            ? null
+            : fetchAsset(replayUrl, signal, REPLAY_MAX_BYTES, "replay"),
           fetchAsset(
             `${assetsUrl}/beatmap.osz`,
             signal,
@@ -185,18 +189,20 @@ export function MappoolReplayPlayer({
         ]);
       signal.throwIfAborted();
 
-      const replay = await viewer.parseReplay(replayBytes).catch(() => {
-        throw new PlaybackFailure("replay");
-      });
-      signal.throwIfAborted();
       const hash = beatmapMd5.toLowerCase();
-      if (
-        replay.mode !== 0 ||
-        !/^[a-f0-9]{32}$/.test(hash) ||
-        replay.beatmapHash.toLowerCase() !== hash
-      )
-        throw new PlaybackFailure("replay");
-      replay.beatmapHash = hash;
+      if (!/^[a-f0-9]{32}$/.test(hash))
+        throw new PlaybackFailure(auto ? "beatmap" : "replay");
+      const replay =
+        replayBytes &&
+        (await viewer.parseReplay(replayBytes).catch(() => {
+          throw new PlaybackFailure("replay");
+        }));
+      signal.throwIfAborted();
+      if (replay) {
+        if (replay.mode !== 0 || replay.beatmapHash.toLowerCase() !== hash)
+          throw new PlaybackFailure("replay");
+        replay.beatmapHash = hash;
+      }
 
       const archives = await archiveWorker.prepareReplayPlaybackArchives(
         { beatmap: beatmapBytes, skin: skinBytes, beatmapHash: hash },
@@ -215,14 +221,19 @@ export function MappoolReplayPlayer({
       playback.skin = skin;
       signal.throwIfAborted();
 
-      const session = await viewer.createReplaySession({
+      const inputs = {
         canvas: surface,
         audioContext: audio,
-        replay,
         beatmapSet: archives.beatmap,
-        skin: viewer.buildSkin(skin, undefined, { mode: replay.mode }),
+        skin: viewer.buildSkin(skin, undefined, { mode: 0 }),
         lazerDefaultsUrl: "/replay-lazer-defaults",
-      });
+      };
+      const session = replay
+        ? await viewer.createReplaySession({ ...inputs, replay })
+        : await viewer.createAutoPreviewSession({
+            ...inputs,
+            beatmapHash: hash,
+          });
       playback.session = session;
       signal.throwIfAborted();
       if (!session.assets.songBuffer) throw new PlaybackFailure("audio");
@@ -297,14 +308,24 @@ export function MappoolReplayPlayer({
   };
 
   const ready = duration > 0;
-  const playLabel = playing ? tr("Pause replay") : tr("Play replay");
+  const playLabel = auto
+    ? playing
+      ? tr("Pause preview")
+      : tr("Play preview")
+    : playing
+      ? tr("Pause replay")
+      : tr("Play replay");
 
   return (
     <>
       <div
         className={styles.frame}
         role="group"
-        aria-label={tr("Replay playback for {value0}", { value0: filename })}
+        aria-label={
+          auto
+            ? tr("Auto preview · {slot}", { slot: filename })
+            : tr("Replay playback for {value0}", { value0: filename })
+        }
         aria-busy={loading}
       >
         <div
@@ -345,10 +366,12 @@ export function MappoolReplayPlayer({
               </span>
               {loading ? (
                 <span className={styles.posterFilePill} role="status">
-                  {tr("Loading replay…")}
+                  {auto ? tr("Loading preview…") : tr("Loading replay…")}
                 </span>
               ) : (
-                <span className={styles.posterFilePill}>{filename}</span>
+                <span className={styles.posterFilePill}>
+                  {auto ? tr("Auto preview") : filename}
+                </span>
               )}
             </div>
           )}
@@ -367,7 +390,7 @@ export function MappoolReplayPlayer({
                 "--replay-value": ready ? `${(100 * time) / duration}%` : "0%",
               } as CSSProperties
             }
-            aria-label={tr("Replay progress")}
+            aria-label={auto ? tr("Preview progress") : tr("Replay progress")}
             aria-valuetext={mediaTime(time)}
             onChange={(event) => seek(event.currentTarget.valueAsNumber)}
           />
@@ -412,7 +435,9 @@ export function MappoolReplayPlayer({
               >
                 <path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10" />
               </svg>
-              <span className="sr-only">{tr("Replay volume")}</span>
+              <span className="sr-only">
+                {auto ? tr("Preview volume") : tr("Replay volume")}
+              </span>
               <input
                 type="range"
                 min={0}
@@ -439,7 +464,11 @@ export function MappoolReplayPlayer({
       </div>
       {failure && (
         <p className="error-text" role="alert">
-          {messages[failure]}
+          {auto && failure !== "skin" && failure !== "beatmap"
+            ? tr(
+                "Could not play the beatmap preview. Check the cached difficulty and audio.",
+              )
+            : messages[failure]}
         </p>
       )}
     </>

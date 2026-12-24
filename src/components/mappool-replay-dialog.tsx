@@ -10,6 +10,7 @@ export function MappoolReplayDialog({
   slot,
   map,
   replayer,
+  autoPreview = false,
   headerActions,
   onClose,
   children,
@@ -18,6 +19,7 @@ export function MappoolReplayDialog({
   slot: string;
   map: string;
   replayer?: string | null;
+  autoPreview?: boolean;
   headerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -53,7 +55,9 @@ export function MappoolReplayDialog({
           </span>
           <div className={styles.heading}>
             <h3 ref={heading} tabIndex={-1} id={`${id}-title`}>
-              {tr("Replay player for {value0}", { value0: slot })}
+              {autoPreview
+                ? tr("Auto preview · {slot}", { slot })
+                : tr("Replay player for {value0}", { value0: slot })}
             </h3>
             <div id={`${id}-map`} className={styles.metaRow}>
               <p>{map}</p>

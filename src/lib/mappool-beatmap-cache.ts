@@ -224,6 +224,13 @@ export async function changeMappoolBeatmapCache(
   }
 }
 
+// Cache inspection matches by beatmap ID when older metadata has no checksum.
+// A later metadata refresh can invalidate that match.
+export const autoPreviewEligible = and(
+  sql`coalesce(${mappoolEntries.metadata}->>'mode', 'osu') = 'osu'`,
+  sql`coalesce(lower(${mappoolEntries.metadata}->>'checksum'), ${mappoolBeatmapCache.beatmapMd5}) = ${mappoolBeatmapCache.beatmapMd5}`,
+);
+
 /** The caller has already checked the edition, entry and replay membership. */
 export async function cachedBeatmapForReplay(
   entryId: string,

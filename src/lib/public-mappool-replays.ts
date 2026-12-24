@@ -5,7 +5,7 @@ import {
   mappoolReplays,
   mappools,
 } from "@/db/schema";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getPublicEdition } from "./content";
 import { remoteMode } from "./data-source";
@@ -15,12 +15,13 @@ import {
   readReplayPlaybackAsset,
   type ReplayPlaybackAsset,
 } from "./replay-playback-storage";
+import { autoPreviewEligible } from "./mappool-beatmap-cache";
 import { readReplay } from "./replay-storage";
 
 async function publicReplayRows(
   slug: string,
   poolId?: string,
-  target?: { entryId: string; replayId: string },
+  entryId?: string,
 ) {
   if (remoteMode() || !(await getPublicEdition(slug))) return [];
   return db()
@@ -35,29 +36,35 @@ async function publicReplayRows(
       cacheSize: mappoolBeatmapCache.size,
       cacheHash: mappoolBeatmapCache.sha256,
     })
-    .from(mappoolReplays)
-    .innerJoin(mappoolEntries, eq(mappoolEntries.id, mappoolReplays.entryId))
+    .from(mappoolEntries)
     .innerJoin(mappools, eq(mappools.id, mappoolEntries.poolId))
     .innerJoin(
       mappoolBeatmapCache,
       eq(mappoolBeatmapCache.entryId, mappoolEntries.id),
     )
+    .leftJoin(
+      mappoolReplays,
+      and(
+        eq(mappoolReplays.entryId, mappoolEntries.id),
+        eq(mappoolReplays.preferred, true),
+        sql`${mappoolReplays.summary}->>'mode' = 'osu'`,
+        sql`${mappoolBeatmapCache.beatmapMd5} = ${mappoolReplays.summary}->>'beatmapMd5'`,
+      ),
+    )
     .where(
       and(
         eq(mappools.editionSlug, slug),
         isNotNull(mappools.publishedAt),
-        eq(mappoolReplays.preferred, true),
-        sql`${mappoolReplays.summary}->>'mode' = 'osu'`,
-        sql`${mappoolBeatmapCache.beatmapMd5} = ${mappoolReplays.summary}->>'beatmapMd5'`,
+        or(isNotNull(mappoolReplays.id), autoPreviewEligible),
         poolId ? eq(mappools.id, poolId) : undefined,
-        target ? eq(mappoolEntries.id, target.entryId) : undefined,
-        target ? eq(mappoolReplays.id, target.replayId) : undefined,
+        entryId ? eq(mappoolEntries.id, entryId) : undefined,
       ),
     );
 }
 
 export type PublicMappoolReplay = {
-  replayId: string;
+  /** null selects Auto when no matching preferred replay is public. */
+  replayId: string | null;
   beatmapMd5: string;
   playerName?: string;
 };
@@ -92,20 +99,35 @@ export async function loadPublicMappoolReplay(
 ) {
   const missing = () =>
     new HttpError(404, "The replay playback asset is missing.");
+  const auto = replayId === "auto";
   if (
-    ![poolId, entryId, replayId].every((id) => z.uuid().safeParse(id).success)
+    !z.uuid().safeParse(poolId).success ||
+    !z.uuid().safeParse(entryId).success ||
+    (auto ? asset === "replay.osr" : !z.uuid().safeParse(replayId).success)
   )
     throw missing();
-  const target = { entryId, replayId };
-  const [row] = await publicReplayRows(slug, poolId, target);
-  if (!row) throw missing();
-  const bytes = await (asset === "replay.osr"
-    ? readReplay(replayId, row.replaySize, row.replayHash)
-    : asset === "beatmap.osz"
-      ? readCachedBeatmapPackage(row.cacheKey, row.cacheSize, row.cacheHash)
-      : readReplayPlaybackAsset(entryId, row.beatmapMd5, asset));
-  // Check publication and the authorized cache again after storage I/O.
-  const [current] = await publicReplayRows(slug, poolId, target);
-  if (!current || current.cacheKey !== row.cacheKey) throw missing();
+
+  const authorized = async () => {
+    const [row] = await publicReplayRows(slug, poolId, entryId);
+    if (!row || row.replayId !== (auto ? null : replayId)) throw missing();
+    return row;
+  };
+  const row = await authorized();
+  let bytes;
+  if (asset === "replay.osr") {
+    if (!row.replayId || !row.replaySize || !row.replayHash) throw missing();
+    bytes = await readReplay(row.replayId, row.replaySize, row.replayHash);
+  } else {
+    bytes =
+      asset === "beatmap.osz"
+        ? await readCachedBeatmapPackage(
+            row.cacheKey,
+            row.cacheSize,
+            row.cacheHash,
+          )
+        : await readReplayPlaybackAsset(entryId, row.beatmapMd5, asset);
+  }
+  // Check publication, playback selection and the cache again after storage I/O.
+  if ((await authorized()).cacheKey !== row.cacheKey) throw missing();
   return bytes;
 }

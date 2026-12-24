@@ -31,7 +31,9 @@ async function Issue271Page({
   return authorizedPage(async () => {
     const actor = await requireUser();
     const { edition } = await params;
-    const data = await mappoolWorkspace(actor, edition);
+    const data = await mappoolWorkspace(actor, edition, {
+      includePlaybackAvailability: true,
+    });
     const suggesters = await mappoolSuggesterEditorData(
       actor,
       edition,

@@ -317,7 +317,7 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
     await expect(read()).rejects.toMatchObject({ status: 403 });
   });
 
-  it("serves anonymous playback automatically for the preferred replay while its pool is published", async () => {
+  it("switches between Auto and the preferred replay while enforcing staff and publication access", async () => {
     const difficulty =
       "osu file format v14\r\n[General]\r\nAudioFilename: song.wav\r\n[Metadata]\r\nBeatmapID:123\r\n";
     const checksum = createHash("md5").update(difficulty).digest("hex");
@@ -332,11 +332,6 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
       .set({ metadata: { ...metadata, checksum } })
       .where(eq(mappoolEntries.id, entryId));
     const replay = syntheticReplay({ md5: checksum });
-    const { id: replayId } = await upload(tester, replay);
-    const second = await upload(
-      tester,
-      syntheticReplay({ md5: checksum, player: "Another player" }),
-    );
     await changeMappoolBeatmapCache(
       mapper,
       edition.slug,
@@ -351,6 +346,31 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
     const skin = Buffer.from("synthetic osk");
     await mkdir(join(root, "replay-skins"), { recursive: true });
     await writeFile(join(root, "replay-skins", "default.osk"), skin);
+    const workspace = await mappoolWorkspace(tester, edition.slug, {
+      includePlaybackAvailability: true,
+    });
+    expect(workspace.entries[0].beatmapCached).toBe(true);
+    const staffPreview = (actor = tester) =>
+      loadMappoolReplayPlaybackAsset(
+        actor,
+        edition.slug,
+        entryId,
+        "auto",
+        "beatmap.osz",
+      );
+    const list = await getReplays(new Request(origin), {
+      params: Promise.resolve({ edition: edition.slug, entryId }),
+    });
+    expect(await list.json()).toEqual([]);
+    expect(list.headers.get("X-Auto-Preview-MD5")).toBe(checksum);
+    expect(Buffer.from(await staffPreview())).toEqual(archive);
+    await expect(staffPreview(outsider)).rejects.toMatchObject({ status: 403 });
+    const { id: replayId } = await upload(tester, replay);
+    const second = await upload(
+      tester,
+      syntheticReplay({ md5: checksum, player: "Another player" }),
+    );
+    await expect(staffPreview()).rejects.toMatchObject({ status: 404 });
     const read = (asset: string, id = replayId, selectedPool = poolId) =>
       publicReplayAsset(new Request(`${origin}/replay/${asset}`), {
         params: Promise.resolve({
@@ -378,11 +398,25 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
       ["beatmap.osz", archive],
       ["skin.osk", skin],
     ] as const;
-    await prefer(replayId);
+    expect((await read("beatmap.osz", "auto")).status).toBe(404);
     expect(await publicMappoolReplays(edition.slug)).toEqual({});
     for (const [asset] of assets)
       expect((await read(asset)).status).toBe(404);
     await publish(true);
+    // Private attachments without a preferred replay cannot leak via Auto.
+    expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
+      [entryId]: { replayId: null, beatmapMd5: checksum },
+    });
+    expect((await read("replay.osr", "auto")).status).toBe(404);
+    expect((await read("replay.osr")).status).toBe(404);
+    expect((await read("beatmap.osz", "auto", randomUUID())).status).toBe(404);
+    for (const [asset, bytes] of assets.slice(1)) {
+      const response = await read(asset, "auto");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes);
+    }
+    await prefer(replayId);
+    expect((await read("beatmap.osz", "auto")).status).toBe(404);
     expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
       [entryId]: {
         replayId,
@@ -421,6 +455,27 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
     expect(await publicMappoolReplays(edition.slug, poolId)).toEqual({
       [entryId]: { replayId: unnamed.id, beatmapMd5: checksum },
     });
+    await prefer(second.id);
+    await setPreferredMappoolReplay(tester, edition.slug, entryId, second.id, {
+      ...(await command()),
+      preferred: false,
+    });
+    expect((await read("replay.osr", second.id)).status).toBe(404);
+    expect((await read("beatmap.osz", "auto")).status).toBe(200);
+    for (const changed of [
+      { checksum: replayChecksum },
+      { mode: "mania" as const },
+    ]) {
+      await db()
+        .update(mappoolEntries)
+        .set({ metadata: { ...metadata, checksum, ...changed } })
+        .where(eq(mappoolEntries.id, entryId));
+      expect((await read("beatmap.osz", "auto")).status).toBe(404);
+    }
+    await db()
+      .update(mappoolEntries)
+      .set({ metadata: { ...metadata, checksum } })
+      .where(eq(mappoolEntries.id, entryId));
     await prefer(second.id);
     await publish(false);
     expect(await publicMappoolReplays(edition.slug)).toEqual({});

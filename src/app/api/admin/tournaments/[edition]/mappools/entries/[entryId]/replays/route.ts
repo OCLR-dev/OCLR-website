@@ -4,6 +4,7 @@ import {
   authorizeReplayUpload,
   uploadMappoolReplay,
   replayList,
+  staffAutoPreviewHash,
 } from "@/lib/mappool-replays";
 import { apiError, requireSameOrigin, HttpError } from "@/lib/http";
 import { uploadReplayWrite } from "@/lib/replay-write-contract";
@@ -14,14 +15,15 @@ async function readGET(_request: Request, context: Context) {
   try {
     const user = await requireUser(),
       { edition, entryId } = await context.params;
-    return Response.json(
-      await replayList(user, edition, entryId, {
-        includePreference: true,
-      }),
-      {
-        headers: { "Cache-Control": "private, no-store" },
-      },
-    );
+    const items = await replayList(user, edition, entryId, {
+      includePreference: true,
+    });
+    const headers = new Headers({ "Cache-Control": "private, no-store" });
+    if (!items.length) {
+      const hash = await staffAutoPreviewHash(user, edition, entryId);
+      if (hash) headers.set("X-Auto-Preview-MD5", hash);
+    }
+    return Response.json(items, { headers });
   } catch (error) {
     return apiError(error);
   }
