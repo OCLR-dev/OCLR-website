@@ -237,16 +237,17 @@ edition permissions and public playback checks publication on each request. See
 
 ## Historical Auto preview (#2428)
 
-### Managing a historical package (#2435, updated by #2437)
+### Managing a historical package (#2435, updated by #2437, #2439)
 
 On a published archive, the edition's Admin or Mappooler can open **Server
 beatmap cache** next to a map. When the published archive metadata records a
-beatmapset ID for that BID, select Catboy (the default), BeatConnect or
-Sayobot and choose **Sync from mirror** without maintaining
-`archive-mirror-approvals.json`, a local OSZ library or a precomputed SHA-256.
-The server builds the mirror URLs from the published BID and set ID, ignores
-visitor URLs and archival download links, and reuses the live pool mirror
-download, failover, validation and storage flow.
+beatmapset ID for that BID—or the server resolves it from the official osu!
+API for that exact published BID when static metadata omits it—select Catboy
+(the default), BeatConnect or Sayobot and choose **Sync from mirror** without
+maintaining `archive-mirror-approvals.json`, a local OSZ library or a
+precomputed SHA-256. The server builds the mirror URLs from the published BID
+and verified set ID, ignores visitor URLs and archival download links, and
+reuses the live pool mirror download, failover, validation and storage flow.
 
 **Upload beatmap package** accepts a publicly shareable OSZ without a
 library, approval file or precomputed digest. Visitors receive the whole

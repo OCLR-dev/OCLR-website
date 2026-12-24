@@ -74,7 +74,7 @@ export const archiveBeatmapCacheWrite = {
   parameters: { beatmapId: z.string().regex(/^[1-9]\d{0,9}$/) },
   summary: "Manage a published historical beatmap's cached package",
   description:
-    "Requires edition-scoped manage_mappools access. Send the cache expectedVersion as a decimal integer and confirmed as true. Sync fetches from a built-in mirror for the published archive's beatmapset ID, defaulting to Catboy with fallback to the other built-in mirrors. Upload supplies a publicly shareable OSZ. Changes are audited and affect all occurrences of this BID in the published archive.",
+    "Requires edition-scoped manage_mappools access. Send the cache expectedVersion as a decimal integer and confirmed as true. Sync fetches from a built-in mirror for the published archive's beatmapset ID (or official BID lookup when static archive metadata omits the set ID), defaulting to Catboy with fallback to the other built-in mirrors. Upload supplies a publicly shareable OSZ. Changes are audited and affect all occurrences of this BID in the published archive.",
   successDescription:
     "Current cache version, available built-in mirrors and saved package status.",
   errors: {

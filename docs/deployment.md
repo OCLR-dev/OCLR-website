@@ -794,7 +794,7 @@ replay through the authorized dialog to verify the pair. Offline
 `npm run media:cleanup` reclaims unreferenced managed packages and partial
 files older than 24 hours. Run it with writes stopped.
 
-[Historical previews](mappools.md#managing-a-historical-package-2435-updated-by-2437)
+[Historical previews](mappools.md#managing-a-historical-package-2435-updated-by-2437-2439)
 can be populated directly by an edition Admin or Mappooler (mirror sync or OSZ
 upload, stored in `beatmaps/` with no approval file) and also
 [reuse matching published pool caches](mappools.md#reusing-a-published-pool-cache-2433)
