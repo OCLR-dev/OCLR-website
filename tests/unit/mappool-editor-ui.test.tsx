@@ -20,7 +20,10 @@ import {
   totalPlannedSlotCount,
 } from "../../src/lib/mappool-model";
 import { MappoolBeatmapCache } from "../../src/components/mappool-beatmap-cache";
-import { MappoolReplayDialog } from "../../src/components/mappool-replay-dialog";
+import {
+  formatReplayMapLabel,
+  MappoolReplayDialog,
+} from "../../src/components/mappool-replay-dialog";
 import { MappoolReplayPlayer } from "../../src/components/mappool-replay-player";
 import { MappoolReplays } from "../../src/components/mappool-replays";
 import {
@@ -757,7 +760,39 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(playerHtml).not.toContain(
       "Click stage or play button to load and play",
     );
-    expect(playerHtml).toContain("70%");
+    expect(playerHtml).toContain("50%");
+    expect(playerHtml).toContain('aria-label="Back 5 seconds"');
+    expect(playerHtml).toContain('aria-label="Forward 5 seconds"');
+    expect(playerHtml).toContain('aria-label="Mute"');
+    expect(playerHtml).toContain('aria-label="Playback speed"');
+    expect(playerHtml).toContain('aria-label="Playback settings"');
+    expect(playerHtml).toContain('aria-label="Enter fullscreen"');
+
+    const historicalAutoHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolReplayDialog
+          id="replay-archive-dt"
+          slot="DT1"
+          map={formatReplayMapLabel(
+            "Toyama Nao - Gunjou Infinity [dahkjdas' Extra]",
+            "",
+          )}
+          autoPreview
+          onClose={vi.fn()}
+        >
+          <MappoolReplayPlayer
+            previewSlot="DT1"
+            assetsUrl="/api/archive/1"
+            beatmapMd5={"b".repeat(32)}
+            filename="Toyama Nao - Gunjou Infinity [dahkjdas' Extra]"
+          />
+        </MappoolReplayDialog>
+      </NextIntlClientProvider>,
+    );
+    expect(historicalAutoHtml).toContain("DT 1.5×");
+    expect(historicalAutoHtml).not.toContain("Extra] ·");
+    expect(formatReplayMapLabel("Title", "Diff")).toBe("Title · Diff");
+    expect(formatReplayMapLabel("Title [Diff]", "")).toBe("Title [Diff]");
 
     const namedPlayerHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">

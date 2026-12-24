@@ -1,9 +1,37 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { slotCategory } from "@/lib/mappool-model";
+import { autoPreviewMod, slotCategory } from "@/lib/mappool-model";
 import styles from "./mappool-replay-player.module.css";
+
+type ReplayDialogContextValue = {
+  getContainer: () => HTMLDialogElement | null;
+  setHudIdle: (idle: boolean) => void;
+  wakeHud: () => void;
+};
+
+const ReplayDialogContext = createContext<ReplayDialogContextValue | null>(null);
+
+export function useReplayDialogContext() {
+  return useContext(ReplayDialogContext);
+}
+
+export function formatReplayMapLabel(
+  title: string,
+  difficulty?: string | null,
+) {
+  return [title.trim(), difficulty?.trim() ?? ""].filter(Boolean).join(" · ");
+}
 
 export function MappoolReplayDialog({
   id,
@@ -27,67 +55,96 @@ export function MappoolReplayDialog({
   const tr = useAppTranslations();
   const panel = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [hudIdle, setHudIdle] = useState(false);
   const category = slotCategory(slot) ?? undefined;
+  const fixedMod = autoPreview ? autoPreviewMod(slot) : null;
   const replayerName = replayer?.trim() || null;
+  const cleanMap = map.trim().replace(/\s*·\s*$/, "");
+
   useLayoutEffect(() => {
     const dialog = panel.current;
     if (dialog && !dialog.open) dialog.showModal();
     heading.current?.focus();
   }, []);
 
+  const wakeHud = useCallback(() => setHudIdle(false), []);
+  const getContainer = useCallback(() => panel.current, []);
+  const contextValue = useMemo<ReplayDialogContextValue>(
+    () => ({ getContainer, setHudIdle, wakeHud }),
+    [getContainer, wakeHud],
+  );
+
   return (
     <dialog
       ref={panel}
       id={id}
       className={styles.viewer}
+      data-hud-idle={hudIdle ? "true" : undefined}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-map`}
+      onPointerMove={wakeHud}
+      onFocus={wakeHud}
       onClose={onClose}
     >
-      <header className={styles.header}>
-        <div className={styles.brand}>
-          <span
-            className={styles.slotBadge}
-            data-category={category}
-            aria-hidden="true"
-          >
-            {slot}
-          </span>
-          <div className={styles.heading}>
-            <h3 ref={heading} tabIndex={-1} id={`${id}-title`}>
-              {autoPreview
-                ? tr("Auto preview · {slot}", { slot })
-                : tr("Replay player for {value0}", { value0: slot })}
-            </h3>
-            <div id={`${id}-map`} className={styles.metaRow}>
-              <p>{map}</p>
-              {replayerName && (
-                <span className={styles.replayer}>
-                  <span className={styles.replayerLabel}>
-                    {tr("Replayer")}
+      <ReplayDialogContext.Provider value={contextValue}>
+        <header
+          className={styles.header}
+          onPointerEnter={wakeHud}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className={styles.brand}>
+            <span
+              className={styles.slotBadge}
+              data-category={category}
+              aria-hidden="true"
+            >
+              {slot}
+            </span>
+            <div className={styles.heading}>
+              <h3 ref={heading} tabIndex={-1} id={`${id}-title`}>
+                {autoPreview
+                  ? tr("Auto preview · {slot}", { slot })
+                  : tr("Replay player for {value0}", { value0: slot })}
+              </h3>
+              <div id={`${id}-map`} className={styles.metaRow}>
+                <p>{cleanMap}</p>
+                {fixedMod && fixedMod !== "NM" && (
+                  <span
+                    className={styles.modChip}
+                    data-mod={fixedMod}
+                    aria-hidden="true"
+                  >
+                    {fixedMod === "DT" ? "DT 1.5×" : fixedMod}
                   </span>
-                  <strong className={styles.replayerName}>
-                    {replayerName}
-                  </strong>
-                </span>
-              )}
+                )}
+                {replayerName && (
+                  <span className={styles.replayer}>
+                    <span className={styles.replayerLabel}>
+                      {tr("Replayer")}
+                    </span>
+                    <strong className={styles.replayerName}>
+                      {replayerName}
+                    </strong>
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-        <div className={styles.headerRight}>
-          {headerActions}
-          <button
-            type="button"
-            className={`secondary ${styles.closeBtn}`}
-            aria-label={tr("Close player")}
-            title={tr("Close player")}
-            onClick={() => panel.current?.close()}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-      </header>
-      <div className={styles.body}>{children}</div>
+          <div className={styles.headerRight}>
+            {headerActions}
+            <button
+              type="button"
+              className={`secondary ${styles.closeBtn}`}
+              aria-label={tr("Close player")}
+              title={tr("Close player")}
+              onClick={() => panel.current?.close()}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        </header>
+        <div className={styles.body}>{children}</div>
+      </ReplayDialogContext.Provider>
     </dialog>
   );
 }

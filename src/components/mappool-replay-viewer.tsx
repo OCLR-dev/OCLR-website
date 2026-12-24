@@ -7,7 +7,10 @@ import type { MappoolWorkspace } from "@/lib/mappool-reads";
 import type { ReplayItem } from "@/lib/mappool-replays";
 import { openReplayListChannel } from "@/lib/replay-list-updates";
 import { MappoolReplayPlayer } from "./mappool-replay-player";
-import { MappoolReplayDialog } from "./mappool-replay-dialog";
+import {
+  formatReplayMapLabel,
+  MappoolReplayDialog,
+} from "./mappool-replay-dialog";
 import styles from "./mappool-replay-player.module.css";
 
 export function MappoolReplayViewer({
@@ -101,7 +104,10 @@ export function MappoolReplayViewer({
     <MappoolReplayDialog
       id={id}
       slot={slot}
-      map={`${entry.metadata.title} · ${entry.metadata.difficulty}`}
+      map={formatReplayMapLabel(
+        entry.metadata.title,
+        entry.metadata.difficulty,
+      )}
       replayer={selected?.summary.playerName}
       autoPreview={empty && !!previewHash}
       headerActions={replayPicker}
