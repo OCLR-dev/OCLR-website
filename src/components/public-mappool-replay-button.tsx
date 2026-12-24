@@ -17,7 +17,7 @@ export function PublicMappoolReplayButton({
 }: {
   assetsUrl?: string;
   autoPreview?: boolean;
-  beatmapMd5?: string;
+  beatmapMd5?: string | null;
   playerName?: string;
   slot: string;
   title: string;
@@ -27,7 +27,9 @@ export function PublicMappoolReplayButton({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const available = Boolean(assetsUrl && beatmapMd5);
+  const available = Boolean(
+    assetsUrl && (beatmapMd5 || (autoPreview && beatmapMd5 === null)),
+  );
   const label = autoPreview ? tr("Auto preview") : tr("Open replay player");
   return (
     <>
@@ -45,7 +47,7 @@ export function PublicMappoolReplayButton({
       >
         <MappoolActionIcon kind="play" />
       </button>
-      {open && assetsUrl && beatmapMd5 && (
+      {open && assetsUrl && beatmapMd5 !== undefined && (
         <MappoolReplayDialog
           id={id}
           slot={slot}

@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { downloadBeatmapMirror } from "../../src/lib/beatmap-cache-mirror";
+import { cleanupArchiveMirrors } from "../../src/lib/archive-mirror";
+import { HttpError } from "../../src/lib/http-error";
 import {
   mkdir,
   mkdtemp,
@@ -38,10 +42,17 @@ import { statisticsArchive } from "../fixtures/archive-statistics";
 import { edition } from "../fixtures/edition";
 import { seedEditions } from "../fixtures/editions";
 
+vi.mock("../../src/lib/beatmap-cache-mirror", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../src/lib/beatmap-cache-mirror")
+  >()),
+  downloadBeatmapMirror: vi.fn(),
+}));
+const download = vi.mocked(downloadBeatmapMirror);
 const url = process.env.TEST_DATABASE_URL;
 function difficulty(bid: number, mode = 0) {
   return strToU8(
-    `osu file format v14\n[General]\nMode:${mode}\nAudioFilename:test.wav\n[Metadata]\nBeatmapID:${bid}\n[HitObjects]\n64,64,500,1,0\n`,
+    `osu file format v14\n[General]\nMode:${mode}\nAudioFilename:test.wav\n[Metadata]\nBeatmapID:${bid}\nBeatmapSetID:999001\n[HitObjects]\n64,64,500,1,0\n`,
   );
 }
 const files = {
@@ -78,6 +89,7 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     vi.stubEnv("DATABASE_URL", url!);
   });
   beforeEach(async () => {
+    download.mockReset().mockResolvedValue(Buffer.from(bytes));
     await db().execute(sql`TRUNCATE edition_state, users CASCADE`);
     await seedEditions([season]);
     root = await realpath(
@@ -111,7 +123,7 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     await indexArchiveBeatmaps();
     const previews = await archivePreviews(statisticsArchive);
     expect(Object.keys(previews)).toEqual(["10001", "10002"]);
-    const first = previews[10001].beatmapMd5;
+    const first = previews[10001].beatmapMd5!;
     expect(previews[10001]).toEqual({
       assetsUrl: `/api/tournaments/s7/mappools/archive-preview/10001/${first}`,
       beatmapMd5: first,
@@ -121,7 +133,7 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     expect(await readdir(cache)).toEqual(["index.json"]);
     const responses = await Promise.all([
       asset(first),
-      asset(previews[10002].beatmapMd5, "10002"),
+      asset(previews[10002].beatmapMd5!, "10002"),
     ]);
     for (const response of responses) {
       expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -217,5 +229,154 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     } finally {
       vi.stubEnv("OCLR_DATA_SOURCE", "database");
     }
+  });
+
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const approval = {
+    setId: 999001,
+    sha256,
+    publicDomainAudio: true,
+    publicDistribution: true,
+  };
+  async function approve(rows: unknown[] = [approval]) {
+    await writeFile(
+      join(root, "media", "archive-mirror-approvals.json"),
+      JSON.stringify(rows),
+    );
+  }
+  async function mirrorSeason() {
+    vi.stubEnv("OCLR_ARCHIVE_OSZ_DIR", undefined);
+    const archive = structuredClone(statisticsArchive);
+    for (const map of archive.pools[0].maps) {
+      map.beatmapSetId = approval.setId;
+      map.downloadMirror = "https://github.com/example/ignored.osz";
+    }
+    await seedEditions([{ ...season, archive }]);
+    return archive;
+  }
+
+  it("loads a preapproved set only on first play and returns each exact difficulty hash", async () => {
+    const archive = await mirrorSeason();
+    await approve();
+    const previews = await archivePreviews(archive);
+    expect(previews[10001]).toEqual({
+      assetsUrl: `/api/tournaments/s7/mappools/archive-preview/10001/${sha256}`,
+      beatmapMd5: null,
+    });
+    expect((await asset(sha256, "10001", "skin.osk")).status).toBe(200);
+    expect(download).not.toHaveBeenCalled();
+    const responses = await Promise.all([
+      asset(sha256),
+      asset(sha256, "10002"),
+      asset(sha256),
+    ]);
+    for (const [i, response] of responses.entries()) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get("X-Beatmap-MD5")).toBe(
+        createHash("md5")
+          .update(difficulty(i === 1 ? 10002 : 10001))
+          .digest("hex"),
+      );
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+    }
+    const [first, , others] = download.mock.calls[0];
+    expect(first.href).toBe("https://beatconnect.io/b/999001");
+    expect(others?.map((url) => url.host)).toEqual([
+      "dl.sayobot.cn",
+      "catboy.best",
+    ]);
+    expect((await asset(sha256)).status).toBe(200);
+    expect(download).toHaveBeenCalledTimes(1);
+    const dir = join(root, "media", "archive-mirrors");
+    expect(await readdir(dir)).toEqual([sha256 + ".osz"]);
+    await writeFile(join(dir, sha256 + ".osz"), "damaged");
+    expect((await asset(sha256)).status).toBe(200);
+    expect(download).toHaveBeenCalledTimes(2);
+    const later = Date.now() + 2 * 86400000;
+    expect(await cleanupArchiveMirrors(later)).toBe(0);
+    await approve([]);
+    expect((await asset(sha256)).status).toBe(404);
+    expect(await cleanupArchiveMirrors(later)).toBe(1);
+  });
+
+  it("prefers an indexed local match and refuses a different embedded set on a mirror miss", async () => {
+    const archive = await mirrorSeason();
+    await approve();
+    vi.stubEnv("OCLR_ARCHIVE_OSZ_DIR", source);
+    await indexArchiveBeatmaps();
+    const preview = (await archivePreviews(archive))[10001];
+    expect(preview.beatmapMd5).toBe(
+      createHash("md5").update(difficulty(10001)).digest("hex"),
+    );
+    expect((await asset(preview.beatmapMd5!)).status).toBe(200);
+    expect((await asset(sha256)).status).toBe(404);
+    expect(download).not.toHaveBeenCalled();
+    vi.stubEnv("OCLR_ARCHIVE_OSZ_DIR", undefined);
+    const setId = 999002;
+    archive.pools[0].maps[0].beatmapSetId = setId;
+    await seedEditions([{ ...season, archive }]);
+    await approve([{ ...approval, setId }]);
+    expect((await asset(sha256)).status).toBe(409);
+    expect(await readdir(join(root, "media"))).not.toContain("archive-mirrors");
+  });
+
+  it("does not request unknown, unapproved, forged or unpublished targets", async () => {
+    const archive = await mirrorSeason();
+    expect(await archivePreviews(archive)).toEqual({});
+    for (const rows of [
+      [{ ...approval, publicDomainAudio: false }],
+      [{ ...approval, publicDistribution: false }],
+      [approval, approval],
+      [{ ...approval, setId: 999002 }],
+    ]) {
+      await approve(rows);
+      expect((await asset(sha256)).status).toBe(404);
+    }
+    await approve();
+    expect((await asset(sha256, "10003")).status).toBe(404);
+    expect((await asset("1".repeat(64))).status).toBe(404);
+    expect((await asset(sha256, "10001", "replay.osr")).status).toBe(404);
+    await seedEditions([{ ...season, archive, published: false }]);
+    expect((await asset(sha256)).status).toBe(404);
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it("rejects a mismatched package or saved checksum, retries errors and rechecks publication before storing", async () => {
+    const archive = await mirrorSeason();
+    await approve();
+    download
+      .mockRejectedValueOnce(new HttpError(502, "Unavailable"))
+      .mockResolvedValueOnce(Buffer.from("wrong"));
+    expect((await asset(sha256)).status).toBe(502);
+    expect((await asset(sha256)).status).toBe(409);
+    const map = archive.pools[0].maps[0];
+    map.difficultySnapshot = {
+      beatmapId: 10001,
+      ruleset: "osu",
+      checksum: "b".repeat(32),
+      fetchedAt: "2026-11-05T00:00:00Z",
+      base: {
+        stars: null,
+        bpm: 180,
+        duration: 0,
+        ar: 9,
+        od: 8,
+        cs: 4,
+        hp: null,
+      },
+      variants: {},
+    };
+    await seedEditions([{ ...season, archive }]);
+    expect((await asset(sha256)).status).toBe(409);
+    delete map.difficultySnapshot;
+    await seedEditions([{ ...season, archive }]);
+    download.mockImplementationOnce(async () => {
+      await seedEditions([{ ...season, archive, published: false }]);
+      return Buffer.from(bytes);
+    });
+    expect((await asset(sha256)).status).toBe(404);
+    expect(await readdir(join(root, "media"))).not.toContain("archive-mirrors");
+    await seedEditions([{ ...season, archive }]);
+    expect((await asset(sha256)).status).toBe(200);
   });
 });

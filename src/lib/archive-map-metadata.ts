@@ -29,6 +29,22 @@ type Snapshot = (typeof snapshot.maps)[keyof typeof snapshot.maps] & {
 };
 const snapshotSeasons = new Set(["s1", "s2", "s3", "s4", "s5", "s6"]);
 const savedMaps: Partial<Record<number, Snapshot>> = snapshot.maps;
+/** Only exact BID metadata can identify a package for server download. */
+export function archiveBeatmapSetId(edition: string, map: MapEntry) {
+  if (!map.beatmapId) return;
+  const recorded = savedMaps[map.beatmapId];
+  const recovered = (
+    fileSupplements[edition as keyof typeof fileSupplements] ?? []
+  ).find(
+    (entry) => entry.beatmapId === map.beatmapId && entry.slot === map.slot,
+  );
+  return (
+    map.beatmapSetId ??
+    recovered?.beatmapSetId ??
+    (recorded?.beatmapId === map.beatmapId ? recorded.setId : undefined)
+  );
+}
+
 export type ArchiveDisplayMap = MapEntry & {
   difficultySnapshot?: DifficultySnapshot;
   artist?: string | null;

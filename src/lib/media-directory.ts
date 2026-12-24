@@ -29,7 +29,13 @@ export async function mediaRoot(
   return path;
 }
 export async function mediaDirectory(
-  name: "teams" | "replays" | "beatmaps" | "archive-beatmaps" | "replay-skins",
+  name:
+    | "teams"
+    | "replays"
+    | "beatmaps"
+    | "archive-beatmaps"
+    | "archive-mirrors"
+    | "replay-skins",
   create = true,
 ) {
   const directory = join(await mediaRoot(), name);

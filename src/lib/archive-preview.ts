@@ -5,55 +5,80 @@ import {
   archiveBeatmapIndex,
   cachedArchiveBeatmap,
 } from "./archive-beatmap-cache";
+import { archiveBeatmapSetId } from "./archive-map-metadata";
+import {
+  type ArchiveMirrorApproval,
+  archiveMirrorApprovals,
+  archiveMirrorBeatmap,
+} from "./archive-mirror";
 import { remoteMode } from "./data-source";
 import { editionSlugSchema } from "./editions";
 import type { HistoricalArchive } from "./historical-archive";
 import { HttpError } from "./http-error";
 import { readPlaybackSkin } from "./replay-playback-storage";
 
-type Preview = { assetsUrl: string; beatmapMd5: string };
-
+type Preview = { assetsUrl: string; beatmapMd5: string | null };
 type Maps = HistoricalArchive["pools"][number]["maps"];
+type Local = Awaited<ReturnType<typeof archiveBeatmapIndex>>[string];
+type Target =
+  | { local: Local; mirror?: never; checksum: string }
+  | { local?: never; mirror: ArchiveMirrorApproval; checksum?: string };
 
-function matchingMaps(
-  maps: Maps,
-  index: Awaited<ReturnType<typeof archiveBeatmapIndex>>,
-) {
-  const matches: typeof index = {};
-  const conflicts = new Set<number>();
-  for (const { beatmapId, difficultySnapshot: snapshot } of maps) {
-    if (!beatmapId || !index[beatmapId] || conflicts.has(beatmapId)) continue;
-    const record = index[beatmapId];
+async function targets(edition: string, maps: Maps) {
+  const [index, sets] = await Promise.all([
+    archiveBeatmapIndex(),
+    archiveMirrorApprovals(),
+  ]);
+  const matches = new Map<number, Target>();
+  // A BID may appear in several stages. Resolve all known identities together.
+  for (const [bid, entries] of Map.groupBy(maps, (map) => map.beatmapId)) {
+    if (!bid) continue;
+    const snapshots = entries.flatMap((map) => map.difficultySnapshot ?? []);
     if (
-      snapshot &&
-      (snapshot.beatmapId !== beatmapId ||
-        snapshot.ruleset !== "osu" ||
-        (snapshot.checksum && snapshot.checksum.toLowerCase() !== record.md5))
-    ) {
-      // A BID may occur in several stages. Never guess between versions.
-      conflicts.add(beatmapId);
-      delete matches[beatmapId];
-    } else matches[beatmapId] = record;
+      snapshots.some(
+        (snapshot) => snapshot.beatmapId !== bid || snapshot.ruleset !== "osu",
+      )
+    )
+      continue;
+    const checksums = new Set(
+      snapshots.flatMap((snapshot) => snapshot.checksum?.toLowerCase() ?? []),
+    );
+    if (checksums.size > 1) continue;
+    const [checksum] = checksums;
+    const local = index[bid];
+    if (local && (!checksum || checksum === local.md5)) {
+      matches.set(bid, { local, checksum: local.md5 });
+      continue;
+    }
+    if (!sets?.size) continue;
+    const ids = new Set(
+      entries.flatMap((map) => archiveBeatmapSetId(edition, map) ?? []),
+    );
+    const [setId] = ids;
+    const mirror = ids.size === 1 && sets.get(setId);
+    if (mirror) matches.set(bid, { mirror, checksum });
   }
   return matches;
+}
+
+function version(target: Target) {
+  return target.local ? target.local.md5 : target.mirror.sha256;
 }
 
 export async function archivePreviews(
   archive: HistoricalArchive,
 ): Promise<Record<number, Preview>> {
   if (remoteMode()) return {};
-  const index = await archiveBeatmapIndex();
-  if (!Object.keys(index).length) return {};
-  const matches = matchingMaps(
+  const matches = await targets(
+    archive.editionSlug,
     archive.pools.flatMap((pool) => pool.maps),
-    index,
   );
   return Object.fromEntries(
-    Object.entries(matches).map(([bid, { md5 }]) => [
+    Array.from(matches, ([bid, target]) => [
       bid,
       {
-        assetsUrl: `/api/tournaments/${encodeURIComponent(archive.editionSlug)}/mappools/archive-preview/${bid}/${md5}`,
-        beatmapMd5: md5,
+        assetsUrl: `/api/tournaments/${encodeURIComponent(archive.editionSlug)}/mappools/archive-preview/${bid}/${version(target)}`,
+        beatmapMd5: target.checksum ?? null,
       },
     ]),
   );
@@ -76,14 +101,12 @@ export async function loadArchivePreview({
     remoteMode() ||
     !editionSlugSchema.safeParse(edition).success ||
     !/^[1-9]\d{0,9}$/.test(beatmapId) ||
-    !/^[a-f0-9]{32}$/.test(hash) ||
+    !/^(?:[a-f0-9]{32}){1,2}$/.test(hash) ||
     (asset !== "beatmap.osz" && asset !== "skin.osk")
   )
     throw missing();
 
   async function authorize() {
-    const index = await archiveBeatmapIndex();
-    if (index[beatmapId]?.md5 !== hash) throw missing();
     // Query the authoritative saved archive on both sides of file I/O.
     // Only return matching pool entries, even for seasons with large match logs.
     const configuration = editionState.configuration;
@@ -102,16 +125,37 @@ export async function loadArchivePreview({
           sql`${configuration} #>> '{archive,editionSlug}' = ${edition}`,
         ),
       );
-    if (!published || !matchingMaps(published.maps, index)[beatmapId])
-      throw missing();
-    return index[beatmapId];
+    const target =
+      published &&
+      (await targets(edition, published.maps)).get(Number(beatmapId));
+    if (!target || version(target) !== hash) throw missing();
+    return target;
   }
 
   const record = await authorize();
-  const bytes =
+  async function recheck() {
+    const current = await authorize();
+    if (
+      current.checksum !== record.checksum ||
+      current.local?.sha256 !== record.local?.sha256 ||
+      current.mirror?.setId !== record.mirror?.setId
+    )
+      throw missing();
+  }
+  const result =
     asset === "skin.osk"
-      ? await readPlaybackSkin()
-      : await cachedArchiveBeatmap(record);
-  if ((await authorize()).sha256 !== record.sha256) throw missing();
-  return bytes;
+      ? { bytes: await readPlaybackSkin(), md5: undefined }
+      : record.local
+        ? {
+            bytes: await cachedArchiveBeatmap(record.local),
+            md5: record.local.md5,
+          }
+        : await archiveMirrorBeatmap(
+            record.mirror,
+            Number(beatmapId),
+            record.checksum,
+            recheck,
+          );
+  await recheck();
+  return result;
 }

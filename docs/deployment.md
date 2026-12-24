@@ -793,7 +793,14 @@ replay through the authorized dialog to verify the pair. Offline
 `npm run media:cleanup` reclaims unreferenced managed packages and partial
 files older than 24 hours. Run it with writes stopped.
 
-For [historical Auto preview](mappools.md#historical-auto-preview-2428),
+For [historical mirror playback](mappools.md#first-play-mirror-cache-2431),
+provision the private `archive-mirror-approvals.json` file under `OCLR_MEDIA_DIR`
+with verified public-domain audio, distribution approval and package digests.
+The service reads this file at request time. Allow storage for the separate
+`archive-mirrors/` cache. Both are included in the media backup. Review the
+approval list before resuming service after a restore.
+
+For the [optional local library](mappools.md#optional-local-library),
 set the optional `OCLR_ARCHIVE_OSZ_DIR` to a separate private directory
 of packages approved for public distribution. Give the service read-only
 access. Run `npm run archive:osz:index` after library updates. The existing
