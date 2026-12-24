@@ -6,6 +6,7 @@ import {
   editionEvents,
   editionState,
 } from "@/db/schema";
+import { archiveArtworkSetIds } from "./archive-artwork";
 import {
   archiveMapIdentity,
   publishedArchiveMaps,
@@ -36,6 +37,7 @@ async function target(
   slug: string,
   id: string,
   reader: ArchiveReader = db(),
+  resolveSetId = false,
 ) {
   assertUserWriteChannel();
   await assertCapability(actor, "manage_mappools", slug, reader);
@@ -55,13 +57,20 @@ async function target(
     .select()
     .from(cache)
     .where(and(eq(cache.editionSlug, slug), eq(cache.beatmapId, bid)));
-  const mirrors = identity.setId
-    ? cacheMirrorOptions(identity.setId, null).sort(
+  const setId =
+    identity.setId ??
+    (resolveSetId
+      ? ((await archiveArtworkSetIds([bid]))[bid] ?? undefined)
+      : undefined);
+  const mirrors = setId
+    ? cacheMirrorOptions(setId, null).sort(
         (a, b) => Number(b.id === "catboy") - Number(a.id === "catboy"),
       )
     : [];
   return {
     ...identity,
+    savedSetId: identity.setId,
+    setId,
     bid,
     mirrors,
     version: row?.version ?? 0,
@@ -86,7 +95,7 @@ export async function archiveBeatmapCacheStatus(
   slug: string,
   id: string,
 ) {
-  return status(await target(actor, slug, id));
+  return status(await target(actor, slug, id, db(), true));
 }
 
 function checkVersion(expected: number, entry: Target, signal: AbortSignal) {
@@ -145,7 +154,7 @@ export async function changeArchiveBeatmapCache(
   readCommand: () => Promise<BeatmapCacheCommand>,
   signal: AbortSignal,
 ) {
-  const before = await target(actor, slug, id);
+  const before = await target(actor, slug, id, db(), true);
   if (processing >= 2)
     throw new HttpError(
       429,
@@ -163,25 +172,18 @@ export async function changeArchiveBeatmapCache(
         .from(editionState)
         .where(eq(editionState.slug, slug))
         .for("update");
-      const current = await target(actor, slug, id, tx);
+      const current = await target(actor, slug, id, tx, false);
       checkVersion(command.expectedVersion, current, signal);
       if (
-        current.setId !== before.setId ||
+        current.savedSetId !== before.savedSetId ||
         current.checksum !== before.checksum
       )
         throw new HttpError(
           409,
           "This pool changed. Refresh before confirming.",
         );
-      if (
-        command.action === "sync" &&
-        !current.mirrors.some((option) => option.id === command.mirror)
-      )
-        throw new HttpError(
-          409,
-          "This direct beatmap mirror is no longer available.",
-        );
-      if (!prepared && !current.package) return status(current);
+      if (!prepared && !current.package)
+        return status({ ...current, mirrors: before.mirrors });
       if (prepared) {
         await tx.execute(sql`SELECT pg_advisory_xact_lock(122400)`);
         checkVersion(command.expectedVersion, current, signal);
@@ -214,7 +216,7 @@ export async function changeArchiveBeatmapCache(
             after: update.package?.sha256,
           },
         });
-      return status({ ...current, ...update });
+      return status({ ...current, mirrors: before.mirrors, ...update });
     });
     if (before.package)
       await removeCachedBeatmapPackage(before.package.fileKey).catch(() => {});

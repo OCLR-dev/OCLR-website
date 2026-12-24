@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { archiveArtworkSetIds } from "../../src/lib/archive-artwork";
 import { downloadBeatmapMirror } from "../../src/lib/beatmap-cache-mirror";
 import { cleanupArchiveMirrors } from "../../src/lib/archive-mirror";
 import { HttpError } from "../../src/lib/http-error";
@@ -53,6 +54,9 @@ import { statisticsArchive } from "../fixtures/archive-statistics";
 import { edition } from "../fixtures/edition";
 import { seedEditions } from "../fixtures/editions";
 
+vi.mock("../../src/lib/archive-artwork", () => ({
+  archiveArtworkSetIds: vi.fn(),
+}));
 vi.mock("../../src/lib/beatmap-cache-mirror", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("../../src/lib/beatmap-cache-mirror")
@@ -65,6 +69,7 @@ const tester = { osuId: 185003, username: "Synthetic Tester" };
 vi.mock("../../src/lib/auth/user", () => ({
   requireUser: vi.fn(async () => mapper),
 }));
+const lookupSetIds = vi.mocked(archiveArtworkSetIds);
 const download = vi.mocked(downloadBeatmapMirror);
 const url = process.env.TEST_DATABASE_URL;
 function difficulty(bid: number, mode = 0) {
@@ -106,6 +111,7 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     vi.stubEnv("DATABASE_URL", url!);
   });
   beforeEach(async () => {
+    lookupSetIds.mockReset().mockResolvedValue({});
     download.mockReset().mockResolvedValue(Buffer.from(bytes));
     await db().execute(sql`TRUNCATE edition_state, users CASCADE`);
     await seedEditions([season]);
@@ -553,6 +559,72 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     });
     expect((await manage("sync", 0)).status).toBe(403);
     expect(await db().select().from(archiveBeatmapCache)).toEqual([]);
+  });
+
+  it("resolves missing archive set IDs through official lookup for Catboy sync and Auto preview (#2439)", async () => {
+    const archive = await management();
+    for (const map of archive.pools[0].maps) delete map.beatmapSetId;
+    await seedEditions([{ ...season, archive }]);
+    const key = "cache-" + sha256;
+
+    // Without static setId or lookup hit, sync is unavailable.
+    lookupSetIds.mockResolvedValueOnce({ 10001: null });
+    expect((await archiveBeatmapCacheStatus(admin, "s7", "10001")).mirrors).toEqual([]);
+    lookupSetIds.mockResolvedValueOnce({ 10001: null });
+    expect((await manage("sync", 0)).status).toBe(409);
+    expect(download).not.toHaveBeenCalled();
+
+    // Official lookup supplies the set ID for staff sync without enabling visitor downloads.
+    lookupSetIds.mockResolvedValue({ 10001: 999001 });
+    expect(await archivePreviews(archive)).toEqual({});
+    expect((await asset("set-999001")).status).toBe(404);
+    expect(download).not.toHaveBeenCalled();
+
+    const status = await archiveBeatmapCacheStatus(admin, "s7", "10001");
+    expect(status.mirrors.map((m) => m.id)).toEqual([
+      "catboy",
+      "beatconnect",
+      "sayobot",
+    ]);
+    const synced = await manage("sync", 0);
+    expect(synced.status).toBe(200);
+    expect(await synced.json()).toMatchObject({
+      version: 1,
+      mirrors: [
+        { id: "catboy", name: "Catboy" },
+        { id: "beatconnect", name: "BeatConnect" },
+        { id: "sayobot", name: "Sayobot" },
+      ],
+      package: { source: "mirror", size: bytes.length },
+    });
+    expect(download.mock.calls[0][0].href).toBe("https://catboy.best/d/999001");
+
+    // Public Auto preview reads the cached package without calling official lookup.
+    lookupSetIds.mockClear();
+    expect((await archivePreviews(archive))[10001].assetsUrl).toContain(key);
+    expect((await asset(key)).status).toBe(200);
+    expect(lookupSetIds).not.toHaveBeenCalled();
+
+    // A conflicting static beatmapSetId blocks playback of the older cache.
+    const conflict = structuredClone(archive);
+    for (const map of conflict.pools[0].maps) map.beatmapSetId = 999002;
+    await seedEditions([{ ...season, archive: conflict }]);
+    expect((await asset(key)).status).toBe(404);
+
+    // Restoring and removing revokes playback cleanly.
+    await seedEditions([{ ...season, archive }]);
+    const removed = await manage("remove", 1);
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toMatchObject({
+      version: 2,
+      mirrors: [
+        { id: "catboy", name: "Catboy" },
+        { id: "beatconnect", name: "BeatConnect" },
+        { id: "sayobot", name: "Sayobot" },
+      ],
+      package: null,
+    });
+    expect((await asset(key)).status).toBe(404);
   });
 
   it("records the first verified digest without a prefilled SHA-256 and rejects changed repair bytes", async () => {
