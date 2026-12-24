@@ -175,8 +175,11 @@ In mappool management, choose **Open replay player** from a map's actions.
 The player opens in a dialog and selects the preferred replay when one is set.
 Otherwise it selects the first saved osu!standard replay when available.
 Use the file selector to choose another attachment. If the list is empty,
-**Auto preview** plays the cached osu!standard difficulty with NoMod. The
-browser generates the cursor and key presses in memory. It does not create
+**Auto preview** plays the cached osu!standard difficulty. HD, HR and DT
+slots apply Hidden, Hard Rock and Double Time (1.5×) respectively. NM, FM
+and TB use NoMod. This applies to public and staff previews regardless of
+the difficulty display controls. Saved replays use their recorded mods.
+The browser generates the cursor and key presses in memory. It does not create
 an attachment or record a score.
 The playback controls include the timeline, play and pause, and volume.
 Close the dialog with the close button or Escape. Open **Saved replays** to
@@ -199,7 +202,7 @@ or a known checksum mismatch disables public auto preview. A failed replay
 download reports the error so staff can investigate.
 
 The player uses [OCLR's replayviewer-js fork](https://github.com/OCLR-dev/replayviewer-js)
-at [`afd1b64ee`](https://github.com/OCLR-dev/replayviewer-js/commit/afd1b64ee93026e69ad49db4257bd00a1713d58e). The auto preview follows the playback model of
+at [`055030bd3`](https://github.com/OCLR-dev/replayviewer-js/commit/055030bd3f09f574d0e21f80502bb8c3243e03cd). The auto preview follows the playback model of
 [osu-preview](https://github.com/TechnoZamb/osu-preview).
 Stable osu!standard replays with SV2 use the ScoreV2 timeline in the player.
 The website installs the fork's 2.0.0 build from the npm archive in `vendor/`

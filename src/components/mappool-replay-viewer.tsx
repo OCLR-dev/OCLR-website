@@ -126,7 +126,8 @@ export function MappoolReplayViewer({
       {empty &&
         (previewHash ? (
           <MappoolReplayPlayer
-            key={previewHash}
+            key={`${previewHash}:${slot}`}
+            previewSlot={slot}
             assetsUrl={`${listUrl}/auto/playback`}
             beatmapMd5={previewHash}
             filename={entry.metadata.title}

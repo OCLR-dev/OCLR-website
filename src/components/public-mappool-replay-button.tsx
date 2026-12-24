@@ -58,8 +58,10 @@ export function PublicMappoolReplayButton({
           }}
         >
           <MappoolReplayPlayer
-            key={`${assetsUrl}:${beatmapMd5}`}
-            replayUrl={autoPreview ? undefined : `${assetsUrl}/replay.osr`}
+            key={`${assetsUrl}:${beatmapMd5}:${autoPreview ? slot : ""}`}
+            {...(autoPreview
+              ? { previewSlot: slot }
+              : { replayUrl: `${assetsUrl}/replay.osr` })}
             assetsUrl={assetsUrl}
             beatmapMd5={beatmapMd5}
             filename={title}

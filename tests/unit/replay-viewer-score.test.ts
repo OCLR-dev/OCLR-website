@@ -1,6 +1,13 @@
 import { analyzeReplay, parseBeatmap, parseReplay } from "replayviewer-js";
 import { expect, it } from "vitest";
+import { autoPreviewMod } from "../../src/lib/mappool-model";
 import { syntheticReplay } from "../fixtures/replay";
+
+it("uses only fixed slot mods for Auto previews", () => {
+  expect(
+    ["HD2", "HR1", "DT3", "NM4", "FM2", "TB", "TB1"].map(autoPreviewMod),
+  ).toEqual(["HD", "HR", "DT", "NM", "NM", "NM", "NM"]);
+});
 
 const circleMap = `osu file format v14
 

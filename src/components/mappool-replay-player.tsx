@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./mappool-replay-player.module.css";
 import type { CoreSession, SkinAssets } from "replayviewer-js";
+import { autoPreviewMod } from "@/lib/mappool-model";
 import { useAppTranslations } from "@/i18n/shared";
 import {
   REPLAY_BEATMAP_MAX_BYTES,
@@ -82,6 +83,7 @@ function mediaTime(ms: number) {
 
 export function MappoolReplayPlayer({
   replayUrl,
+  previewSlot,
   assetsUrl = `${replayUrl}/playback`,
   beatmapMd5,
   filename,
@@ -89,10 +91,11 @@ export function MappoolReplayPlayer({
   beatmapMd5: string;
   filename: string;
 } & (
-  | { replayUrl: string; assetsUrl?: string }
-  | { replayUrl?: undefined; assetsUrl: string }
+  | { replayUrl: string; assetsUrl?: string; previewSlot?: never }
+  | { replayUrl?: undefined; assetsUrl: string; previewSlot: string }
 )) {
   const auto = replayUrl === undefined;
+  const mod = auto ? autoPreviewMod(previewSlot) : null;
   const tr = useAppTranslations();
   const canvas = useRef<HTMLCanvasElement>(null);
   const active = useRef<Playback | null>(null);
@@ -233,6 +236,12 @@ export function MappoolReplayPlayer({
         : await viewer.createAutoPreviewSession({
             ...inputs,
             beatmapHash: hash,
+            mods: {
+              NM: 0,
+              HD: viewer.Mod.Hidden,
+              HR: viewer.Mod.HardRock,
+              DT: viewer.Mod.DoubleTime,
+            }[mod ?? "NM"],
           });
       playback.session = session;
       signal.throwIfAborted();
@@ -370,7 +379,7 @@ export function MappoolReplayPlayer({
                 </span>
               ) : (
                 <span className={styles.posterFilePill}>
-                  {auto ? tr("Auto preview") : filename}
+                  {mod ? `${tr("Auto preview")} · ${mod}` : filename}
                 </span>
               )}
             </div>

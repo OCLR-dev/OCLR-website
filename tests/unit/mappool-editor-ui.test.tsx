@@ -722,6 +722,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
           onOpenPlayback={vi.fn()}
         />
         <MappoolReplayPlayer
+          previewSlot="FM2"
           assetsUrl="/api/replays/auto/playback"
           beatmapMd5={"a".repeat(32)}
           filename="Synthetic map"
@@ -730,6 +731,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     );
     expect(previewHtml).toMatch(/<button [^>]*title="Auto preview"[^>]*>/);
     expect(previewHtml).toContain('aria-label="Play preview"');
+    expect(previewHtml).toContain("Auto preview · NM");
     expect(previewHtml).not.toContain("Replayer");
 
     const playerHtml = renderToStaticMarkup(
