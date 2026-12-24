@@ -794,11 +794,13 @@ replay through the authorized dialog to verify the pair. Offline
 `npm run media:cleanup` reclaims unreferenced managed packages and partial
 files older than 24 hours. Run it with writes stopped.
 
-[Historical previews](mappools.md#reusing-a-published-pool-cache-2433)
-automatically reuse matching published pool caches in place. They need no
-additional configuration for that path.
+[Historical previews](mappools.md#managing-a-historical-package-2435-updated-by-2437)
+can be populated directly by an edition Admin or Mappooler (mirror sync or OSZ
+upload, stored in `beatmaps/` with no approval file) and also
+[reuse matching published pool caches](mappools.md#reusing-a-published-pool-cache-2433)
+in place. They need no additional configuration for those paths.
 
-For [historical mirror playback](mappools.md#first-play-mirror-cache-2431),
+For the legacy [first-play mirror playback](mappools.md#first-play-mirror-cache-2431),
 provision the private `archive-mirror-approvals.json` file under `OCLR_MEDIA_DIR`
 with verified public-domain audio and distribution approval. SHA-256 pins are
 optional. Keep the generated filenames intact when restoring cached packages.

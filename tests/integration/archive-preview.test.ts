@@ -300,12 +300,13 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     action: "sync" | "upload" | "remove",
     version: number,
     content: Uint8Array = bytes,
+    mirror: "catboy" | "beatconnect" | "sayobot" | "saved" = "catboy",
   ) {
     const form = new FormData();
     form.set("confirmed", "true");
     form.set("action", action);
     form.set("expectedVersion", String(version));
-    if (action === "sync") form.set("mirror", "catboy");
+    if (action === "sync") form.set("mirror", mirror);
     if (action === "upload")
       form.set("file", new File([new Uint8Array(content)], "synthetic.osz"));
     return POST(
@@ -321,8 +322,10 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     );
   }
 
-  it("lets a scoped manager upload without a library, preserves good bytes on error and audits versioned removal", async () => {
+  it("lets a scoped manager upload without a library or set ID, preserves good bytes on error and audits versioned removal", async () => {
     const archive = await management();
+    for (const map of archive.pools[0].maps) delete map.beatmapSetId;
+    await seedEditions([{ ...season, archive }]);
     const key = "cache-" + sha256;
     expect((await manage("sync", 0)).status).toBe(409);
     expect(download).not.toHaveBeenCalled();
@@ -380,28 +383,133 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     );
   });
 
-  it("uses the selected built-in Catboy URL, calculates the digest and rechecks mirror eligibility on reads", async () => {
-    await management();
-    await approve([{ ...approval, sha256: undefined }]);
+  it("syncs directly from Catboy with built-in failover without an approval file, serves Auto preview and revokes on removal", async () => {
+    const archive = await management();
+    const key = "cache-" + sha256;
+    const expectedMd5 = createHash("md5")
+      .update(difficulty(10001))
+      .digest("hex");
+    // Visitors cannot trigger downloads or pick mirrors without an approval file.
+    expect(await archivePreviews(archive)).toEqual({});
+    expect((await asset("set-999001")).status).toBe(404);
+    expect((await asset(sha256)).status).toBe(404);
+    expect(download).not.toHaveBeenCalled();
+
     const status = await archiveBeatmapCacheStatus(admin, "s7", "10001");
     expect(status.mirrors.map((m) => m.id)).toEqual([
       "catboy",
       "beatconnect",
       "sayobot",
     ]);
-    expect((await manage("sync", 0)).status).toBe(200);
-    expect(download.mock.calls[0][0].href).toBe("https://catboy.best/d/999001");
-    expect((await asset("cache-" + sha256)).status).toBe(200);
-    expect(download).toHaveBeenCalledTimes(1);
-    await approve([{ ...approval, sha256: "0".repeat(64) }]);
-    expect((await asset("cache-" + sha256)).status).toBe(404);
-    expect((await manage("sync", 1)).status).toBe(409);
+    // Archival download links cannot be requested via the saved mirror slot.
+    expect((await manage("sync", 0, bytes, "saved")).status).toBe(409);
+    expect(download).not.toHaveBeenCalled();
+
+    // Mirror download failure leaves nothing cached.
+    download.mockRejectedValueOnce(new HttpError(502, "Mirror unavailable"));
+    expect((await manage("sync", 0)).status).toBe(502);
+    expect(await archivePreviews(archive)).toEqual({});
+
+    // Mismatched set ID or difficulty checksum is rejected before storing.
+    download.mockResolvedValueOnce(
+      Buffer.from(
+        zipSync({
+          "wrong-set.osu": strToU8(
+            "osu file format v14\n[General]\nMode:0\nAudioFilename:test.wav\n[Metadata]\nBeatmapID:10001\nBeatmapSetID:999002\n[HitObjects]\n64,64,500,1,0\n",
+          ),
+          "test.wav": files["test.wav"],
+        }),
+      ),
+    );
+    expect((await manage("sync", 0)).status).toBe(409);
+    expect(await db().select().from(archiveBeatmapCache)).toEqual([]);
+
+    // Successful Catboy sync without archive-mirror-approvals.json passes fallback mirrors.
+    const synced = await manage("sync", 0);
+    expect(synced.status).toBe(200);
+    expect(await synced.json()).toMatchObject({
+      version: 1,
+      package: { source: "mirror", size: bytes.length },
+    });
+    const [primary, , fallbacks] = download.mock.calls.at(-1)!;
+    expect(primary.href).toBe("https://catboy.best/d/999001");
+    expect(fallbacks?.map((entry) => entry.href)).toEqual([
+      "https://beatconnect.io/b/999001",
+      "https://dl.sayobot.cn/beatmaps/download/full/999001",
+    ]);
+
+    const previews = await archivePreviews(archive);
+    expect(previews[10001]).toEqual({
+      assetsUrl: `/api/tournaments/s7/mappools/archive-preview/10001/${key}`,
+      beatmapMd5: expectedMd5,
+    });
+    const callsBeforePlay = download.mock.calls.length;
+    const playback = await asset(key);
+    expect(playback.status).toBe(200);
+    expect(playback.headers.get("X-Beatmap-MD5")).toBe(expectedMd5);
+    expect(Buffer.from(await playback.arrayBuffer())).toEqual(
+      Buffer.from(bytes),
+    );
+    expect(download).toHaveBeenCalledTimes(callsBeforePlay);
+
+    // An empty or differing legacy approval file does not break a manager-synced cache.
     await approve([]);
-    expect((await asset("cache-" + sha256)).status).toBe(404);
+    expect((await asset(key)).status).toBe(200);
+
+    // Failed replacement preserves the working cache.
+    download.mockRejectedValueOnce(new HttpError(502, "Mirror unavailable"));
+    expect((await manage("sync", 1)).status).toBe(502);
+    expect((await asset(key)).status).toBe(200);
+
+    // Known difficulty checksum mismatch blocks playback and sync.
+    const mismatched = structuredClone(archive);
+    mismatched.pools[0].maps[0].difficultySnapshot = {
+      beatmapId: 10001,
+      ruleset: "osu",
+      checksum: "b".repeat(32),
+      fetchedAt: "2026-11-05T00:00:00Z",
+      base: {
+        stars: null,
+        bpm: 180,
+        duration: 0,
+        ar: 9,
+        od: 8,
+        cs: 4,
+        hp: null,
+      },
+      variants: {},
+    };
+    await seedEditions([{ ...season, archive: mismatched }]);
+    expect((await asset(key)).status).toBe(404);
+    expect((await manage("sync", 1)).status).toBe(409);
+    await seedEditions([{ ...season, archive }]);
+    expect((await asset(key)).status).toBe(200);
+
+    // Removal revokes playback and records both audit events.
+    expect((await manage("remove", 1)).status).toBe(200);
+    expect((await asset(key)).status).toBe(404);
+    expect((await manage("sync", 1)).status).toBe(409);
+    const events = await db()
+      .select()
+      .from(editionEvents)
+      .where(sql`kind='archive_beatmap_cache'`);
+    expect(events).toHaveLength(2);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        actorId: mapper.osuId,
+        detail: expect.objectContaining({
+          beatmapId: 10001,
+          action: "sync",
+          mirror: "catboy",
+          version: 1,
+          after: sha256,
+        }),
+      }),
+    );
   });
 
-  it("checks scope before consuming a body and rejects lost access during mirror I/O", async () => {
-    await management();
+  it("checks scope before consuming a body and rejects lost access or identity changes during mirror I/O", async () => {
+    const archive = await management();
     const read = vi.fn();
     await expect(
       changeArchiveBeatmapCache(
@@ -419,13 +527,26 @@ describe.skipIf(!url)("published historical Auto preview", () => {
     await expect(
       archiveBeatmapCacheStatus(admin, "s7", "10003"),
     ).rejects.toMatchObject({ status: 404 });
-    await approve();
+
+    // Archive set ID changing during download is rejected with 409.
     download.mockImplementationOnce(async () => {
-      await approve([]);
+      const changed = structuredClone(archive);
+      for (const map of changed.pools[0].maps) map.beatmapSetId = 999002;
+      await seedEditions([{ ...season, archive: changed }]);
       return Buffer.from(bytes);
     });
     expect((await manage("sync", 0)).status).toBe(409);
-    await approve();
+    await seedEditions([{ ...season, archive }]);
+
+    // Unpublishing during download is rejected with 404.
+    download.mockImplementationOnce(async () => {
+      await seedEditions([{ ...season, archive, published: false }]);
+      return Buffer.from(bytes);
+    });
+    expect((await manage("sync", 0)).status).toBe(404);
+    await seedEditions([{ ...season, archive }]);
+
+    // Revoking manage_mappools during download is rejected with 403.
     download.mockImplementationOnce(async () => {
       await db().delete(staffRoles);
       return Buffer.from(bytes);

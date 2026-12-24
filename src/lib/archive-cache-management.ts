@@ -11,10 +11,7 @@ import {
   publishedArchiveMaps,
   type ArchiveReader,
 } from "./archive-cache-target";
-import {
-  archiveMirrorApprovals,
-  selectArchiveDifficulty,
-} from "./archive-mirror";
+import { selectArchiveDifficulty } from "./archive-mirror";
 import type { User } from "./auth/sessions";
 import { assertCapability, assertUserWriteChannel } from "./auth/staff";
 import { indexBeatmapDifficulties } from "./beatmap-cache-archive";
@@ -58,18 +55,14 @@ async function target(
     .select()
     .from(cache)
     .where(and(eq(cache.editionSlug, slug), eq(cache.beatmapId, bid)));
-  const approval = identity.setId
-    ? (await archiveMirrorApprovals())?.get(identity.setId)
-    : undefined;
-  const mirrors = approval
-    ? cacheMirrorOptions(approval.setId, null).sort(
+  const mirrors = identity.setId
+    ? cacheMirrorOptions(identity.setId, null).sort(
         (a, b) => Number(b.id === "catboy") - Number(a.id === "catboy"),
       )
     : [];
   return {
     ...identity,
     bid,
-    approval,
     mirrors,
     version: row?.version ?? 0,
     package: row?.package ?? null,
@@ -112,25 +105,25 @@ async function prepare(
   let bytes: Buffer;
   if (command.action === "sync") {
     const mirror = entry.mirrors.find((option) => option.id === command.mirror);
-    if (!mirror || !entry.approval)
+    if (!mirror)
       throw new HttpError(
         409,
         "This direct beatmap mirror is no longer available.",
       );
-    bytes = await downloadBeatmapMirror(mirror.url, signal);
+    bytes = await downloadBeatmapMirror(
+      mirror.url,
+      signal,
+      entry.mirrors
+        .filter(({ id }) => id !== mirror.id && id !== "saved")
+        .map(({ url }) => url),
+    );
   } else {
     if (!/\.osz$/i.test(command.file.name))
       throw new HttpError(422, "Choose an .osz beatmap package.");
     bytes = Buffer.from(await command.file.arrayBuffer());
   }
   const sha256 = createHash("sha256").update(bytes).digest("hex");
-  if (
-    command.action === "sync" &&
-    entry.approval?.sha256 &&
-    entry.approval.sha256 !== sha256
-  )
-    throw new HttpError(409, "The mirror returned a different package.");
-  const maps = await indexBeatmapDifficulties(bytes, entry.setId);
+  const maps = await indexBeatmapDifficulties(bytes, entry.setId, signal);
   const md5 = selectArchiveDifficulty(maps, entry.bid, entry.checksum);
   const record: NonNullable<Target["package"]> = {
     fileKey: randomUUID(),
@@ -170,7 +163,6 @@ export async function changeArchiveBeatmapCache(
         .from(editionState)
         .where(eq(editionState.slug, slug))
         .for("update");
-      if (prepared) await tx.execute(sql`SELECT pg_advisory_xact_lock(122400)`);
       const current = await target(actor, slug, id, tx);
       checkVersion(command.expectedVersion, current, signal);
       if (
@@ -183,16 +175,18 @@ export async function changeArchiveBeatmapCache(
         );
       if (
         command.action === "sync" &&
-        (!current.approval ||
-          current.approval.sha256 !== before.approval?.sha256)
+        !current.mirrors.some((option) => option.id === command.mirror)
       )
         throw new HttpError(
           409,
           "This direct beatmap mirror is no longer available.",
         );
       if (!prepared && !current.package) return status(current);
-      if (prepared)
+      if (prepared) {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(122400)`);
+        checkVersion(command.expectedVersion, current, signal);
         await storeBeatmapPackage(prepared.record.fileKey, prepared.bytes);
+      }
       checkVersion(command.expectedVersion, current, signal);
       const update = {
         version: current.version + 1,

@@ -215,7 +215,7 @@ const rows = files.map((file) => {
       ],
       test: "integration/archive-preview.test.ts + integration/mappool-replays.test.ts",
       authorization:
-        "Published archive membership and local index, published live cache or mirror approval",
+        "Published archive membership and managed cache, local index, published live cache or mirror approval",
       adapter: "Disabled in remote development",
       media: "Operator-approved OSZ and installed skin",
       requiredVerification:
