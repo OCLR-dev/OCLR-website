@@ -3,7 +3,10 @@
 import { useId, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import { MappoolActionIcon } from "./mappool-action-icon";
-import { MappoolReplayDialog } from "./mappool-replay-dialog";
+import {
+  formatReplayMapLabel,
+  MappoolReplayDialog,
+} from "./mappool-replay-dialog";
 import { MappoolReplayPlayer } from "./mappool-replay-player";
 
 export function PublicMappoolReplayButton({
@@ -51,7 +54,7 @@ export function PublicMappoolReplayButton({
         <MappoolReplayDialog
           id={id}
           slot={slot}
-          map={`${title} · ${difficulty}`}
+          map={formatReplayMapLabel(title, difficulty)}
           autoPreview={autoPreview}
           replayer={autoPreview ? undefined : playerName}
           onClose={() => {
