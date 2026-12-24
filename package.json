@@ -37,6 +37,7 @@
     "db:import-editions": "tsx scripts/import-editions.ts",
     "db:backfill-archive-reads": "tsx scripts/backfill-archive-reads.ts",
     "db:normalize-archives": "tsx scripts/normalize-archives.ts",
+    "archive:osz:index": "node --import tsx scripts/index-archive-osz.ts",
     "archive:relations:generate": "node --import tsx scripts/generate-archive-relations.ts",
     "archive:relations:check": "node --import tsx scripts/generate-archive-relations.ts --check",
     "db:correct-s2-pool": "tsx scripts/correct-s2-pool.ts",

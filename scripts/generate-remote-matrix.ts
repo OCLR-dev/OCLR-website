@@ -199,6 +199,27 @@ const rows = files.map((file) => {
   }
   if (
     file ===
+    "src/app/api/tournaments/[edition]/mappools/archive-preview/[beatmapId]/[hash]/[asset]/route.ts"
+  ) {
+    return {
+      file,
+      kind: "read-route",
+      authority: "denied",
+      operations: [],
+      commands: "None",
+      metadata: "Published historical pool BID and difficulty checksum",
+      services: ["src/lib/archive-preview.ts"],
+      test: "integration/archive-preview.test.ts",
+      authorization:
+        "Published archive membership and indexed package identity",
+      adapter: "Disabled in remote development",
+      media: "Operator-approved OSZ and installed skin",
+      requiredVerification:
+        "First playback, shared cache and publication revocation",
+    };
+  }
+  if (
+    file ===
     "src/app/api/tournaments/[edition]/mappools/[poolId]/entries/[entryId]/replay/[replayId]/[asset]/route.ts"
   ) {
     return {

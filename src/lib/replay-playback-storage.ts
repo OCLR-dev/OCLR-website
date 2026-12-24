@@ -10,6 +10,15 @@ import {
 
 export type ReplayPlaybackAsset = "beatmap.osz" | "skin.osk";
 
+export async function readPlaybackSkin() {
+  const directory = await mediaDirectory("replay-skins", false);
+  return readPrivatePlaybackFile(
+    directory,
+    "default.osk",
+    REPLAY_SKIN_MAX_BYTES,
+  );
+}
+
 export async function readReplayPlaybackAsset(
   entryId: string,
   beatmapMd5: string,
@@ -18,16 +27,10 @@ export async function readReplayPlaybackAsset(
   if (!/^[a-f0-9-]{36}$/i.test(entryId) || !/^[a-f0-9]{32}$/i.test(beatmapMd5))
     throw new HttpError(404, "Replay target not found.");
 
-  const isBeatmap = asset === "beatmap.osz";
-  const directory = await mediaDirectory(
-    isBeatmap ? "beatmaps" : "replay-skins",
-    false,
-  );
-  const filename = isBeatmap
-    ? `${entryId.toLowerCase()}-${beatmapMd5.toLowerCase()}.osz`
-    : "default.osk";
-  const maxBytes = isBeatmap ? REPLAY_BEATMAP_MAX_BYTES : REPLAY_SKIN_MAX_BYTES;
-  return readPrivatePlaybackFile(directory, filename, maxBytes);
+  if (asset === "skin.osk") return readPlaybackSkin();
+  const directory = await mediaDirectory("beatmaps", false);
+  const filename = `${entryId.toLowerCase()}-${beatmapMd5.toLowerCase()}.osz`;
+  return readPrivatePlaybackFile(directory, filename, REPLAY_BEATMAP_MAX_BYTES);
 }
 
 export async function readPrivatePlaybackFile(
