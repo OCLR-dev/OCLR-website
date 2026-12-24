@@ -9,6 +9,7 @@ import {
   beatmapCacheStatus,
   type BeatmapCacheStatus,
 } from "@/lib/beatmap-cache-contract";
+import { slotCategory } from "@/lib/mappool-model";
 import { REPLAY_BEATMAP_MAX_BYTES } from "@/lib/replay-model";
 
 type Action = "sync" | "upload" | "remove";
@@ -136,15 +137,13 @@ export function MappoolBeatmapCache({
   const statusState = pending ? "busy" : cache?.package ? "cached" : "empty";
   return (
     <div className="form-stack mappool-beatmap-cache">
-      <p className="small muted">
-        {historical
-          ? tr(
-              "Visitors can download the entire OSZ. Only cache packages you may share publicly.",
-            )
-          : tr(
-              "Publishing the pool makes the cached OSZ available for playback, even without a replay.",
-            )}
-      </p>
+      {!historical && (
+        <p className="small muted">
+          {tr(
+            "Publishing the pool makes the cached OSZ available for playback, even without a replay.",
+          )}
+        </p>
+      )}
       <div className="mappool-cache-status" data-state={statusState}>
         <div className="mappool-cache-status-main">
           <span className="mappool-cache-status-icon" aria-hidden="true">
@@ -353,6 +352,7 @@ export function ArchiveBeatmapCacheButton({
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const category = slotCategory(slot) ?? undefined;
   const label = tr("Server beatmap cache") + " · " + slot;
   return (
     <>
@@ -382,20 +382,32 @@ export function ArchiveBeatmapCacheButton({
         onClose={() => setOpen(false)}
       >
         <header className="replay-dialog-heading">
-          <div className="replay-dialog-title-stack">
-            <h3 id={id + "-title"}>{label}</h3>
-            <p className="small muted">
-              {tr("Beatmap ID")} {beatmapId}
-            </p>
+          <div className="replay-dialog-title-wrap">
+            <span
+              className="mappool-slot-badge"
+              data-category={category}
+              aria-hidden="true"
+            >
+              {slot}
+            </span>
+            <div className="replay-dialog-title-stack">
+              <div className="replay-dialog-title-row">
+                <h3 id={id + "-title"}>{tr("Server beatmap cache")}</h3>
+                <span className="replay-meta-pill">
+                  {tr("BID")} {beatmapId}
+                </span>
+              </div>
+            </div>
           </div>
           <button
             type="button"
             className="secondary mappool-icon-action replay-dialog-icon-btn"
             aria-label={tr("Close")}
+            title={tr("Close")}
             disabled={saving}
             onClick={() => dialog.current?.close()}
           >
-            ×
+            <span aria-hidden="true">×</span>
           </button>
         </header>
         <div className="mappool-cache-body">
