@@ -66,3 +66,20 @@ export const beatmapCacheWrite = {
 
 export type BeatmapCacheStatus = z.infer<typeof beatmapCacheStatus>;
 export type BeatmapCacheCommand = z.infer<typeof beatmapCacheWrite.request>;
+
+export const archiveBeatmapCacheWrite = {
+  ...beatmapCacheWrite,
+  id: "changeArchiveBeatmapCache",
+  path: "/api/admin/tournaments/{edition}/mappools/archive/{beatmapId}/beatmap-cache",
+  parameters: { beatmapId: z.string().regex(/^[1-9]\d{0,9}$/) },
+  summary: "Manage a published historical beatmap's cached package",
+  description:
+    "Requires edition-scoped manage_mappools access. Send the cache expectedVersion as a decimal integer and confirmed as true. Sync uses an eligible built-in mirror ID. Upload supplies a publicly shareable OSZ. Changes are audited and affect all occurrences of this BID in the published archive.",
+  successDescription:
+    "Current cache version, eligible mirrors and saved package status.",
+  errors: {
+    ...beatmapCacheWrite.errors,
+    404: "No matching published archive entry.",
+    409: "Cache version, map identity or mirror availability changed.",
+  },
+} as const satisfies WriteApiOperation;

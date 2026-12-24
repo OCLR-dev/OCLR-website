@@ -100,7 +100,11 @@ const inFlight = new Map<string, Promise<Package>>();
 // against the stored digest, including after a process restart or disk repair.
 const verified = new Map<string, Difficulty[]>();
 
-function select(maps: Difficulty[], bid: number, expected?: string) {
+export function selectArchiveDifficulty(
+  maps: Difficulty[],
+  bid: number,
+  expected?: string,
+) {
   const matches = maps.filter((map) => map.beatmapId === bid);
   if (matches.length !== 1 || (expected && matches[0].md5 !== expected))
     throw new HttpError(
@@ -154,7 +158,7 @@ async function loadSet(
   if (saved && saved !== sha256)
     throw new HttpError(409, "The mirror returned a different package.");
   const maps = await inspect(bytes, setId, sha256);
-  select(maps, bid, expected);
+  selectArchiveDifficulty(maps, bid, expected);
   await recheck();
   // The archive has its own quota. Do not hold a DB lock during mirror I/O.
   await db().transaction(async (tx) => {
@@ -205,5 +209,5 @@ export async function archiveMirrorBeatmap(
     inFlight.set(key, pending);
   }
   const { bytes, maps } = await pending;
-  return { bytes, md5: select(maps, bid, expected) };
+  return { bytes, md5: selectArchiveDifficulty(maps, bid, expected) };
 }

@@ -7,7 +7,12 @@ import { cleanupReplayFiles } from "../src/lib/replay-storage";
 import { cleanupArchiveMirrors } from "../src/lib/archive-mirror";
 import { cleanupArchiveBeatmaps } from "../src/lib/archive-beatmap-cache";
 import { cleanupBeatmapCache } from "../src/lib/beatmap-cache-storage";
-import { teams, mappoolReplays, mappoolBeatmapCache } from "../src/db/schema";
+import {
+  archiveBeatmapCache,
+  teams,
+  mappoolReplays,
+  mappoolBeatmapCache,
+} from "../src/db/schema";
 try {
   const directory = await mediaDirectory("teams", false);
   const active = new Set(
@@ -48,6 +53,9 @@ try {
         .from(mappoolBeatmapCache)
     ).map(({ key }) => key),
   );
+  for (const row of await db().select().from(archiveBeatmapCache)) {
+    if (row.package) cachedBeatmaps.add(row.package.fileKey);
+  }
   const removedBeatmaps =
     (await cleanupBeatmapCache(cachedBeatmaps)) +
     (await cleanupArchiveBeatmaps()) +

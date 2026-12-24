@@ -781,7 +781,8 @@ entries. A mirror response exceeding the 64 MiB download limit returns HTTP
 The existing Python 3 installation validates archives with its standard
 library. For manual uploads, use a 65 MiB Nginx body limit on the
 `/api/admin/tournaments/<edition>/mappools/entries/<entryId>/beatmap-cache`
-location only, as in the example. Keep the existing default body limit for
+and `/api/admin/tournaments/<edition>/mappools/archive/<beatmapId>/beatmap-cache`
+locations only, as in the example. Keep the existing default body limit for
 other routes. Mirror downloads occur on the OCLR app host.
 
 Install the licensed skin as `replay-skins/default.osk` under the same media

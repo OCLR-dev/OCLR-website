@@ -22,6 +22,7 @@ import {
   useMappoolSelection,
   useMappoolView,
 } from "./mappool-view-toggle";
+import { ArchiveBeatmapCacheButton } from "./mappool-beatmap-cache";
 import { PublicMappoolReplayButton } from "./public-mappool-replay-button";
 import styles from "./public-mappools.module.css";
 import { WorkspaceTabs } from "./workspace-tabs";
@@ -41,6 +42,7 @@ type MapEntry = ArchiveDisplayMap;
 type Pool = ArchiveDisplayPool;
 type ArchiveMappoolProps = {
   pool: Pool;
+  manageCacheFor?: string;
   previews?: Record<number, { assetsUrl: string; beatmapMd5: string | null }>;
   referenceFor?: (id: string) => string;
   artworkSetIds: Record<number, number | null>;
@@ -96,6 +98,7 @@ export function ArchiveMappoolCollection({
 }
 
 export function ArchiveMappools({
+  manageCacheFor,
   previews,
   pool,
   referenceFor = (id) => id,
@@ -144,13 +147,23 @@ export function ArchiveMappools({
   const replayAction = (map: MapEntry) => {
     const preview = map.beatmapId ? previews?.[map.beatmapId] : undefined;
     return (
-      <PublicMappoolReplayButton
-        {...preview}
-        autoPreview={!!preview}
-        slot={map.slot}
-        title={map.title ?? tr("Not recorded")}
-        difficulty={map.difficulty ?? ""}
-      />
+      <>
+        <PublicMappoolReplayButton
+          {...preview}
+          autoPreview={!!preview}
+          slot={map.slot}
+          title={map.title ?? tr("Not recorded")}
+          difficulty={map.difficulty ?? ""}
+        />
+        {manageCacheFor && !!map.beatmapId && (
+          <ArchiveBeatmapCacheButton
+            key={manageCacheFor + ":" + map.beatmapId}
+            edition={manageCacheFor}
+            beatmapId={map.beatmapId}
+            slot={map.slot}
+          />
+        )}
+      </>
     );
   };
   // Preserve source order and literal titles; archive stats are not live osu! metadata.

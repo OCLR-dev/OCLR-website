@@ -193,41 +193,48 @@ describe("MappoolView compact table", () => {
     );
     expect(currentHtml).toContain("average modded SR");
 
-    const archiveHtml = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-        <ArchiveMappools
-          previews={{
-            12345: { assetsUrl: "/synthetic", beatmapMd5: null },
-          }}
-          pool={{
-            id: "s10-gf",
-            name: "Grand Finals",
-            source: "synthetic",
-            maps: [
-              {
-                slot: "HD1",
-                beatmapId: 12345,
-                preferOriginal: false,
-                beatmapSetId: 67890,
-                title: "Archive Map",
-                artist: "Artist",
-                difficulty: "Insane",
-                mapper: "Mapper",
-                stars: 5.5,
-                bpm: 180,
-                drainSeconds: 180,
-                ar: 9,
-                od: 8,
-                cs: 4,
-                hp: 6,
-                source: "synthetic",
-              },
-            ],
-          }}
-          artworkSetIds={{}}
-          stages={[{ id: "s10-gf", name: "Grand Finals", artwork: [] }]}
-        />
-      </NextIntlClientProvider>,
+    const renderArchive = (manageCacheFor?: string) =>
+      renderToStaticMarkup(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <ArchiveMappools
+            manageCacheFor={manageCacheFor}
+            previews={{
+              12345: { assetsUrl: "/synthetic", beatmapMd5: null },
+            }}
+            pool={{
+              id: "s10-gf",
+              name: "Grand Finals",
+              source: "synthetic",
+              maps: [
+                {
+                  slot: "HD1",
+                  beatmapId: 12345,
+                  preferOriginal: false,
+                  beatmapSetId: 67890,
+                  title: "Archive Map",
+                  artist: "Artist",
+                  difficulty: "Insane",
+                  mapper: "Mapper",
+                  stars: 5.5,
+                  bpm: 180,
+                  drainSeconds: 180,
+                  ar: 9,
+                  od: 8,
+                  cs: 4,
+                  hp: 6,
+                  source: "synthetic",
+                },
+              ],
+            }}
+            artworkSetIds={{}}
+            stages={[{ id: "s10-gf", name: "Grand Finals", artwork: [] }]}
+          />
+        </NextIntlClientProvider>,
+      );
+    const archiveHtml = renderArchive();
+    expect(archiveHtml).not.toContain("Server beatmap cache");
+    expect(renderArchive("s10")).toContain(
+      'aria-label="Server beatmap cache · HD1"',
     );
     const play = archiveHtml.match(
       /<button[^>]*aria-label="Auto preview · HD1"[^>]*>/,

@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { MappoolActionIcon } from "./mappool-action-icon";
+import { useId, useEffect, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import {
+  archiveBeatmapCacheWrite,
   beatmapCacheStatus,
   type BeatmapCacheStatus,
 } from "@/lib/beatmap-cache-contract";
@@ -22,6 +25,7 @@ async function readStatus(response: Response) {
 export function MappoolBeatmapCache({
   url,
   version,
+  historical = false,
   officialUrl,
   disabled,
   onSavingChange,
@@ -30,10 +34,11 @@ export function MappoolBeatmapCache({
 }: {
   url: string;
   version: number;
+  historical?: boolean;
   officialUrl: string | null;
   disabled: boolean;
   onSavingChange: (saving: boolean) => void;
-  onStatus: (status: BeatmapCacheStatus) => void;
+  onStatus?: (status: BeatmapCacheStatus) => void;
   onChanged: (version: number) => void;
 }) {
   const tr = useAppTranslations();
@@ -57,7 +62,7 @@ export function MappoolBeatmapCache({
           setCache((current) =>
             !current || current.version <= status.version ? status : current,
           );
-          onStatus(status);
+          onStatus?.(status);
           setLoadError(false);
         }
       })
@@ -103,7 +108,7 @@ export function MappoolBeatmapCache({
       const status = await readStatus(response);
       if (controller.signal.aborted) return;
       setCache(status);
-      onStatus(status);
+      onStatus?.(status);
       setConfirmRemove(false);
       if (action === "upload") {
         setFile(undefined);
@@ -132,9 +137,13 @@ export function MappoolBeatmapCache({
   return (
     <div className="form-stack mappool-beatmap-cache">
       <p className="small muted">
-        {tr(
-          "Publishing the pool makes the cached OSZ available for playback, even without a replay.",
-        )}
+        {historical
+          ? tr(
+              "Visitors can download the entire OSZ. Only upload packages you may share publicly.",
+            )
+          : tr(
+              "Publishing the pool makes the cached OSZ available for playback, even without a replay.",
+            )}
       </p>
       <div className="mappool-cache-status" data-state={statusState}>
         <div className="mappool-cache-status-main">
@@ -326,5 +335,88 @@ export function MappoolBeatmapCache({
         </p>
       )}
     </div>
+  );
+}
+
+export function ArchiveBeatmapCacheButton({
+  edition,
+  beatmapId,
+  slot,
+}: {
+  edition: string;
+  beatmapId: number;
+  slot: string;
+}) {
+  const tr = useAppTranslations();
+  const router = useRouter();
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const label = tr("Server beatmap cache") + " · " + slot;
+  return (
+    <>
+      <button
+        type="button"
+        className="button secondary mappool-icon-action"
+        aria-label={label}
+        title={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => {
+          setOpen(true);
+          dialog.current?.showModal();
+        }}
+      >
+        <MappoolActionIcon kind="cache" />
+      </button>
+      <dialog
+        ref={dialog}
+        id={id}
+        className="mappool-cache-dialog"
+        aria-labelledby={id + "-title"}
+        onCancel={(event) => {
+          if (saving) event.preventDefault();
+        }}
+        onClose={() => setOpen(false)}
+      >
+        <header className="replay-dialog-heading">
+          <div className="replay-dialog-title-stack">
+            <h3 id={id + "-title"}>{label}</h3>
+            <p className="small muted">
+              {tr("Beatmap ID")} {beatmapId}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="secondary mappool-icon-action replay-dialog-icon-btn"
+            aria-label={tr("Close")}
+            disabled={saving}
+            onClick={() => dialog.current?.close()}
+          >
+            ×
+          </button>
+        </header>
+        <div className="mappool-cache-body">
+          {open && (
+            <MappoolBeatmapCache
+              historical
+              url={archiveBeatmapCacheWrite.path
+                .replace("{edition}", encodeURIComponent(edition))
+                .replace("{beatmapId}", String(beatmapId))}
+              version={0}
+              officialUrl={null}
+              disabled={saving}
+              onSavingChange={setSaving}
+              onChanged={() => {
+                dialog.current?.close();
+                router.refresh();
+              }}
+            />
+          )}
+        </div>
+      </dialog>
+    </>
   );
 }

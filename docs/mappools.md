@@ -237,9 +237,27 @@ edition permissions and public playback checks publication on each request. See
 
 ## Historical Auto preview (#2428)
 
+### Managing a historical package (#2435)
+
+On a published archive, the edition's Admin or Mappooler can open **Server
+beatmap cache** next to a map. For sets eligible under #2431, select Catboy
+(the default), BeatConnect or Sayobot and choose **Sync from mirror**.
+The server contacts the selected mirror directly. It checks any pinned
+digest and rechecks eligibility before saving and on playback.
+
+**Upload beatmap package** accepts a publicly shareable OSZ without a
+library, approval file or precomputed digest. Visitors receive the whole
+package. The server validates the set, BID and known checksum, calculates
+SHA-256 and stores the file under the existing `beatmaps/` quota. Apply
+migration 0179 and the [upload body limit](deployment.md#private-beatmap-cache-1224).
+The version and audit event belong to the edition and BID. All stages with
+that BID use the saved package first and keep their own slot mods.
+**Remove cached package** clears this source and restores the usual lookup.
+A separately eligible first-play mirror can still populate its own cache.
+
 ### Reusing a published pool cache (#2433)
 
-The historical player first checks the optional local library, then looks for
+Without a managed archive package, the player checks the optional local library, then looks for
 the same BID in the existing server cache of published pools. This second path
 needs no archive approvals file, separate OSZ library or indexing command.
 It reads the original managed file in place and checks its stored size and
@@ -302,7 +320,7 @@ share a download within each server process. Failures can be retried.
 A changed release needs fresh approval.
 
 Removing an approval blocks subsequent mirror requests, including cached
-copies. For a full withdrawal also remove any local index entry and withdraw
+copies. For a full withdrawal also remove any managed upload and local index entry and withdraw
 the source from published live pools. With writes stopped,
 `npm run media:cleanup` uses the current valid approvals file to remove unreferenced mirror packages and temporary files
 older than 24 hours. The mirror cache has a separate 4 GiB / 1,024 file limit.
