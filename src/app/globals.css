@@ -7899,7 +7899,45 @@ html .themed-site .mappool-suggester-mode button[aria-pressed="true"] {
   overflow: hidden;
 }
 .mappool-cache-dialog {
-  width: min(36rem, calc(100% - 2rem));
+  width: min(34rem, calc(100% - 2rem));
+}
+.mappool-cache-dialog::backdrop,
+.replay-dialog::backdrop {
+  background: rgba(10, 14, 24, 0.52);
+  backdrop-filter: blur(4px);
+}
+.mappool-cache-dialog .mappool-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 0.54rem;
+  border-radius: 6px;
+  background: var(--site-accent);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.mappool-cache-dialog .mappool-slot-badge[data-category="NM"] {
+  background: #5e6470;
+}
+.mappool-cache-dialog .mappool-slot-badge[data-category="HD"] {
+  background: #936900;
+}
+.mappool-cache-dialog .mappool-slot-badge[data-category="HR"] {
+  background: #b0171a;
+}
+.mappool-cache-dialog .mappool-slot-badge[data-category="DT"] {
+  background: #5935a8;
+}
+.mappool-cache-dialog .mappool-slot-badge[data-category="FM"] {
+  background: #135d9e;
+}
+.mappool-cache-dialog .mappool-slot-badge[data-category="TB"] {
+  background: #2e661b;
 }
 .replay-dialog[open],
 .mappool-cache-dialog[open] {
@@ -7964,8 +8002,8 @@ html .themed-site .mappool-suggester-mode button[aria-pressed="true"] {
   gap: 0.32rem;
   flex-shrink: 0;
 }
-.themed-site.private-site .replay-dialog button.replay-dialog-icon-btn,
-.themed-site.private-site .mappool-cache-dialog button.replay-dialog-icon-btn {
+.themed-site .replay-dialog button.replay-dialog-icon-btn,
+.themed-site .mappool-cache-dialog button.replay-dialog-icon-btn {
   display: inline-grid;
   place-items: center;
   width: 30px;
@@ -7973,19 +8011,20 @@ html .themed-site .mappool-suggester-mode button[aria-pressed="true"] {
   height: 30px;
   min-height: 30px;
   padding: 0;
-  border: 1px solid var(--site-border);
+  border: 1px solid var(--site-control-border, var(--site-border));
   border-radius: 0.5rem;
   background: var(--site-surface);
   color: var(--site-secondary-text, var(--site-foreground));
   box-shadow: none;
   transform: none;
-  font-size: 1rem;
+  font-size: 1.05rem;
   line-height: 1;
+  flex-shrink: 0;
 }
-.themed-site.private-site
+.themed-site
   .replay-dialog
   button.replay-dialog-icon-btn:is(:hover, :focus-visible),
-.themed-site.private-site
+.themed-site
   .mappool-cache-dialog
   button.replay-dialog-icon-btn:is(:hover, :focus-visible) {
   border-color: var(--site-accent);
@@ -8180,7 +8219,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   margin-top: 0;
   gap: 0.42rem;
 }
-.themed-site.private-site
+.themed-site
   :is(.replay-dialog, .mappool-cache-dialog)
   :is(a, button).replay-btn {
   display: inline-flex;
@@ -8192,23 +8231,31 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   border-radius: 0.48rem;
   font-size: 0.74rem;
   font-weight: 750;
+  white-space: nowrap;
   box-shadow: none;
   transform: none;
 }
-.themed-site.private-site
+.themed-site
   :is(.replay-dialog, .mappool-cache-dialog)
   :is(a, button).replay-btn-action,
-.themed-site.private-site .replay-dialog button.replay-btn-primary {
+.themed-site .replay-dialog button.replay-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 36px;
   height: 36px;
-  padding: 0 0.85rem;
+  padding: 0 0.9rem;
   border-radius: 0.54rem;
   font-size: 0.78rem;
   font-weight: 750;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: none;
+  transform: none;
+}
+.themed-site
+  :is(.replay-dialog, .mappool-cache-dialog)
+  :is(a, button):is(.replay-btn, .replay-btn-action):hover:not(:disabled) {
   transform: none;
 }
 .replay-technical summary {
@@ -8363,25 +8410,34 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   font-size: 0.8rem;
   box-shadow: none;
 }
-.themed-site.private-site
+.themed-site
   :is(.replay-upload, .mappool-beatmap-cache)
   input[type="file"] {
   max-width: 100%;
   min-width: 0;
   min-height: 36px;
-  padding: 0.25rem 0.5rem 0.25rem 0.3rem;
+  height: 36px;
+  padding: 0.25rem 0.55rem 0.25rem 0.3rem;
   border: 1px dashed var(--site-control-border, var(--site-border));
   border-radius: 0.54rem;
-  background: var(--site-surface);
+  background: var(--site-raised);
   font-size: 0.76rem;
+  line-height: 1.2;
   color: var(--site-muted);
+  box-shadow: none;
   cursor: pointer;
 }
-.themed-site.private-site
+.themed-site
+  :is(.replay-upload, .mappool-beatmap-cache)
+  input[type="file"]:hover:not(:disabled) {
+  border-color: var(--site-accent);
+  background: var(--site-surface);
+}
+.themed-site
   :is(.replay-upload, .mappool-beatmap-cache)
   input[type="file"]::file-selector-button {
   height: 26px;
-  padding: 0 0.6rem;
+  padding: 0 0.62rem;
   margin-inline-end: 0.55rem;
   border: 0;
   border-radius: 0.38rem;
@@ -8496,6 +8552,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
 .mappool-cache-options {
   display: grid;
   gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
 }
 .mappool-cache-option-card {
   display: grid;
@@ -8516,7 +8576,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   min-width: 0;
   gap: 0.28rem;
 }
-.themed-site.private-site .mappool-beatmap-cache select {
+.themed-site .mappool-beatmap-cache select {
   min-height: 36px;
   height: 36px;
   padding: 0 2.15rem 0 0.65rem;
@@ -8525,6 +8585,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   background-color: var(--site-surface);
   color: var(--site-foreground);
   font-size: 0.8rem;
+  font-weight: 600;
   appearance: none;
   -webkit-appearance: none;
   background-image: var(--select-chevron);
@@ -8535,7 +8596,7 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   cursor: pointer;
 }
 @media (forced-colors: active) {
-  .themed-site.private-site .mappool-beatmap-cache select {
+  .themed-site .mappool-beatmap-cache select {
     appearance: auto;
     background-image: none;
     padding-inline-end: 0.5rem;
@@ -8545,18 +8606,22 @@ html[data-appearance="retro-arcade"] .replay-technical-body,
 html[data-appearance="retro-arcade"] .replay-technical-body code,
 html[data-appearance="retro-arcade"] .replay-status-banner,
 html[data-appearance="retro-arcade"] .mappool-cache-dialog,
+html[data-appearance="retro-arcade"] .mappool-cache-dialog .mappool-slot-badge,
 html[data-appearance="retro-arcade"] .replay-dialog,
 html[data-appearance="retro-arcade"] .map-review-dialog,
 html[data-appearance="retro-arcade"] .mappool-cache-status,
 html[data-appearance="retro-arcade"] .mappool-cache-status-icon,
 html[data-appearance="retro-arcade"] .mappool-cache-confirm,
 html[data-appearance="retro-arcade"] .mappool-cache-option-card,
-html[data-appearance="retro-arcade"] .themed-site.private-site .mappool-beatmap-cache select {
+html[data-appearance="retro-arcade"] .themed-site .mappool-beatmap-cache select,
+html[data-appearance="retro-arcade"] .themed-site .mappool-beatmap-cache input[type="file"],
+html[data-appearance="retro-arcade"] .themed-site .mappool-cache-dialog button.replay-dialog-icon-btn,
+html[data-appearance="retro-arcade"] .themed-site .mappool-cache-dialog :is(a, button):is(.replay-btn, .replay-btn-action) {
   border-radius: 2px;
 }
 @media (pointer: coarse) {
-  .themed-site.private-site .replay-dialog button.replay-dialog-icon-btn,
-  .themed-site.private-site
+  .themed-site .replay-dialog button.replay-dialog-icon-btn,
+  .themed-site
     .mappool-cache-dialog
     button.replay-dialog-icon-btn {
     width: 44px;

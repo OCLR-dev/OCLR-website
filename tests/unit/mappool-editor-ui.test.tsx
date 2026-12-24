@@ -840,6 +840,28 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     );
     expect(cacheHtml).toContain("mappool-cache-status");
     expect(cacheHtml).toContain("Checking beatmap cache…");
+    expect(cacheHtml).toContain("Publishing the pool makes the cached OSZ");
+
+    const historicalCacheHtml = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <MappoolBeatmapCache
+          historical
+          url="/api/cache/archive/1"
+          version={0}
+          officialUrl={null}
+          disabled={false}
+          onSavingChange={vi.fn()}
+          onChanged={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(historicalCacheHtml).toContain("mappool-cache-status");
+    expect(historicalCacheHtml).not.toContain(
+      "Visitors can download the entire OSZ",
+    );
+    expect(historicalCacheHtml).not.toContain(
+      "Publishing the pool makes the cached OSZ",
+    );
   });
 
   it("normalizes planned slot counts, builds interleaved placeholder slots, and parses backup BIDs (#2163, #2164)", () => {
