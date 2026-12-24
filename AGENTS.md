@@ -68,6 +68,21 @@ State the intended action directly. Avoid adding what you won't do, what will re
 - **Identities, team colors, mods and intentional artwork:** Show player and team avatars/monograms on roster, matchup, review and applicant views. Use unified mod palette colors for mod badges and clear red/blue colors for team sides. Preserve intentional `170×80` blurred artwork card strips (`StatisticsStageSelect`, `PublicMappools`, `ArchiveMappools`, `ArchiveCompetition`, `PlayerParticipatedTournaments`) unless explicitly asked to change them.
 - **Accessibility, i18n and mobile invariants:** Preserve existing accessible names, `aria-label`s, ARIA roles and registered i18n strings (`npm run test:i18n`). Verify dark and light contrast (including form inputs and chat textareas) and ensure zero horizontal overflow (`scrollWidth <= innerWidth`) on mobile widths.
 
+### UI optimization skill
+
+When refining an OCLR screen, identify the user's next decision or action. Apply the relevant checks below, adapted from @gkurttech’s *How to unslop your UI, Part 1*.
+
+1. **Remove decorative left borders.** Group rows with spacing or subtle dividers. Keep meaningful cues such as team sides, mod colors and focus indicators.
+2. **Cut redundant instructions.** Drop text that repeats a field label or button. Keep constraints, publication consequences and guidance for fixing errors.
+3. **Use one dialog at a time.** Put pickers inline or switch steps in the same dialog. Preserve input, restore focus on return and keep explicit confirmation for destructive actions.
+4. **Write plain labels.** Name the action and its object. For example, “Approve & publish result” tells an Admin that approval also makes the result public.
+5. **Review again after trimming copy.** Check whether each summary card, filter and metadata line helps users find, compare or act on records. Remove distractions while preserving needed controls.
+6. **Emphasize exceptions.** Keep required status pills consistent. Give delays, failures and items needing action the strongest emphasis. Skip extra badges that repeat routine information.
+7. **Keep actions in place.** Reserve space for artwork and avatars with dimensions or an aspect ratio. Check that late content cannot move a button under the pointer.
+8. **Make the whole row clickable when it has one destination.** Use a native link with visible hover and keyboard focus. Keep independent targets for rows with checkboxes, menus or multiple actions.
+9. **Study comparable flows.** Compare how working apps and existing OCLR screens order information. Put the decision summary beside its action, such as the match and score next to approval.
+10. **Match loading to content.** If using a skeleton, mirror the final row layout and transition directly to the resolved state. Show an empty list message only after a successful read returns no rows.
+
 ## Test design and maintenance (#869)
 
 - E2E tests cover representative core business outcomes: registration, edition-scoped roles, draft transitions, reviewed result publication, and credential revocation. Before adding a test, find the existing coverage and state the missing behavior and why it needs a real browser/server workflow.
