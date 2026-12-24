@@ -1691,6 +1691,20 @@
       "requiredVerification": "Desktop/mobile direct load, reload/navigation; authorized denial where applicable"
     },
     {
+      "file": "src/app/api/tournaments/[edition]/mappools/archive-preview/[beatmapId]/[hash]/[asset]/route.ts",
+      "kind": "read-route",
+      "authority": "denied",
+      "operations": [],
+      "commands": "None",
+      "metadata": "Published historical pool BID and difficulty checksum",
+      "services": ["src/lib/archive-preview.ts"],
+      "test": "integration/archive-preview.test.ts",
+      "authorization": "Published archive membership and indexed package identity",
+      "adapter": "Disabled in remote development",
+      "media": "Operator-approved OSZ and installed skin",
+      "requiredVerification": "First playback, shared cache and publication revocation"
+    },
+    {
       "file": "src/app/api/tournaments/[edition]/mappools/entries/[entryId]/beatmaps/[beatmapId]/reviews/route.ts",
       "kind": "read-route",
       "authority": "denied",

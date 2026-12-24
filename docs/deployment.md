@@ -793,6 +793,12 @@ replay through the authorized dialog to verify the pair. Offline
 `npm run media:cleanup` reclaims unreferenced managed packages and partial
 files older than 24 hours. Run it with writes stopped.
 
+For [historical Auto preview](mappools.md#historical-auto-preview-2428),
+set the optional `OCLR_ARCHIVE_OSZ_DIR` to a separate private directory
+of packages approved for public distribution. Give the service read-only
+access. Run `npm run archive:osz:index` after library updates. The existing
+media backup includes `archive-beatmaps/`. Back up the source library separately.
+
 ## Season theme selection policy (#445)
 
 Season themes are edition choices. Earlier migrations expanded the stored appearance and audit constraints to preserve compatibility with historical values. See the [season design records](design/season-themes/README.md) for individual migration history and the [current selection rules](localization.md#season-theme-selection-policy-445) for legacy site settings, visitor cookies, and route inheritance. Keep audit history and committed migrations during application rollback.

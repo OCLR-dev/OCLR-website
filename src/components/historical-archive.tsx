@@ -44,6 +44,7 @@ import {
   archiveStaffRoleTitles,
   groupArchiveStaff,
 } from "@/lib/archive-staff-groups";
+import { archivePreviews } from "@/lib/archive-preview";
 import { remoteMode } from "@/lib/data-source";
 import { formatDate, type Edition } from "@/lib/editions";
 import {
@@ -1161,6 +1162,7 @@ async function HistoricalArchiveContent({
     content =
       pool && display ? (
         <ArchiveMappoolCollection
+          previews={preview ? undefined : await archivePreviews(a)}
           initialPoolId={id ? pool.id : undefined}
           deepLink={deepLink}
           pools={displays.map((display) => ({

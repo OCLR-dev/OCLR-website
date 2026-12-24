@@ -41,6 +41,7 @@ type MapEntry = ArchiveDisplayMap;
 type Pool = ArchiveDisplayPool;
 type ArchiveMappoolProps = {
   pool: Pool;
+  previews?: Record<number, { assetsUrl: string; beatmapMd5: string }>;
   referenceFor?: (id: string) => string;
   artworkSetIds: Record<number, number | null>;
   missingBeatmapIds?: number[];
@@ -95,6 +96,7 @@ export function ArchiveMappoolCollection({
 }
 
 export function ArchiveMappools({
+  previews,
   pool,
   referenceFor = (id) => id,
   stages,
@@ -139,13 +141,18 @@ export function ArchiveMappools({
     adjusted: true,
     fm: "",
   });
-  const replayAction = (map: MapEntry) => (
-    <PublicMappoolReplayButton
-      slot={map.slot}
-      title={map.title ?? tr("Not recorded")}
-      difficulty={map.difficulty ?? ""}
-    />
-  );
+  const replayAction = (map: MapEntry) => {
+    const preview = map.beatmapId ? previews?.[map.beatmapId] : undefined;
+    return (
+      <PublicMappoolReplayButton
+        {...preview}
+        autoPreview={!!preview}
+        slot={map.slot}
+        title={map.title ?? tr("Not recorded")}
+        difficulty={map.difficulty ?? ""}
+      />
+    );
+  };
   // Preserve source order and literal titles; archive stats are not live osu! metadata.
   const orderedEntries = useMemo(
     () =>

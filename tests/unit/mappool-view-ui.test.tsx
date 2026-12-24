@@ -196,6 +196,9 @@ describe("MappoolView compact table", () => {
     const archiveHtml = renderToStaticMarkup(
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         <ArchiveMappools
+          previews={{
+            12345: { assetsUrl: "/synthetic", beatmapMd5: "a".repeat(32) },
+          }}
           pool={{
             id: "s10-gf",
             name: "Grand Finals",
@@ -226,6 +229,7 @@ describe("MappoolView compact table", () => {
         />
       </NextIntlClientProvider>,
     );
+    expect(archiveHtml).toContain('aria-label="Auto preview · HD1"');
     expect(archiveHtml).toMatch(
       /Enable modded difficulty[\s\S]*?<input[^>]*role="switch"[^>]*checked=""/,
     );

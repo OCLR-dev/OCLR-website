@@ -231,9 +231,48 @@ A maintainer provisions the shared osu!standard skin at
 rights and record the source, version, license and attribution. A draft-era
 operator-provisioned `beatmaps/<entryId>-<beatmapMd5>.osz` remains
 available for staff replay playback when an entry has no managed cache.
-Auto preview requires a managed cache. Staff playback checks current
+Live pool Auto preview requires a managed cache. Staff playback checks current
 edition permissions and public playback checks publication on each request. See
 [deployment, mirror settings and backups](deployment.md#private-beatmap-cache-1224).
+
+## Historical Auto preview (#2428)
+
+Place authorized `.osz` files directly in a private directory outside the app,
+public roots and media storage. The server delivers **the whole package** to
+visitors, so approve every file in each package for public distribution.
+Give the site account read access to the source and write access to
+`OCLR_MEDIA_DIR`. Install the shared `replay-skins/default.osk` described above.
+
+Set both paths in the site runtime and export the same values in the indexing
+shell. Run as the site account from the installed checkout with Python 3.
+
+```sh
+export OCLR_MEDIA_DIR=/var/lib/oclr/media
+export OCLR_ARCHIVE_OSZ_DIR=/var/lib/oclr/archive-osz
+npm run archive:osz:index -- --dry-run
+npm run archive:osz:index
+```
+
+The dry run scans and validates packages without writing. Check `skipped` for
+unusable files and `ambiguous` for BIDs with conflicting difficulty checksums.
+Keep one approved version per BID. The second command atomically replaces
+`OCLR_MEDIA_DIR/archive-beatmaps/index.json`. Repeat after adding, replacing or
+removing files. An empty source produces an empty index. Leave
+`OCLR_ARCHIVE_OSZ_DIR` unset to disable historical playback.
+
+Published archive pages read only this index. Auto preview requires an exact
+osu!standard BID and a matching saved checksum when present. HD, HR and DT
+follow the slot, while FM and TB play as NM. The first OSZ request verifies the
+package SHA-256 and saves one copy per package under `archive-beatmaps/`.
+Multiple difficulties share that copy. Allow enough free space for the library
+and backups. A valid cached copy remains usable after removing a source file
+until the index is refreshed. Rebuild immediately to withdraw a package.
+Unpublishing the edition revokes access on subsequent requests.
+
+With writes and indexing stopped, the existing `npm run media:cleanup` command
+also removes unreferenced archive packages and temporary files older than one
+day. It requires a valid matching index for archive cleanup. Keep separate
+backups of the original OSZ directory.
 
 ## Historical S4–S6 metadata
 
