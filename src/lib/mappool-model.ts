@@ -70,6 +70,14 @@ export function slotCategory(slot: string): MappoolCategory | null {
     : null;
 }
 
+/** FM and TB have no fixed playback mod, even when the stats toolbar previews one. */
+export function autoPreviewMod(slot: string) {
+  const category = slotCategory(slot);
+  return category === "HD" || category === "HR" || category === "DT"
+    ? category
+    : "NM";
+}
+
 export function formatBeatmapNumber(
   value: number | null | undefined,
   digits?: number,
