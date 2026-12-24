@@ -760,7 +760,7 @@ describe("MappoolEditor redesigned admin mappools UI", () => {
     expect(playerHtml).not.toContain(
       "Click stage or play button to load and play",
     );
-    expect(playerHtml).toContain("70%");
+    expect(playerHtml).toContain("50%");
     expect(playerHtml).toContain('aria-label="Back 5 seconds"');
     expect(playerHtml).toContain('aria-label="Forward 5 seconds"');
     expect(playerHtml).toContain('aria-label="Mute"');

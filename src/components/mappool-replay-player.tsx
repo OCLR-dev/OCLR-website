@@ -58,8 +58,8 @@ function clampPercent(value: unknown, fallback: number) {
 }
 
 const DEFAULT_PREFS: SavedPrefs = {
-  volume: 70,
-  sfxVolume: 70,
+  volume: 50,
+  sfxVolume: 50,
   sfxCustom: false,
   beatmapHitsounds: true,
   backgroundDim: 80,
@@ -78,8 +78,8 @@ function readSavedPrefs(): SavedPrefs | null {
     if (!parsed || typeof parsed !== "object") return null;
     const obj = parsed as Record<string, unknown>;
     return {
-      volume: clampPercent(obj.volume, 70),
-      sfxVolume: clampPercent(obj.sfxVolume, 70),
+      volume: clampPercent(obj.volume, 50),
+      sfxVolume: clampPercent(obj.sfxVolume, 50),
       sfxCustom: typeof obj.sfxCustom === "boolean" ? obj.sfxCustom : false,
       beatmapHitsounds:
         typeof obj.beatmapHitsounds === "boolean" ? obj.beatmapHitsounds : true,

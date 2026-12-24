@@ -701,7 +701,7 @@ test("the map opens a player dialog with controls in its frame", async ({
   const volume = frame.getByRole("slider", { name: "Replay volume" });
   await expect(timeline).toBeVisible();
   await expect(timeline).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(volume).toHaveValue("70");
+  await expect(volume).toHaveValue("50");
   await frame.getByRole("slider", { name: "Replay volume" }).press("End");
   await expect(
     frame.getByRole("slider", { name: "Replay volume" }),
