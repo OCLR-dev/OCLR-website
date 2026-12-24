@@ -25,12 +25,19 @@ export async function storeBeatmapPackage(key: string, bytes: Buffer) {
 }
 
 /** Called under the archive storage lock after validation of the complete set. */
-export async function storeArchiveMirrorPackage(sha256: string, bytes: Buffer) {
-  if (!/^[a-f0-9]{64}$/.test(sha256))
+export async function storeArchiveMirrorPackage(
+  sha256: string,
+  bytes: Buffer,
+  setId?: number,
+) {
+  if (
+    !/^[a-f0-9]{64}$/.test(sha256) ||
+    (setId !== undefined && (!Number.isSafeInteger(setId) || setId <= 0))
+  )
     throw new HttpError(422, "Invalid package hash.");
   return storePackage(
     await mediaDirectory("archive-mirrors"),
-    sha256 + ".osz",
+    setId === undefined ? sha256 + ".osz" : `set-${setId}-${sha256}.osz`,
     randomUUID(),
     bytes,
   );
@@ -118,26 +125,30 @@ export async function cleanupBeatmapCache(
   active: Set<string>,
   now = Date.now(),
 ) {
-  return cleanupPackages("beatmaps", managedName, active, now);
+  return cleanupPackages("beatmaps", now, (name) => {
+    const match = managedName.exec(name);
+    return !!match && (match[2] === "tmp" || !active.has(match[1]));
+  });
 }
 
 export async function cleanupMirrorPackages(
   active: Set<string>,
   now = Date.now(),
 ) {
-  return cleanupPackages(
-    "archive-mirrors",
-    /^([0-9a-f]{64}|[0-9a-f-]{36})\.(osz|tmp)$/,
-    active,
-    now,
-  );
+  return cleanupPackages("archive-mirrors", now, (name) => {
+    if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.tmp$/.test(name))
+      return true;
+    const pinned = /^([0-9a-f]{64})\.osz$/.exec(name);
+    const learned = /^(set-[1-9]\d{0,9})-[0-9a-f]{64}\.osz$/.exec(name);
+    const key = pinned?.[1] ?? learned?.[1];
+    return !!key && !active.has(key);
+  });
 }
 
 async function cleanupPackages(
   folder: "beatmaps" | "archive-mirrors",
-  pattern: RegExp,
-  active: Set<string>,
   now: number,
+  unused: (name: string) => boolean,
 ) {
   const directory = await mediaDirectory(folder, false);
   const names = await readdir(directory).catch(
@@ -148,8 +159,7 @@ async function cleanupPackages(
   );
   let removed = 0;
   for (const name of names) {
-    const match = pattern.exec(name);
-    if (!match || (match[2] === "osz" && active.has(match[1]))) continue;
+    if (!unused(name)) continue;
     const path = join(directory, name);
     const stat = await lstat(path);
     if (stat.isFile() && now - stat.mtimeMs > 86400000) {

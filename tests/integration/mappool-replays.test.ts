@@ -54,6 +54,10 @@ import { requireUser } from "../../src/lib/auth/user";
 import { POST as postBeatmapCache } from "../../src/app/api/admin/tournaments/[edition]/mappools/entries/[entryId]/beatmap-cache/route";
 import { mappoolCommand } from "../../src/lib/mappools";
 import { mappoolWorkspace, publicMappools } from "../../src/lib/mappool-reads";
+import {
+  archivePreviews,
+  loadArchivePreview,
+} from "../../src/lib/archive-preview";
 import { statisticsArchive } from "../fixtures/archive-statistics";
 import { seedEditions } from "../fixtures/editions";
 import { edition } from "../fixtures/edition";
@@ -315,6 +319,76 @@ describe.skipIf(!url)("private replay attachment lifecycle", () => {
     await expect(read(outsider)).rejects.toMatchObject({ status: 403 });
     await db().delete(staffRoles).where(eq(staffRoles.userId, mapper.osuId));
     await expect(read()).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("reuses a public live cache for the same historical BID without a mirror list and revokes both sides", async () => {
+    const historical = structuredClone(statisticsArchive);
+    const map = historical.pools[0].maps[0];
+    map.beatmapId = 123;
+    map.beatmapSetId = metadata.setId;
+    const season = {
+      ...edition,
+      slug: "s7",
+      published: true,
+      status: "completed",
+      registration: null,
+      archive: historical,
+    };
+    await seedEditions([season]);
+    const difficulty =
+      "osu file format v14\n[General]\nAudioFilename: song.wav\n[Metadata]\nBeatmapID:123\nBeatmapSetID:1\n[HitObjects]\n64,64,500,1,0\n";
+    const md5 = createHash("md5").update(difficulty).digest("hex");
+    const bytes = zipSync({
+      "map.osu": strToU8(difficulty),
+      "song.wav": strToU8("fixture"),
+    });
+    const hash = "cache-" + createHash("sha256").update(bytes).digest("hex");
+    const request = () =>
+      loadArchivePreview({
+        edition: "s7",
+        beatmapId: "123",
+        hash,
+        asset: "beatmap.osz",
+      });
+    await db()
+      .update(mappoolEntries)
+      .set({ metadata: { ...metadata, checksum: md5 } })
+      .where(eq(mappoolEntries.id, entryId));
+    await changeMappoolBeatmapCache(
+      mapper,
+      edition.slug,
+      entryId,
+      async () => ({
+        action: "upload",
+        file: new File([new Uint8Array(bytes)], "test.osz"),
+        ...(await command()),
+      }),
+      new AbortController().signal,
+    );
+    const publish = async (published: boolean) =>
+      mappoolCommand(mapper, edition.slug, {
+        action: "pool_publish",
+        published,
+        poolId,
+        ...(await command()),
+      });
+    expect(await archivePreviews(historical)).toEqual({});
+    await expect(request()).rejects.toMatchObject({ status: 404 });
+    await publish(true);
+    expect((await archivePreviews(historical))[123]).toEqual({
+      assetsUrl: `/api/tournaments/s7/mappools/archive-preview/123/${hash}`,
+      beatmapMd5: md5,
+    });
+    expect(await request()).toEqual({ bytes, md5 });
+    const conflict = structuredClone(historical);
+    conflict.pools[0].maps[0].beatmapSetId = 2;
+    expect((await archivePreviews(conflict))[123]).toBeUndefined();
+    await seedEditions([{ ...season, published: false }]);
+    await expect(request()).rejects.toMatchObject({ status: 404 });
+    await seedEditions([season]);
+    await publish(false);
+    await expect(request()).rejects.toMatchObject({ status: 404 });
+    expect(vi.mocked(downloadBeatmapMirror)).not.toHaveBeenCalled();
   });
 
   it("switches between Auto and the preferred replay while enforcing staff and publication access", async () => {
