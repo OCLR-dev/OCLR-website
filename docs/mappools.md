@@ -237,6 +237,58 @@ edition permissions and public playback checks publication on each request. See
 
 ## Historical Auto preview (#2428)
 
+### First-play mirror cache (#2431)
+
+For an approved set, the first playback request can populate the cache directly
+from a built-in mirror. This path needs the existing private `OCLR_MEDIA_DIR`,
+Python 3 and `replay-skins/default.osk`. There is no local OSZ library or
+indexing step for this path.
+
+An operator maintains `OCLR_MEDIA_DIR/archive-mirror-approvals.json`. Only
+include sets whose entire audio content has been confirmed to be in the public
+domain and whose **complete OSZ** is approved for public distribution. Obtain
+the exact package SHA-256 from trusted release metadata. The operator attests
+to these conditions before the server contacts a mirror. A set ID, a public
+tournament or a listed mirror alone cannot establish eligibility.
+
+Use a JSON array with one entry per approved package. The example below uses
+a synthetic ID and placeholder digest. Keep the file private and replace it
+atomically. Use `[]` to withdraw all approvals.
+
+```json
+[
+  {
+    "setId": 999001,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "publicDomainAudio": true,
+    "publicDistribution": true
+  }
+]
+```
+
+The file is limited to 1 MiB. Set IDs and lowercase SHA-256 values must be
+unique. Missing, malformed or ambiguous approvals disable mirror playback.
+The server resolves the set from the archived BID and recorded metadata.
+Browsing and requesting a skin never contact a mirror. An eligible local
+index entry takes precedence. Otherwise, playback checks the private
+`archive-mirrors/` cache before contacting the built-in set mirrors. The
+server ignores visitor URLs and archival download links.
+
+The server verifies package SHA-256, ZIP limits, osu!standard BID, embedded
+set ID when present, audio entry and any saved difficulty checksum. It
+returns the selected difficulty MD5 with the package so playback can start
+even if the archive lacks that checksum. Concurrent requests for one set
+share a download within each server process. Failures can be retried.
+A changed release needs fresh approval.
+
+Removing an approval blocks subsequent mirror requests, including cached
+copies. For a full withdrawal also remove any local index entry as described
+below. With writes stopped, `npm run media:cleanup` uses the current valid
+approvals file to remove unreferenced mirror packages and temporary files
+older than 24 hours. The mirror cache has a separate 4 GiB / 1,024 file limit.
+
+### Optional local library
+
 Place authorized `.osz` files directly in a private directory outside the app,
 public roots and media storage. The server delivers **the whole package** to
 visitors, so approve every file in each package for public distribution.
@@ -258,9 +310,9 @@ unusable files and `ambiguous` for BIDs with conflicting difficulty checksums.
 Keep one approved version per BID. The second command atomically replaces
 `OCLR_MEDIA_DIR/archive-beatmaps/index.json`. Repeat after adding, replacing or
 removing files. An empty source produces an empty index. Leave
-`OCLR_ARCHIVE_OSZ_DIR` unset to disable historical playback.
+`OCLR_ARCHIVE_OSZ_DIR` unset to disable the local library.
 
-Published archive pages read only this index. Auto preview requires an exact
+Browsing reads the index without opening packages. Auto preview requires an exact
 osu!standard BID and a matching saved checksum when present. HD, HR and DT
 follow the slot, while FM and TB play as NM. The first OSZ request verifies the
 package SHA-256 and saves one copy per package under `archive-beatmaps/`.

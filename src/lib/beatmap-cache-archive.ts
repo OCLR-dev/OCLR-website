@@ -9,7 +9,7 @@ import {
 // Read and check ZIP members in a bounded subprocess. No archive paths are
 // ever written to disk. Python's zipfile checks the CRC and local headers.
 const inspect = String.raw`import hashlib, io, posixpath, re, stat, sys, zipfile
-bid, expected = sys.argv[1:]
+bid, expected, expected_set = sys.argv[1:]
 try:
     data = sys.stdin.buffer.read(${REPLAY_BEATMAP_MAX_BYTES + 1})
     if not data.startswith(b"PK\x03\x04") or len(data) > ${REPLAY_BEATMAP_MAX_BYTES}:
@@ -47,9 +47,11 @@ try:
                             if line.startswith("[") and line.endswith("]"):
                                 section = line
                             key, sep, value = line.partition(":")
-                            if sep and (section, key.strip()) in (("[Metadata]", "BeatmapID"), ("[General]", "Mode"), ("[General]", "AudioFilename")):
+                            if sep and (section, key.strip()) in (("[Metadata]", "BeatmapID"), ("[Metadata]", "BeatmapSetID"), ("[General]", "Mode"), ("[General]", "AudioFilename")):
                                 duplicate |= key.strip() in fields
                                 fields[key.strip()] = value.strip()
+                        if expected_set and fields.get("BeatmapSetID", expected_set) != expected_set:
+                            continue
                         map_id = fields.get("BeatmapID", "")
                         if duplicate or fields.get("Mode", "0") != "0" or not re.fullmatch(r"[1-9][0-9]{0,9}", map_id):
                             continue
@@ -82,6 +84,7 @@ async function inspectArchive(
   beatmapId: number | "index",
   officialChecksum: string | null | undefined,
   signal?: AbortSignal,
+  expectedSet?: number,
 ) {
   if (!bytes.length || bytes.length > REPLAY_BEATMAP_MAX_BYTES)
     throw new HttpError(413, "Choose an .osz beatmap package up to 64 MiB.");
@@ -95,6 +98,7 @@ async function inspectArchive(
         inspect,
         String(beatmapId),
         officialChecksum?.toLowerCase() ?? "",
+        String(expectedSet ?? ""),
       ],
       {
         timeout: 6000,
@@ -153,8 +157,17 @@ export function inspectBeatmapPackage(
   return inspectArchive(bytes, beatmapId, officialChecksum, signal);
 }
 
-export async function indexBeatmapDifficulties(bytes: Uint8Array) {
-  const output = await inspectArchive(bytes, "index", undefined);
+export async function indexBeatmapDifficulties(
+  bytes: Uint8Array,
+  expectedSet?: number,
+) {
+  const output = await inspectArchive(
+    bytes,
+    "index",
+    undefined,
+    undefined,
+    expectedSet,
+  );
   return output.split("\n").flatMap((line) => {
     const match = /^([1-9]\d{0,9}) ([a-f0-9]{32})$/.exec(line);
     return match && Number(match[1]) <= 2147483647

@@ -12,7 +12,7 @@ import {
 } from "@/lib/replay-model";
 
 type Failure =
-  "replay" | "beatmap" | "mismatch" | "skin" | "audio" | "playback";
+  "replay" | "beatmap" | "mirror" | "mismatch" | "skin" | "audio" | "playback";
 type Playback = {
   controller: AbortController;
   audio: AudioContext;
@@ -46,7 +46,9 @@ async function fetchAsset(
   failure: Failure,
 ) {
   const response = await fetch(url, { cache: "no-store", signal });
-  if (failure === "beatmap" && response.status === 409)
+  if (failure === "beatmap" && [502, 504].includes(response.status))
+    throw new PlaybackFailure("mirror");
+  if (failure === "beatmap" && [409, 422].includes(response.status))
     throw new PlaybackFailure("mismatch");
   if (
     !response.ok ||
@@ -73,7 +75,10 @@ async function fetchAsset(
     chunks.push(value);
   }
   if (!size) throw new PlaybackFailure(failure);
-  return new Blob(chunks).arrayBuffer();
+  return {
+    bytes: await new Blob(chunks).arrayBuffer(),
+    md5: response.headers.get("X-Beatmap-MD5"),
+  };
 }
 
 function mediaTime(ms: number) {
@@ -88,7 +93,7 @@ export function MappoolReplayPlayer({
   beatmapMd5,
   filename,
 }: {
-  beatmapMd5: string;
+  beatmapMd5: string | null;
   filename: string;
 } & (
   | { replayUrl: string; assetsUrl?: string; previewSlot?: never }
@@ -192,12 +197,18 @@ export function MappoolReplayPlayer({
         ]);
       signal.throwIfAborted();
 
-      const hash = beatmapMd5.toLowerCase();
+      const hash = (
+        beatmapMd5 ??
+        (auto ? beatmapBytes.md5 : null) ??
+        ""
+      ).toLowerCase();
+      if (beatmapBytes.md5 && hash !== beatmapBytes.md5.toLowerCase())
+        throw new PlaybackFailure("mismatch");
       if (!/^[a-f0-9]{32}$/.test(hash))
         throw new PlaybackFailure(auto ? "beatmap" : "replay");
       const replay =
         replayBytes &&
-        (await viewer.parseReplay(replayBytes).catch(() => {
+        (await viewer.parseReplay(replayBytes.bytes).catch(() => {
           throw new PlaybackFailure("replay");
         }));
       signal.throwIfAborted();
@@ -208,7 +219,11 @@ export function MappoolReplayPlayer({
       }
 
       const archives = await archiveWorker.prepareReplayPlaybackArchives(
-        { beatmap: beatmapBytes, skin: skinBytes, beatmapHash: hash },
+        {
+          beatmap: beatmapBytes.bytes,
+          skin: skinBytes.bytes,
+          beatmapHash: hash,
+        },
         signal,
       );
       signal.throwIfAborted();
@@ -306,7 +321,10 @@ export function MappoolReplayPlayer({
     beatmap: tr(
       "Could not load the beatmap package. Check the server beatmap cache for this map.",
     ),
-    mismatch: tr("The beatmap package has no difficulty matching this replay."),
+    mirror: tr("The mirror did not return a beatmap package."),
+    mismatch: auto
+      ? tr("The package has no unique difficulty matching this map.")
+      : tr("The beatmap package has no difficulty matching this replay."),
     skin: tr(
       "Replay skin is unavailable. Ask an Admin to check the installed skin.",
     ),
@@ -473,7 +491,7 @@ export function MappoolReplayPlayer({
       </div>
       {failure && (
         <p className="error-text" role="alert">
-          {auto && failure !== "skin" && failure !== "beatmap"
+          {auto && ["playback", "replay", "audio"].includes(failure)
             ? tr(
                 "Could not play the beatmap preview. Check the cached difficulty and audio.",
               )

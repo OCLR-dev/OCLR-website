@@ -207,11 +207,11 @@ const rows = files.map((file) => {
       authority: "denied",
       operations: [],
       commands: "None",
-      metadata: "Published historical pool BID and difficulty checksum",
-      services: ["src/lib/archive-preview.ts"],
+      metadata: "Published historical pool BID and difficulty or package checksum",
+      services: ["src/lib/archive-preview.ts", "src/lib/archive-mirror.ts"],
       test: "integration/archive-preview.test.ts",
       authorization:
-        "Published archive membership and indexed package identity",
+        "Published archive membership and local index or pinned mirror approval",
       adapter: "Disabled in remote development",
       media: "Operator-approved OSZ and installed skin",
       requiredVerification:

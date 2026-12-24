@@ -14,10 +14,11 @@ export async function GET(
 ) {
   try {
     const target = await params;
-    const bytes = await loadArchivePreview(target);
+    const { bytes, md5 } = await loadArchivePreview(target);
     const { asset } = target;
     return new Response(bytes, {
       headers: {
+        ...(md5 ? { "X-Beatmap-MD5": md5 } : {}),
         "Content-Type": "application/octet-stream",
         "Content-Disposition": `attachment; filename="${asset}"`,
         "Content-Length": String(bytes.length),

@@ -41,7 +41,7 @@ type MapEntry = ArchiveDisplayMap;
 type Pool = ArchiveDisplayPool;
 type ArchiveMappoolProps = {
   pool: Pool;
-  previews?: Record<number, { assetsUrl: string; beatmapMd5: string }>;
+  previews?: Record<number, { assetsUrl: string; beatmapMd5: string | null }>;
   referenceFor?: (id: string) => string;
   artworkSetIds: Record<number, number | null>;
   missingBeatmapIds?: number[];

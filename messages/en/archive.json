@@ -1,4 +1,5 @@
 {
+  "m061c142f0489": "The archive package changed. Refresh the OSZ index.",
   "m066671d8d833": "MP rooms",
   "m0800ed867120": "Historical source appendix",
   "m0a233c697ef2": "Draft picks",
@@ -22,6 +23,7 @@
   "m21bffcfe3c74": "Matches & results",
   "m22282b5a2c77": "Import every recorded MP link before publishing this match.",
   "m2471ffc58348": "Use an MP link already recorded in this edition.",
+  "m25729b0a5f5e": "The mirror returned a different package.",
   "m2634efdc9c2b": "The package conflicts with the saved historical bracket.",
   "m27f18ca3c72e": "Final standings",
   "m28c1aea4ae6c": "Use an MP link already recorded for this match.",

@@ -4,6 +4,7 @@ import { readdir, lstat, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { db, closeDb } from "../src/db";
 import { cleanupReplayFiles } from "../src/lib/replay-storage";
+import { cleanupArchiveMirrors } from "../src/lib/archive-mirror";
 import { cleanupArchiveBeatmaps } from "../src/lib/archive-beatmap-cache";
 import { cleanupBeatmapCache } from "../src/lib/beatmap-cache-storage";
 import { teams, mappoolReplays, mappoolBeatmapCache } from "../src/db/schema";
@@ -49,7 +50,8 @@ try {
   );
   const removedBeatmaps =
     (await cleanupBeatmapCache(cachedBeatmaps)) +
-    (await cleanupArchiveBeatmaps());
+    (await cleanupArchiveBeatmaps()) +
+    (await cleanupArchiveMirrors());
   console.log(
     `Removed ${removed} unreferenced old team images, ${removedReplays} old replay files and ${removedBeatmaps} old beatmap packages.`,
   );

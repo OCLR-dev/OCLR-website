@@ -197,7 +197,7 @@ describe("MappoolView compact table", () => {
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         <ArchiveMappools
           previews={{
-            12345: { assetsUrl: "/synthetic", beatmapMd5: "a".repeat(32) },
+            12345: { assetsUrl: "/synthetic", beatmapMd5: null },
           }}
           pool={{
             id: "s10-gf",
@@ -229,7 +229,11 @@ describe("MappoolView compact table", () => {
         />
       </NextIntlClientProvider>,
     );
-    expect(archiveHtml).toContain('aria-label="Auto preview · HD1"');
+    const play = archiveHtml.match(
+      /<button[^>]*aria-label="Auto preview · HD1"[^>]*>/,
+    )?.[0];
+    expect(play).toBeDefined();
+    expect(play).not.toContain("disabled");
     expect(archiveHtml).toMatch(
       /Enable modded difficulty[\s\S]*?<input[^>]*role="switch"[^>]*checked=""/,
     );
