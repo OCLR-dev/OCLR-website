@@ -1341,7 +1341,6 @@
   border-radius: 0.72rem;
   border: 1px solid
     color-mix(in srgb, var(--site-warning, #d97706) 44%, var(--site-border));
-  border-inline-start: 4px solid var(--site-warning, #d97706);
   background: color-mix(
     in srgb,
     var(--site-warning, #d97706) 10%,
@@ -2079,7 +2078,6 @@
   overflow-wrap: anywhere;
 }
 .commandBox[data-command-role="command"] {
-  border-inline-start: 3px solid var(--cmd-accent);
   font-weight: 500;
 }
 .commandBox[data-command-role="reply"] {
@@ -2408,7 +2406,6 @@
 
 :global(.themed-site) .workspace .irc .ircQuick button[data-command-category] {
   border-color: var(--cmd-border);
-  border-inline-start: 3px solid var(--cmd-accent);
   background: var(--cmd-bg);
   color: var(--cmd-fg);
 }
@@ -2418,7 +2415,6 @@
   .ircQuick
   button[data-command-category]:hover:not(:disabled) {
   border-color: var(--cmd-border);
-  border-inline-start: 3px solid var(--cmd-accent);
   background: var(--cmd-bg);
   color: var(--cmd-fg);
   filter: brightness(1.08);

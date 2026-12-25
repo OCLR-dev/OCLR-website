@@ -829,7 +829,7 @@
   max-inline-size: min(17.5rem, var(--bws-note-width, calc(100vw - 1.5rem)));
   padding: 0.56rem 0.72rem;
   border-radius: 0.68rem;
-  border-inline-start: 3px solid var(--supplement-border);
+  border: 1px solid color-mix(in srgb, var(--supplement-border) 50%, var(--site-border));
   box-shadow: 0 10px 28px var(--site-dialog-shadow, rgba(24, 14, 42, 0.18));
 }
 

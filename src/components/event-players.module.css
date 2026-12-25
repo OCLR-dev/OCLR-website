@@ -1051,7 +1051,6 @@
 .drawerBio {
   background: var(--site-surface, var(--color-surface));
   border: 1px solid var(--site-border, var(--color-border));
-  border-inline-start: 3px solid var(--site-accent, var(--color-accent));
   border-radius: 11px;
   padding: 0.56rem 0.72rem;
   display: grid;
