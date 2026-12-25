@@ -922,7 +922,6 @@ html[data-appearance="frutiger-aero"] .themed-site .information-banner {
   box-shadow: 0 22px 44px -34px var(--site-panel-shadow);
 }
 html[data-appearance="frutiger-aero"] .themed-site .information-active {
-  border-left: 3px solid var(--frutiger-blue);
   background: linear-gradient(100deg, var(--site-tint), var(--site-surface));
 }
 

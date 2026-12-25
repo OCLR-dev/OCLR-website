@@ -114,7 +114,6 @@
   margin: 1rem 0 0;
   padding: 0.85rem 1.1rem;
   border: 1px solid var(--site-border);
-  border-left: 3px solid var(--site-muted);
   border-radius: var(--radius-panel, 0.85rem);
   background: var(--site-raised);
   color: var(--site-secondary-text, var(--site-muted));

@@ -8,7 +8,6 @@
   padding: 1.15rem 1.5rem;
   margin: 0.5rem 0 2.5rem;
   border: 1px solid var(--site-control-border);
-  border-left: 3px solid var(--site-accent);
   border-radius: 0.6rem;
   background: linear-gradient(100deg, var(--site-tint), var(--site-surface));
   box-shadow: 0 8px 28px var(--site-shadow);
