@@ -296,6 +296,10 @@ export function TournamentDashboardSummary({
       : []),
   ];
   const publishedPools = pools?.pools.filter((p) => p.publishedAt).length ?? 0;
+  const draftPools = (pools?.pools.length ?? 0) - publishedPools;
+  const publishedTeams =
+    teams?.filter((team) => team.identityPublished).length ?? 0;
+  const unpublishedTeams = (teams?.length ?? 0) - publishedTeams;
   const totalTasks = tasks.reduce((total, task) => total + task.matches.length, 0);
   const teamMap = new Map(teams?.map((t) => [t.id, t]) ?? []);
   const nextHomeTeam = next?.homeTeamId ? teamMap.get(next.homeTeamId) : undefined;
@@ -328,18 +332,19 @@ export function TournamentDashboardSummary({
               <Link className={styles.kpiCard} href={`${base}/mappools`}>
                 <div className={styles.kpiCardTop}>
                   <h3>{tr("Mappools")}</h3>
-                  <span
-                    className={styles.pill}
-                    data-tone={publishedPools > 0 ? "ok" : undefined}
-                  >
-                    {tr("{count} published", { count: publishedPools })}
-                  </span>
+                  {draftPools > 0 && (
+                    <span className={styles.pill} data-tone="warn">
+                      {tr("{count, plural, one {# draft} other {# drafts}}", {
+                        count: draftPools,
+                      })}
+                    </span>
+                  )}
                 </div>
                 <b>{pools.pools.length}</b>
                 <p>
                   {tr("{count} published", { count: publishedPools })} ·{" "}
                   {tr("{count, plural, one {# draft} other {# drafts}}", {
-                    count: pools.pools.length - publishedPools,
+                    count: draftPools,
                   })}
                 </p>
               </Link>
@@ -348,28 +353,14 @@ export function TournamentDashboardSummary({
               <Link className={styles.kpiCard} href={`${base}/teams`}>
                 <div className={styles.kpiCardTop}>
                   <h3>{tr("Teams")}</h3>
-                  <span
-                    className={styles.pill}
-                    data-tone={
-                      teams.length > 0 &&
-                      teams.every((team) => team.identityPublished)
-                        ? "ok"
-                        : undefined
-                    }
-                  >
-                    {tr("{count} published", {
-                      count: teams.filter((team) => team.identityPublished)
-                        .length,
-                    })}
-                  </span>
+                  {unpublishedTeams > 0 && (
+                    <span className={styles.pill} data-tone="warn">
+                      {tr("{count} unpublished", { count: unpublishedTeams })}
+                    </span>
+                  )}
                 </div>
                 <b>{teams.length}</b>
-                <p>
-                  {tr("{count} published", {
-                    count: teams.filter((team) => team.identityPublished)
-                      .length,
-                  })}
-                </p>
+                <p>{tr("{count} published", { count: publishedTeams })}</p>
               </Link>
             )}
             {showFixturesKpi && fixtures && (
@@ -392,12 +383,9 @@ export function TournamentDashboardSummary({
               <Link className={styles.kpiCard} href={`${base}/registrations`}>
                 <div className={styles.kpiCardTop}>
                   <h3>{tr("Registration")}</h3>
-                  {regStateLabel && (
-                    <span className={styles.pill}>{regStateLabel}</span>
-                  )}
                 </div>
                 <b>{applications}</b>
-                <p>{tr("View registrations")}</p>
+                {regStateLabel && <p>{regStateLabel}</p>}
               </Link>
             )}
           </div>
@@ -540,12 +528,7 @@ export function TournamentDashboardSummary({
                   ) : (
                     <div className={styles.task} key={title}>
                       <span>{title}</span>
-                      <b
-                        className={`${styles.pill} ${styles.taskBadge}`}
-                        data-tone="ok"
-                      >
-                        0
-                      </b>
+                      <span className={styles.taskZero}>0</span>
                     </div>
                   ),
                 )}
@@ -569,18 +552,23 @@ export function TournamentDashboardSummary({
               {following.length ? (
                 <ul className={styles.scheduleList}>
                   {following.map((match) => (
-                    <li key={match.id} className={styles.row}>
-                      <time dateTime={match.at.toISOString()}>
-                        {offsets.size > 1
-                          ? formatDate(match.at, timeZone, tr.locale)
-                          : shortDate.format(match.at)}
-                      </time>
-                      <Link href={`${base}/matches/${match.id}`}>
-                        {match.home} {tr("vs")} {match.away}
+                    <li key={match.id} className={styles.rowItem}>
+                      <Link
+                        className={styles.row}
+                        href={`${base}/matches/${match.id}`}
+                      >
+                        <time dateTime={match.at.toISOString()}>
+                          {offsets.size > 1
+                            ? formatDate(match.at, timeZone, tr.locale)
+                            : shortDate.format(match.at)}
+                        </time>
+                        <span className={styles.rowTeams}>
+                          {match.home} {tr("vs")} {match.away}
+                        </span>
+                        <small>
+                          <MatchBadge group={match.group} label={match.label} />
+                        </small>
                       </Link>
-                      <small>
-                        <MatchBadge group={match.group} label={match.label} />
-                      </small>
                     </li>
                   ))}
                 </ul>

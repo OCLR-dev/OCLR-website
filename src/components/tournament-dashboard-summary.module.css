@@ -543,6 +543,14 @@ div.task {
   margin-inline-start: auto;
 }
 
+.taskZero {
+  margin-inline-start: auto;
+  font-size: var(--text-label);
+  font-weight: 650;
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 div.task {
   color: var(--site-muted);
   background: var(--site-surface);
@@ -605,6 +613,10 @@ div.task {
   gap: 0.45rem;
 }
 
+.rowItem {
+  min-width: 0;
+}
+
 .row {
   display: grid;
   align-items: center;
@@ -614,12 +626,24 @@ div.task {
   border-radius: 0.68rem;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
+  color: var(--site-foreground);
+  text-decoration: none;
   font-size: var(--text-small);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
 
 .row:hover {
   border-color: var(--site-control-border, var(--site-accent));
   background: color-mix(in srgb, var(--site-tint) 38%, var(--site-surface));
+  text-decoration: none;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+  border-color: var(--site-accent);
 }
 
 .row time {
@@ -628,16 +652,14 @@ div.task {
   font-weight: 750;
 }
 
-.row a {
+.rowTeams {
   color: var(--site-foreground);
   font-weight: 680;
-  text-decoration: none;
   overflow-wrap: anywhere;
 }
 
-.row a:hover {
+.row:hover .rowTeams {
   color: var(--site-accent-strong, var(--site-accent));
-  text-decoration: underline;
 }
 
 .row small {

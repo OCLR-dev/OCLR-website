@@ -2679,3 +2679,31 @@
 :global(html[data-appearance="esports-broadcast"] .themed-site.private-site) .workspace .inlineRecord :is(input[type="number"], select) {
   border-radius: 4px;
 }
+
+.modConfirmBanner {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.68rem 0.85rem;
+  border-radius: 0.65rem;
+  border: 1px solid
+    color-mix(in srgb, var(--site-danger, #b91c1c) 42%, var(--site-border));
+  background: color-mix(
+    in srgb,
+    var(--site-danger, #b91c1c) 9%,
+    var(--site-surface)
+  );
+}
+
+.modConfirmCopy {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 650;
+  color: var(--site-foreground);
+}
+
+.modConfirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}

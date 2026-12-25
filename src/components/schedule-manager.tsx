@@ -329,6 +329,7 @@ function FixtureEditor({
         acceptTime,
       ])}
       label={label}
+      confirmLabel={label}
       className={
         action === "approve" && review
           ? "primary schedule-btn-approve"
@@ -769,6 +770,19 @@ function FixtureEditor({
           </div>
           {canReview && (
             <div className="schedule-review-form">
+              <div className="schedule-decision-summary">
+                <span>
+                  <span className="muted small">{tr("Official start")}</span>
+                  <strong>{time(request.basis.scheduledAt)}</strong>
+                </span>
+                <span className="schedule-decision-arrow" aria-hidden="true">
+                  →
+                </span>
+                <span>
+                  <span className="muted small">{tr("Proposed start")}</span>
+                  <strong>{time(request.proposedAt)}</strong>
+                </span>
+              </div>
               <label className="field">
                 <span className="schedule-decision-head">
                   <span>{tr("Decision note")}</span>
@@ -780,9 +794,6 @@ function FixtureEditor({
                   rows={2}
                   value={note}
                   maxLength={1000}
-                  placeholder={tr(
-                    "Required when rejecting; optional when approving.",
-                  )}
                   onChange={(e) => setNote(e.target.value)}
                 />
               </label>

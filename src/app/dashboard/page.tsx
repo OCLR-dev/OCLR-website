@@ -412,6 +412,7 @@ async function Issue271Page({
                               <ConfirmMutation
                                 loadingFeedback="button"
                                 label={tr("Withdraw application")}
+                                confirmLabel={tr("Withdraw application")}
                                 title={tr("Withdraw your application?")}
                                 description={tr(
                                   "This removes your application from consideration. You cannot resubmit automatically. Contact staff if you need help.",

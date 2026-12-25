@@ -222,7 +222,7 @@ export function MappoolSuggester({
               {tr("Cancel")}
             </button>
             <ConfirmMutation
-              label={tr("Save")}
+              label={tr("Save suggester")}
               className=""
               title={title}
               url={url}
