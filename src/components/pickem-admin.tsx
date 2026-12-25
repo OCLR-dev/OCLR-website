@@ -164,6 +164,11 @@ export function PickemAdmin({ slug, data }: { slug: string; data: AdminData }) {
               ? tr("Disable match predictions for this season?")
               : tr("Enable match predictions for this season?")
           }
+          confirmLabel={
+            data.settings.enabled
+              ? tr("Disable match predictions")
+              : tr("Enable match predictions")
+          }
           destructive={data.settings.enabled}
           pending={pending}
           onCancel={() => setToggleConfirmOpen(false)}
@@ -541,19 +546,26 @@ function AdminRow({ slug, row }: { slug: string; row: AdminFixture }) {
             className={styles.adminDetailsLink}
             href={`/admin/tournaments/${slug}/matches/${row.id}`}
           >
-            <span>{tr("Fixtures & results")}</span>
+            <span>{tr("Open match")}</span>
             <span aria-hidden="true">↗</span>
           </Link>
         </div>
         <ConfirmDialog
           open={confirmAction !== null}
           title={
-            confirmAction === "void" ? tr("Void predictions") : tr("Close now")
+            confirmAction === "void"
+              ? tr("Void match predictions?")
+              : tr("Close predictions now?")
           }
           description={
             confirmAction === "void"
-              ? tr("Void predictions for this match?")
-              : tr("Close predictions for this match now?")
+              ? tr("Void predictions for {match}?", { match: row.label })
+              : tr("Close predictions for {match} now?", { match: row.label })
+          }
+          confirmLabel={
+            confirmAction === "void"
+              ? tr("Void predictions")
+              : tr("Close predictions now")
           }
           destructive={confirmAction === "void"}
           pending={pending}

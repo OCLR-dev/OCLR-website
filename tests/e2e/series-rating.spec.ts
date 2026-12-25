@@ -50,11 +50,14 @@ test.describe("round ratings and MRA awards", () => {
     await page.goto("/admin/tournaments/test-cup/awards");
     await expect(page.getByLabel("Rating policy")).toHaveValue("yumu-mra-v4");
     await page
-      .getByRole("button", { name: "Approve & publish", exact: true })
+      .getByRole("button", {
+        name: "Approve & publish weekly awards",
+        exact: true,
+      })
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Publish Week 1 awards", exact: true })
       .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved." }),

@@ -41,11 +41,17 @@ test.describe("Admin backup boundary and confirmation", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Review restore" }).click();
     await expect(
-      page.getByRole("button", { name: "Confirm restore", exact: true }),
+      page.getByRole("button", {
+        name: "Replace database with backup",
+        exact: true,
+      }),
     ).toBeDisabled();
     await page.getByRole("textbox", { name: "REPLACE" }).fill("REPLACE");
     await expect(
-      page.getByRole("button", { name: "Confirm restore", exact: true }),
+      page.getByRole("button", {
+        name: "Replace database with backup",
+        exact: true,
+      }),
     ).toBeEnabled();
     expect(
       await page.evaluate(

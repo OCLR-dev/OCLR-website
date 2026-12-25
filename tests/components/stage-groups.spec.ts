@@ -95,7 +95,7 @@ test("generates cards, moves teams by drag, picker and keyboard without saving e
     .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Confirm", exact: true })
+    .getByRole("button", { name: "Save group assignments", exact: true })
     .click();
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({
@@ -198,7 +198,7 @@ test("resizes existing groups without losing stable identities and confirms retu
     .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Confirm", exact: true })
+    .getByRole("button", { name: "Save group assignments", exact: true })
     .click();
   expect(payload).toMatchObject({
     configuration: {
@@ -282,7 +282,7 @@ test("randomizes a balanced draft and saves it only after confirmation", async (
     .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Confirm", exact: true })
+    .getByRole("button", { name: "Save group assignments", exact: true })
     .click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({
@@ -372,7 +372,7 @@ test("keeps the publication switch at the top and applies changes only after sav
     await save.click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Save group assignments", exact: true })
       .click();
     expect(writes.at(-1)).toMatchObject({
       action: "stage_groups",

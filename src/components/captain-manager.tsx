@@ -509,7 +509,8 @@ export function CaptainManager({
                       <ConfirmMutation
                         loadingFeedback="button"
                         className={`secondary ${styles.unappointBtn}`}
-                        label={tr("Unappoint")}
+                        label={tr("Unappoint captain")}
+                        confirmLabel={tr("Unappoint captain")}
                         title={tr("Unappoint {value0}?", {
                           value0: c.username,
                         })}

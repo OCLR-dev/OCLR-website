@@ -53,6 +53,7 @@ export function MappoolBeatmapCache({
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const removeTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => () => request.current?.abort(), [url]);
   useEffect(() => {
     const controller = new AbortController();
@@ -210,6 +211,7 @@ export function MappoolBeatmapCache({
         </div>
         {cache?.package && !confirmRemove && (
           <button
+            ref={removeTrigger}
             type="button"
             className="secondary destructive-action replay-btn"
             disabled={locked}
@@ -227,7 +229,10 @@ export function MappoolBeatmapCache({
               type="button"
               className="secondary replay-btn"
               disabled={locked}
-              onClick={() => setConfirmRemove(false)}
+              onClick={() => {
+                setConfirmRemove(false);
+                requestAnimationFrame(() => removeTrigger.current?.focus());
+              }}
             >
               {tr("Cancel")}
             </button>
@@ -237,7 +242,7 @@ export function MappoolBeatmapCache({
               disabled={locked}
               onClick={() => void change("remove")}
             >
-              {tr("Confirm")}
+              {tr("Remove cached package")}
             </button>
           </div>
         </div>
