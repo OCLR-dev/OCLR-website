@@ -686,6 +686,46 @@
   background: linear-gradient(115deg, #fff2cc, #f6c998 58%, #f9d3e2);
 }
 
+.themed-site
+  .wiki-page
+  .information-document
+  .liru-gacha-action
+  .liru-gacha-primary-skeleton {
+  display: inline-block;
+  min-block-size: 3rem;
+  min-inline-size: 9.25rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(255, 237, 199, 0.28);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 229, 167, 0.16) 25%,
+    rgba(255, 229, 167, 0.3) 50%,
+    rgba(255, 229, 167, 0.16) 75%
+  );
+  background-size: 200% 100%;
+  animation: liru-gacha-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes liru-gacha-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .themed-site
+    .wiki-page
+    .information-document
+    .liru-gacha-action
+    .liru-gacha-primary-skeleton {
+    animation: none;
+    background: rgba(255, 229, 167, 0.2);
+  }
+}
+
 .liru-gacha-stage :is(button, a):focus-visible {
   outline: 2px solid var(--draw-gold);
   outline-offset: 3px;

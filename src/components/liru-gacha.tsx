@@ -203,8 +203,12 @@ export function LiruGacha({
                 {tr("Try again")}
               </button>
             ) : (
-              <span className="liru-gacha-status" role="status">
-                {tr("Loading…")}
+              <span
+                className="liru-gacha-primary-skeleton"
+                role="status"
+                aria-label={tr("Loading…")}
+              >
+                <span className="sr-only">{tr("Loading…")}</span>
               </span>
             )}
             <span className="liru-gacha-status" role="status">

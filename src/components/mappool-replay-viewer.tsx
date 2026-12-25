@@ -113,6 +113,21 @@ export function MappoolReplayViewer({
       headerActions={replayPicker}
       onClose={onClose}
     >
+      {replays === null && (
+        <div
+          className={styles.listSkeleton}
+          role="status"
+          aria-label={tr("Loading replay…")}
+        >
+          <span className="sr-only">{tr("Loading replay…")}</span>
+          <div className={styles.listSkeletonCanvas} aria-hidden="true" />
+          <div className={styles.listSkeletonControls} aria-hidden="true">
+            <span className={styles.listSkeletonBtn} />
+            <span className={styles.listSkeletonTrack} />
+            <span className={styles.listSkeletonTime} />
+          </div>
+        </div>
+      )}
       {selected &&
         (selected.summary.mode === "osu" ? (
           <MappoolReplayPlayer
