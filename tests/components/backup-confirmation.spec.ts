@@ -30,7 +30,7 @@ test("requires fresh confirmation after cancel, switching targets, or reopening 
       .getByRole("button", { name: "Review restore" });
   const input = page.getByRole("textbox", { name: "REPLACE", exact: true });
   const confirm = page.getByRole("button", {
-    name: "Confirm restore",
+    name: "Replace database with backup",
     exact: true,
   });
   await review("a").click();

@@ -119,7 +119,7 @@ test.describe("automatic staff auditing", () => {
     }
     const unappointed = page.locator(`[data-captain-id="${base + 1}"]`);
     await unappointed
-      .getByRole("button", { name: "Unappoint", exact: true })
+      .getByRole("button", { name: "Unappoint captain", exact: true })
       .click();
     const removal = page.getByRole("dialog", {
       name: "Unappoint Synthetic Setup 1?",
@@ -130,9 +130,11 @@ test.describe("automatic staff auditing", () => {
     await expect(unappointed).toHaveCount(1);
     expect(await db().select().from(editionEvents)).toHaveLength(2);
     await unappointed
-      .getByRole("button", { name: "Unappoint", exact: true })
+      .getByRole("button", { name: "Unappoint captain", exact: true })
       .click();
-    await removal.getByRole("button", { name: "Confirm", exact: true }).click();
+    await removal
+      .getByRole("button", { name: "Unappoint captain", exact: true })
+      .click();
     await expect(unappointed).toHaveCount(0);
     const returned = page.locator(`[data-player-id="${base + 1}"]`);
     await expect(returned).toBeVisible();
@@ -195,7 +197,7 @@ test.describe("automatic staff auditing", () => {
     ).toBeVisible();
     for (const card of [first, second])
       await expect(
-        card.getByRole("button", { name: "Unappoint", exact: true }),
+        card.getByRole("button", { name: "Unappoint captain", exact: true }),
       ).toBeDisabled();
     await page
       .getByRole("button", { name: "Save captain order", exact: true })
@@ -253,7 +255,7 @@ test.describe("automatic staff auditing", () => {
     );
     for (const card of [first, second])
       await expect(
-        card.getByRole("button", { name: "Unappoint", exact: true }),
+        card.getByRole("button", { name: "Unappoint captain", exact: true }),
       ).toBeDisabled();
     await expect(
       page.getByRole("button", { name: "Save captain order", exact: true }),

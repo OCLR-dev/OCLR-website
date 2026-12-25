@@ -645,6 +645,7 @@ export function StageGroups({
             loadingFeedback="button"
             disabled={!changed || invalid || unappliedCount}
             label={tr("Save group assignments")}
+            confirmLabel={tr("Save group assignments")}
             title={tr("Save approved Group Stage configuration?")}
             description={tr(
               "This updates the group membership used by public standings when published. Scores remain governed by reviewed results and the configured round ranking rules.",

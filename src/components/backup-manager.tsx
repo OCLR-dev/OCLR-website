@@ -218,7 +218,7 @@ export function BackupManager() {
                       href={"/api/admin/backups?download=" + job.id}
                     >
                       <SheetIcon kind="download" />
-                      {tr("Download")}
+                      {tr("Download backup")}
                     </a>
                   )}
                   {job.state === "validated" && (
@@ -288,7 +288,7 @@ export function BackupManager() {
               disabled={busy || !ready || confirmation !== "REPLACE"}
               onClick={() => void submit("restore", undefined, selected.id)}
             >
-              {tr("Confirm restore")}
+              {tr("Replace database with backup")}
             </button>
           </div>
         </section>

@@ -718,16 +718,29 @@ export function AwardManager({ initial }: { initial: Data }) {
                     disabled={publishDisabled}
                     onClick={() => setPublishConfirmOpen(true)}
                   >
-                    {tr("Approve & publish")}
+                    {tr("Approve & publish weekly awards")}
                   </MutationButton>
                 </div>
               </div>
               <ConfirmDialog
                 open={publishConfirmOpen}
-                title={tr("Approve & publish")}
+                title={tr("Approve & publish Week {value0} awards?", {
+                  value0: selected,
+                })}
                 description={tr(
-                  "Approve and publish this weekly award calculation?",
+                  "Publish Week {week} awards ({recipients} recipients across {sources} games) on the public tournament awards page.",
+                  {
+                    week: selected,
+                    recipients:
+                      report.mvp.length +
+                      report.mip.length +
+                      report.rookie.length,
+                    sources: report.evidence.length,
+                  },
                 )}
+                confirmLabel={tr("Publish Week {value0} awards", {
+                  value0: selected,
+                })}
                 pending={busy}
                 onCancel={() => setPublishConfirmOpen(false)}
                 onConfirm={() => {

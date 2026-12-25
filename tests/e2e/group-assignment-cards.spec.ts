@@ -63,7 +63,7 @@ test.describe("count-first group assignment", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Save group assignments", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.reload();
@@ -151,7 +151,7 @@ test.describe("count-first group assignment", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Save group assignments", exact: true })
       .click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.reload();

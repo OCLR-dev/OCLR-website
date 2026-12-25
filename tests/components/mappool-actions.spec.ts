@@ -858,7 +858,9 @@ test("saved mirror cache reports progress and lets staff replace or remove the p
   await dialog.getByRole("button", { name: "Upload beatmap package" }).click();
   await expect.poll(() => requests).toEqual(["sync", "upload"]);
   await dialog.getByRole("button", { name: "Remove cached package" }).click();
-  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "Remove cached package", exact: true })
+    .click();
   await expect(dialog.getByText("No beatmap package cached.")).toBeVisible();
   await expect(trigger).toHaveText("Beatmap cache");
   expect(requests).toEqual(["sync", "upload", "remove"]);
