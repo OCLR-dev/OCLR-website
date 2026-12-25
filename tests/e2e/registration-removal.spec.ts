@@ -190,7 +190,7 @@ test.describe("safe staff registration removal", () => {
           .getByRole("button", { name: tr("Remove registration"), exact: true })
           .click();
         await dialog
-          .getByRole("button", { name: tr("Confirm"), exact: true })
+          .getByRole("button", { name: tr("Remove registration"), exact: true })
           .click();
         await expect(
           page.getByRole("status").filter({
@@ -277,7 +277,7 @@ test.describe("safe staff registration removal", () => {
           .getByRole("button", { name: tr("Restore for review"), exact: true })
           .click();
         await dialog
-          .getByRole("button", { name: tr("Confirm"), exact: true })
+          .getByRole("button", { name: tr("Restore for review"), exact: true })
           .click();
         await expect(
           page.getByRole("status").filter({
@@ -331,7 +331,7 @@ test.describe("safe staff registration removal", () => {
         .click();
       const dialog = page.getByRole("dialog");
       await dialog
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("button", { name: "Remove registration", exact: true })
         .click();
       await expect(dialog.getByRole("alert")).toBeVisible();
       await expect(

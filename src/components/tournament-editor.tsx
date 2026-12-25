@@ -1323,6 +1323,7 @@ function Registration({ data, saved }: EditorProps) {
                 className={controls.danger}
                 label={tr("End registration now")}
                 title={tr("End registration now")}
+                confirmLabel={tr("End registration now")}
                 description={tr(
                   "Set the registration deadline to now and stop accepting new applications.",
                 )}
@@ -1338,7 +1339,16 @@ function Registration({ data, saved }: EditorProps) {
                   } satisfies TournamentSettingsInput
                 }
                 onSuccess={() => saved(tr("Registration closed"))}
-              />
+              >
+                <dl className="detail-list">
+                  <div>
+                    <dt>{tr("Tournament")}</dt>
+                    <dd>
+                      {e.name} · {e.slug}
+                    </dd>
+                  </div>
+                </dl>
+              </ConfirmMutation>
             )}
           </div>
         </div>
@@ -1990,6 +2000,11 @@ function Publication({
                   ? tr("Unpublish tournament")
                   : tr("Publish tournament")
               }
+              confirmLabel={
+                data.edition.published
+                  ? tr("Unpublish tournament")
+                  : tr("Publish tournament")
+              }
               title={
                 data.edition.published
                   ? tr("Hide this tournament?")
@@ -2010,7 +2025,16 @@ function Publication({
               onSuccess={() => {
                 saved("Publication updated.");
               }}
-            />
+            >
+              <dl className="detail-list">
+                <div>
+                  <dt>{tr("Tournament")}</dt>
+                  <dd>
+                    {data.edition.name} · {data.edition.slug}
+                  </dd>
+                </div>
+              </dl>
+            </ConfirmMutation>
           </div>
         </section>
 
@@ -2020,15 +2044,18 @@ function Publication({
               <h3>{tr("Delete unused draft")}</h3>
               <p>
                 {tr(
-                  "Only blank drafts that have never been used can be deleted. Saved history is retained; the draft will disappear from tournament pages.",
+                  "Only blank drafts that have never been used can be deleted.",
                 )}
               </p>
             </div>
             <ConfirmMutation
+              destructive
+              className={controls.danger}
               label={tr("Delete unused draft")}
+              confirmLabel={tr("Delete unused draft")}
               title={tr("Delete this unused draft?")}
               description={tr(
-                "Only blank drafts that have never been used can be deleted. Saved history is retained; the draft will disappear from tournament pages.",
+                "Saved history is retained; the draft will disappear from tournament pages.",
               )}
               url={`/api/admin/tournaments/${data.edition.slug}/delete-draft`}
               payload={

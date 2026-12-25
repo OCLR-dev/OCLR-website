@@ -71,9 +71,11 @@ test.describe("staff assignment interface (#357)", () => {
       { times: 1 },
     );
     await review.click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Grant staff access", exact: true })
+      .click();
     await expect(
-      dialog.getByRole("button", { name: "Confirm", exact: true }),
+      dialog.getByRole("button", { name: "Grant staff access", exact: true }),
     ).toBeDisabled();
     await expect(
       dialog.getByRole("button", { name: "Cancel", exact: true }),
@@ -114,14 +116,18 @@ test.describe("staff assignment interface (#357)", () => {
       { times: 1 },
     );
     await save.click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save roles", exact: true })
+      .click();
     await expect(dialog.getByRole("alert")).toContainText(
       "Confirm a valid role change.",
     );
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(group.getByRole("alert")).toBeVisible();
     await save.click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save roles", exact: true })
+      .click();
     await expect(group.locator(".staff-role-status")).toHaveText(
       "Roles saved.",
     );
@@ -157,7 +163,9 @@ test.describe("staff assignment interface (#357)", () => {
     await map
       .getByRole("button", { name: "Show on About", exact: true })
       .click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Show on About", exact: true })
+      .click();
     await expect(map).toContainText("About: Public");
     await map
       .getByRole("button", { name: "Hide from About", exact: true })
@@ -192,7 +200,9 @@ test.describe("staff assignment interface (#357)", () => {
         .map(({ grant: g }) => g.id),
     });
     await save.click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Save roles", exact: true })
+      .click();
     const global = group.filter({
       has: page.locator(".staff-role-scope", {
         hasText: "Global — all editions",
@@ -215,7 +225,9 @@ test.describe("staff assignment interface (#357)", () => {
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(ref).toHaveCount(1);
     await ref.getByRole("button", { name: "Revoke role", exact: true }).click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Revoke role", exact: true })
+      .click();
     await expect(ref).toHaveCount(0);
     await expect(
       global.getByRole("checkbox", { name: "Mappooler", exact: true }),

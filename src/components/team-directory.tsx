@@ -137,6 +137,7 @@ export function TeamDirectory({
               className={styles.primaryBtn}
               loadingFeedback="button"
               label={tr("Publish all team identities")}
+              confirmLabel={tr("Publish all team identities")}
               title={tr("Publish all team identities?")}
               description={tr(
                 "Each team’s captain must already be public. Rosters require separate approval.",
@@ -147,7 +148,18 @@ export function TeamDirectory({
                 expectedVersion: data.version,
                 confirmed: true,
               }}
-            />
+            >
+              <dl className="detail-list">
+                <div>
+                  <dt>{tr("Unpublished teams")}</dt>
+                  <dd>
+                    {tr("{count} teams", {
+                      count: data.teams.length - published,
+                    })}
+                  </dd>
+                </div>
+              </dl>
+            </ConfirmMutation>
           )}
         </div>
       </div>
@@ -370,7 +382,16 @@ export function TeamDirectory({
                                 ? tr("Hide team identity")
                                 : tr("Publish team identity")
                             }
-                            title={tr("Change public team visibility?")}
+                            confirmLabel={
+                              t.identityPublished
+                                ? tr("Hide team identity")
+                                : tr("Publish team identity")
+                            }
+                            title={
+                              t.identityPublished
+                                ? tr("Hide team identity?")
+                                : tr("Publish team identity?")
+                            }
                             description={tr(
                               "Only publish identities approved by the organizers. Rosters remain hidden until finalized and approved separately.",
                             )}
@@ -385,7 +406,18 @@ export function TeamDirectory({
                               expectedVersion: data.version,
                               confirmed: true,
                             }}
-                          />
+                          >
+                            <dl className="detail-list">
+                              <div>
+                                <dt>{tr("Team")}</dt>
+                                <dd>{t.name}</dd>
+                              </div>
+                              <div>
+                                <dt>{tr("Captain")}</dt>
+                                <dd>{captainName(t)}</dd>
+                              </div>
+                            </dl>
+                          </ConfirmMutation>
                           {t.finalizedAt && t.identityPublished && (
                             <ConfirmMutation
                               className={
@@ -400,7 +432,16 @@ export function TeamDirectory({
                                   ? tr("Hide roster")
                                   : tr("Publish finalized roster")
                               }
-                              title={tr("Change public roster visibility?")}
+                              confirmLabel={
+                                t.rosterPublished
+                                  ? tr("Hide roster")
+                                  : tr("Publish finalized roster")
+                              }
+                              title={
+                                t.rosterPublished
+                                  ? tr("Hide roster?")
+                                  : tr("Publish finalized roster?")
+                              }
                               description={tr(
                                 "This releases the finalized players’ and coaches’ osu! IDs and display names. Verify organizer approval.",
                               )}
@@ -415,7 +456,23 @@ export function TeamDirectory({
                                 expectedVersion: data.version,
                                 confirmed: true,
                               }}
-                            />
+                            >
+                              <dl className="detail-list">
+                                <div>
+                                  <dt>{tr("Team")}</dt>
+                                  <dd>{t.name}</dd>
+                                </div>
+                                <div>
+                                  <dt>{tr("Members")}</dt>
+                                  <dd>
+                                    {tr("{count} members", {
+                                      count:
+                                        t.members.length + t.coaches.length,
+                                    })}
+                                  </dd>
+                                </div>
+                              </dl>
+                            </ConfirmMutation>
                           )}
                         </div>
                       </div>

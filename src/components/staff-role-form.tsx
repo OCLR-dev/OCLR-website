@@ -260,6 +260,9 @@ function StaffRoleFields({
           className={`${controls.primary} staff-role-save`}
           loadingFeedback="button"
           label={existing ? tr("Save roles") : tr("Review role grant")}
+          confirmLabel={
+            existing ? tr("Save roles") : tr("Grant staff access")
+          }
           title={
             existing ? tr("Update staff roles?") : tr("Grant staff access?")
           }
@@ -312,9 +315,11 @@ export function RevokeRole({
 
   return (
     <ConfirmMutation
+      destructive
       className={`${controls.danger} role-revoke`}
       loadingFeedback="button"
       label={tr("Revoke role")}
+      confirmLabel={tr("Revoke role")}
       title={tr("Revoke staff access?")}
       description={tr(
         "Remove {value0}'s {value1} role for {value2}. Other grants remain active. This applies to existing sessions on the next authorization check.",
@@ -352,6 +357,7 @@ export function StaffPublicVisibility({
       loadingFeedback="button"
       className={published ? controls.danger : controls.secondary}
       label={published ? tr("Hide from About") : tr("Show on About")}
+      confirmLabel={published ? tr("Hide from About") : tr("Show on About")}
       title={tr("Show staff profile on About?")}
       description={tr(
         "Publish {value0}'s osu! username, avatar/profile link and {value1} role for {value2}. Edition-scoped roles appear only while that tournament is public. Other private grants stay hidden.",

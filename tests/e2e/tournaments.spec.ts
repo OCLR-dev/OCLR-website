@@ -61,7 +61,10 @@ test.describe("browser-managed authoritative tournament editions", () => {
     await page
       .getByRole("button", { name: "Publish tournament", exact: true })
       .click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Publish tournament", exact: true })
+      .click();
     await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
       "Add a public summary",
     );
@@ -344,7 +347,10 @@ test.describe("browser-managed authoritative tournament editions", () => {
       await page
         .getByRole("button", { name: "Publish tournament", exact: true })
         .click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Publish tournament", exact: true })
+        .click();
       await expect(
         page.getByRole("status").filter({ hasText: "Publication updated." }),
       ).toHaveText("Publication updated.");
@@ -571,7 +577,10 @@ test.describe("browser-managed authoritative tournament editions", () => {
       await page
         .getByRole("button", { name: "Unpublish tournament", exact: true })
         .click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Unpublish tournament", exact: true })
+        .click();
       await expect(
         page.getByRole("status").filter({ hasText: "Publication updated." }),
       ).toHaveText("Publication updated.");

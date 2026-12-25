@@ -368,7 +368,9 @@ test("confirms ending a paused registration window and hides the action after it
     writes.push(route.request().postDataJSON());
     await route.fulfill({ json: {} });
   });
-  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "End registration now", exact: true })
+    .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Registration closed" }),
   ).toBeVisible();

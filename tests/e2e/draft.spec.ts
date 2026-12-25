@@ -412,7 +412,7 @@ test.describe("isolated multi-captain rehearsal", () => {
         .click();
       await staff.page
         .getByRole("dialog")
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("button", { name: "Publish finalized roster", exact: true })
         .click();
       await expect(
         details.getByRole("button", { name: "Hide roster", exact: true }),
