@@ -587,6 +587,37 @@
   color: var(--site-muted, var(--color-muted));
 }
 
+.trayCommentSkeleton {
+  flex: 1;
+  min-width: 0;
+  max-width: 9.5rem;
+  height: 0.72rem;
+  border-radius: 0.35rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised, rgba(128, 128, 160, 0.14)) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised, rgba(128, 128, 160, 0.14)) 75%
+  );
+  background-size: 200% 100%;
+  animation: tray-comment-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes tray-comment-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trayCommentSkeleton {
+    animation: none;
+  }
+}
+
 .trayCommentCount {
   flex-shrink: 0;
   font-size: max(12px, var(--text-label, 0.75rem));

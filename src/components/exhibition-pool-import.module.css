@@ -189,3 +189,65 @@
   :is(.drawer, .mapList, .drawer select, .drawer input[type="search"], .compactBtn, .primaryBtn) {
   border-radius: 4px;
 }
+
+.skeletonWrap {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.skeletonFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.65rem;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 1.85rem;
+}
+
+.skel {
+  display: block;
+  border-radius: 0.45rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: exhib-import-shimmer 1.3s ease-in-out infinite;
+}
+
+.skelField {
+  height: 2.15rem;
+  width: 100%;
+}
+
+.skelCheck {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.skelLabel {
+  height: 0.85rem;
+  width: 72%;
+}
+
+@keyframes exhib-import-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}

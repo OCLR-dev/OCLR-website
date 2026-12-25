@@ -617,9 +617,11 @@ export function EventPlayers({
                             className={`${styles.trayCommentAvatar} ${styles.trayCommentAvatarEmpty}`}
                             aria-hidden="true"
                           />
-                          <span className={styles.trayCommentEmpty}>
-                            {tr("Loading…")}
-                          </span>
+                          <span
+                            className={styles.trayCommentSkeleton}
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">{tr("Loading…")}</span>
                         </>
                       )}
                     </button>

@@ -205,9 +205,28 @@ export function BidPreviewPopover({
               ×
             </button>
           </div>
-          <p className="muted small" role="status">
-            {tr("Looking up beatmap #{id}…", { id: beatmapId })}
-          </p>
+          <div
+            className={styles.bidPopoverSkeleton}
+            role="status"
+            aria-label={tr("Looking up beatmap #{id}…", { id: beatmapId })}
+          >
+            <span className="sr-only">
+              {tr("Looking up beatmap #{id}…", { id: beatmapId })}
+            </span>
+            <span
+              className={`${styles.bidSkel} ${styles.bidSkelCover}`}
+              aria-hidden="true"
+            />
+            <div className={styles.bidSkelBody} aria-hidden="true">
+              <span className={`${styles.bidSkel} ${styles.bidSkelTitle}`} />
+              <span className={`${styles.bidSkel} ${styles.bidSkelSub}`} />
+              <div className={styles.bidSkelChips}>
+                <span className={`${styles.bidSkel} ${styles.bidSkelChip}`} />
+                <span className={`${styles.bidSkel} ${styles.bidSkelChip}`} />
+                <span className={`${styles.bidSkel} ${styles.bidSkelChip}`} />
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
