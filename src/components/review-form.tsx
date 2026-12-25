@@ -1,18 +1,30 @@
 "use client";
+import { Avatar } from "./avatar";
 import { ReadOnlyFields } from "./staff-read-only";
 import { useAppTranslations } from "@/i18n/shared";
 
 import { useState } from "react";
 import { ConfirmMutation } from "./confirm-mutation";
 import styles from "./registration-detail.module.css";
+
+export type ReviewApplicantSummary = {
+  userId: number;
+  username: string;
+  rankLabel: string;
+  eligibilityLabel?: string;
+  eligibilityTone?: "ok" | "warn" | "danger";
+};
+
 export function ReviewForm({
   id,
   updatedAt,
   status: currentStatus = "pending",
+  summary,
 }: {
   id: string;
   updatedAt: string;
   status?: "pending" | "deferred";
+  summary?: ReviewApplicantSummary;
 }) {
   const tr = useAppTranslations();
 
@@ -26,6 +38,14 @@ export function ReviewForm({
     currentStatus === "pending"
       ? tr("deferred")
       : tr("Return to pending review");
+  const actionLabel =
+    status === "accepted"
+      ? tr("Accept application")
+      : status === "rejected"
+        ? tr("Reject application")
+        : status === "deferred"
+          ? tr("Defer application")
+          : tr("Return to pending review");
   const submitClass =
     status === "rejected"
       ? `${styles.actionBtn} ${styles.actionBtnFull} ${styles.actionBtnReject}`
@@ -37,27 +57,28 @@ export function ReviewForm({
       <section className={`panel form-stack ${styles.card} ${styles.reviewCard}`}>
         <div className={styles.decisionHead}>
           <h2>{tr("Review application")}</h2>
-          <label className={styles.decisionSelectInline}>
-            <span>{tr("Decision")}</span>
-            <select
-              aria-label={tr("Decision")}
-              value={status}
-              onChange={(event) =>
-                setStatus(
-                  event.target.value as
-                    | "accepted"
-                    | "rejected"
-                    | "deferred"
-                    | "pending",
-                )
-              }
-            >
-              <option value="accepted">{tr("Accept")}</option>
-              <option value="rejected">{tr("Reject")}</option>
-              <option value={secondaryDecision}>{secondaryLabel}</option>
-            </select>
-          </label>
         </div>
+        {summary && (
+          <div className={styles.reviewApplicantSummary}>
+            <div className={styles.reviewApplicantIdentity}>
+              <div className={styles.reviewApplicantAvatar}>
+                <Avatar osuId={summary.userId} username={summary.username} />
+              </div>
+              <div className={styles.reviewApplicantMeta}>
+                <strong title={summary.username}>{summary.username}</strong>
+                <span>{summary.rankLabel}</span>
+              </div>
+            </div>
+            {summary.eligibilityLabel && (
+              <span
+                className={styles.reviewEligibilityPill}
+                data-tone={summary.eligibilityTone ?? "ok"}
+              >
+                {summary.eligibilityLabel}
+              </span>
+            )}
+          </div>
+        )}
         <div className={styles.verdictSeg} role="group" aria-label={tr("Decision")}>
           <button
             type="button"
@@ -109,7 +130,8 @@ export function ReviewForm({
         <ConfirmMutation
           className={submitClass}
           destructive={status === "rejected"}
-          label={tr("Review decision")}
+          label={actionLabel}
+          confirmLabel={actionLabel}
           title={tr("{value0} this application?", {
             value0:
               status === "accepted"

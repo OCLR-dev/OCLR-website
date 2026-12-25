@@ -217,7 +217,7 @@ test.describe("private applicant statistics", () => {
         "Unavailable",
       ]);
       await expect(
-        page.getByRole("button", { name: "Review decision", exact: true }),
+        page.getByRole("button", { name: "Accept application", exact: true }),
       ).toBeVisible();
       await expect(page.locator("main")).toContainText("Registration source");
     }

@@ -425,7 +425,10 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
       await page
         .getByRole("button", { name: "Publish fixture", exact: true })
         .click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .locator("dialog.fixture-editor-dialog")
+        .getByRole("button", { name: "Publish fixture", exact: true })
+        .click();
       await expect(
         page.getByText("Published fixture", { exact: true }),
       ).toBeVisible();
@@ -751,7 +754,10 @@ test.describe("staff fixtures and referee assignments over HTTP", () => {
       await page
         .getByRole("button", { name: "Publish fixture", exact: true })
         .click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .locator("dialog.fixture-editor-dialog")
+        .getByRole("button", { name: "Publish fixture", exact: true })
+        .click();
       await expect(
         page.getByText("Published fixture", { exact: true }),
       ).toBeVisible();

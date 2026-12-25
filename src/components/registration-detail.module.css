@@ -398,6 +398,92 @@
   border-bottom: 1px solid var(--site-border);
 }
 
+.reviewApplicantSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: 0.68rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.reviewApplicantIdentity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.reviewApplicantAvatar :global(.avatar) {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.55rem;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  flex: none;
+}
+
+.reviewApplicantAvatar :global(.avatar img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.reviewApplicantMeta {
+  display: grid;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.reviewApplicantMeta strong {
+  font-size: var(--text-small);
+  font-weight: 800;
+  color: var(--site-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reviewApplicantMeta span {
+  font-size: var(--text-label);
+  color: var(--site-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.reviewEligibilityPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.54rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reviewEligibilityPill[data-tone="ok"] {
+  background: color-mix(in srgb, var(--site-success) 13%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-success) 38%, var(--site-border));
+  color: var(--site-success);
+}
+
+.reviewEligibilityPill[data-tone="warn"] {
+  background: color-mix(in srgb, var(--site-warning, #d97706) 14%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-warning, #d97706) 40%, var(--site-border));
+  color: var(--site-warning, #b45309);
+}
+
+.reviewEligibilityPill[data-tone="danger"] {
+  background: color-mix(in srgb, var(--site-danger, #b91c1c) 12%, var(--site-surface));
+  border-color: color-mix(in srgb, var(--site-danger, #b91c1c) 40%, var(--site-border));
+  color: var(--site-danger, #b91c1c);
+}
+
 .decisionSelectInline {
   max-width: 100%;
   display: inline-flex;
