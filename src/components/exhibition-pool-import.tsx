@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from "react";
 import type { HistoricalPoolChoice } from "@/lib/exhibition-pools";
 import { useAppTranslations } from "@/i18n/shared";
 import { ConfirmMutation } from "./confirm-mutation";
-import { Spinner } from "./spinner";
 import styles from "./exhibition-pool-import.module.css";
 
 export function ExhibitionPoolImport({
@@ -105,9 +104,27 @@ export function ExhibitionPoolImport({
               </button>
             </div>
           ) : !sources ? (
-            <p role="status">
-              <Spinner compact /> {tr("Loading historical mappools…")}
-            </p>
+            <div
+              className={styles.skeletonWrap}
+              role="status"
+              aria-label={tr("Loading historical mappools…")}
+            >
+              <span className="sr-only">
+                {tr("Loading historical mappools…")}
+              </span>
+              <div className={styles.skeletonFields} aria-hidden="true">
+                <span className={`${styles.skel} ${styles.skelField}`} />
+                <span className={`${styles.skel} ${styles.skelField}`} />
+              </div>
+              <div className={styles.mapList} aria-hidden="true">
+                {[0, 1, 2, 3].map((row) => (
+                  <div key={row} className={styles.skeletonRow}>
+                    <span className={`${styles.skel} ${styles.skelCheck}`} />
+                    <span className={`${styles.skel} ${styles.skelLabel}`} />
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : !source ? (
             <p className={styles.hint}>
               {tr("No published historical mappools available.")}

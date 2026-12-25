@@ -1,7 +1,6 @@
 "use client";
 import { Avatar } from "./avatar";
 import { LoadingRegion } from "./loading-region";
-import { Spinner } from "./spinner";
 import {
   useCallback,
   useEffect,
@@ -128,9 +127,16 @@ export function PlayerMessageBoard({
   );
 }
 
-function ReviewSkeleton({ label }: { label: string }) {
+function ReviewSkeleton({
+  label,
+  showStars = true,
+}: {
+  label: string;
+  showStars?: boolean;
+}) {
   return (
     <div className="event-review-skeleton" role="status" aria-label={label}>
+      <span className="sr-only">{label}</span>
       {[0, 1, 2].map((row) => (
         <div
           key={row}
@@ -141,7 +147,7 @@ function ReviewSkeleton({ label }: { label: string }) {
           <span className="event-review-skeleton-copy">
             <span className="event-review-skeleton-meta">
               <span className="event-review-skeleton-name" />
-              <span className="event-review-skeleton-stars" />
+              {showStars && <span className="event-review-skeleton-stars" />}
             </span>
             <span className="event-review-skeleton-line" />
             <span className="event-review-skeleton-line is-short" />
@@ -1190,10 +1196,8 @@ export function SignedMessageBoard({
           <div className="event-empty-board">
             <p>{tr("No comments yet.")}</p>
           </div>
-        ) : !review ? (
-          <p className="small muted">{tr("Loading…")}</p>
         ) : !error ? (
-          <ReviewSkeleton label={tr("Loading…")} />
+          <ReviewSkeleton label={tr("Loading…")} showStars={review} />
         ) : null}
       </div>
     );
@@ -1269,12 +1273,8 @@ export function SignedMessageBoard({
           })
         ) : loaded ? (
           <p>{showAll ? tr("No comments yet.") : "—"}</p>
-        ) : !review ? (
-          <p>{tr("Loading…")}</p>
         ) : !error ? (
-          <p role="status" aria-label={tr("Loading…")}>
-            <Spinner compact />
-          </p>
+          <ReviewSkeleton label={tr("Loading…")} showStars={review} />
         ) : null}
       </div>
       {review &&

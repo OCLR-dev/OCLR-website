@@ -2209,6 +2209,75 @@
   display: grid;
   gap: 0.6rem;
   padding: 0.85rem;
+  min-height: 8.1rem;
+  align-content: start;
+}
+
+.bidPopoverSkeleton {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.bidSkel {
+  display: block;
+  border-radius: 0.42rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: bid-skel-shimmer 1.3s ease-in-out infinite;
+}
+
+.bidSkelCover {
+  width: 5.2rem;
+  height: 3.2rem;
+}
+
+.bidSkelBody {
+  display: grid;
+  gap: 0.36rem;
+  min-width: 0;
+}
+
+.bidSkelTitle {
+  height: 0.82rem;
+  width: 78%;
+}
+
+.bidSkelSub {
+  height: 0.68rem;
+  width: 52%;
+}
+
+.bidSkelChips {
+  display: flex;
+  gap: 0.32rem;
+}
+
+.bidSkelChip {
+  height: 1.05rem;
+  width: 2.8rem;
+  border-radius: 999px;
+}
+
+@keyframes bid-skel-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bidSkel {
+    animation: none;
+  }
 }
 
 .bidPopoverState p {
