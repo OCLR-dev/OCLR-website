@@ -323,9 +323,11 @@ export function MappoolBatch({
                     }}
                   />
                   <ConfirmMutation
+                    destructive
                     className="secondary destructive-action"
                     loadingFeedback="button"
                     label={tr("Remove selected maps")}
+                    confirmLabel={tr("Remove selected maps")}
                     title={tr("Remove selected maps")}
                     description={tr(
                       "Remove {value0} selected map slots? This cannot be undone in the editor. Historical audit records are retained.",

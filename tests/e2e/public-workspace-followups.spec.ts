@@ -649,7 +649,10 @@ test.describe("public and operational follow-ups", () => {
     await page
       .getByRole("switch", { name: "Publish pool", exact: true })
       .click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Unpublish pool", exact: true })
+      .click();
     await expect(page.locator(".mappool-pool-heading .badge")).toHaveText(
       "Draft",
     );

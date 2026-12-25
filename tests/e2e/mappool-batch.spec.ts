@@ -170,7 +170,10 @@ test.describe("bulk mappool operations", () => {
     await page
       .getByRole("button", { name: "Remove selected maps", exact: true })
       .click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Remove selected maps", exact: true })
+      .click();
     await expect(
       page.getByText(
         "No maps to select. Add beatmaps in Maps or Bulk import first.",

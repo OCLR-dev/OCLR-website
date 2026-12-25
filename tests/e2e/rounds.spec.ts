@@ -83,7 +83,9 @@ test.describe("independent round management and safe deletion", () => {
     await list
       .getByRole("button", { name: "Delete round", exact: true })
       .click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Delete round", exact: true })
+      .click();
     await expect(
       page.getByText("No rounds in this stage.", { exact: true }),
     ).toBeVisible();
@@ -147,7 +149,9 @@ test.describe("independent round management and safe deletion", () => {
       })
       .getByRole("button", { name: "Delete round", exact: true })
       .click();
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Delete round", exact: true })
+      .click();
     await expect(dialog.getByRole("alert")).toContainText("contains mappools");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(await db().select().from(mappools)).toHaveLength(1);
@@ -278,7 +282,7 @@ test.describe("independent round management and safe deletion", () => {
     await context.addCookies([mapperCookie]);
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Delete round", exact: true })
       .click();
     await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
       "round changed",

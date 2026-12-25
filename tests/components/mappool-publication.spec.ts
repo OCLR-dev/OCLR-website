@@ -91,7 +91,7 @@ test("publishes and unpublishes only after confirmation using the refreshed vers
   await poolSettings.click();
   await control.click();
   await publishDialog
-    .getByRole("button", { name: "Confirm", exact: true })
+    .getByRole("button", { name: "Publish pool", exact: true })
     .click();
   await expect(control).toBeChecked();
   await expect(heading.locator(".badge")).toHaveText("Published");
@@ -127,7 +127,7 @@ test("publishes and unpublishes only after confirmation using the refreshed vers
   expect(writes).toHaveLength(1);
   await control.click();
   await unpublishDialog
-    .getByRole("button", { name: "Confirm", exact: true })
+    .getByRole("button", { name: "Unpublish pool", exact: true })
     .click();
   await expect(control).not.toBeChecked();
   await expect(heading.locator(".badge")).toHaveText("Draft");
@@ -196,7 +196,10 @@ test("keeps the saved state after failure and disables duplicate writes while re
     name: "Publish pool",
     exact: true,
   });
-  const confirm = dialog.getByRole("button", { name: "Confirm", exact: true });
+  const confirm = dialog.getByRole("button", {
+    name: "Publish pool",
+    exact: true,
+  });
   await confirm.click();
   await expect(dialog.getByRole("alert")).toHaveText(
     "The action could not be completed.",
@@ -349,7 +352,9 @@ test("keeps Showcase access separate from publication and targets one Streamer",
   await expect(
     confirm.getByText("Synthetic Streamer", { exact: true }),
   ).toBeVisible();
-  await confirm.getByRole("button", { name: "Confirm", exact: true }).click();
+  await confirm
+    .getByRole("button", { name: "Allow Showcase access", exact: true })
+    .click();
   await expect(confirm).not.toBeVisible();
   expect(writes).toEqual([
     {

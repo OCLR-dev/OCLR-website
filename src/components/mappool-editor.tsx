@@ -1218,6 +1218,7 @@ function ShowcasePoolAccess({
                   <ConfirmMutation
                     className={`secondary ${showcaseStyles.revokeBtn}`}
                     label={tr("Withdraw Showcase access")}
+                    confirmLabel={tr("Withdraw Showcase access")}
                     title={tr("Withdraw Showcase access")}
                     description={grant.username}
                     destructive
@@ -1267,6 +1268,7 @@ function ShowcasePoolAccess({
               <ConfirmMutation
                 className={showcaseStyles.grantBtn}
                 label={tr("Allow Showcase access")}
+                confirmLabel={tr("Allow Showcase access")}
                 title={tr("Allow Showcase access")}
                 description={target?.username}
                 icon={<span>{tr("Allow")}</span>}
@@ -2036,7 +2038,13 @@ function MappoolEditorContent({
                         <ConfirmMutation
                           loadingFeedback="button"
                           url={change.url}
+                          destructive={Boolean(pool.selectionLockedAt)}
                           label={tr("Lock map selection")}
+                          confirmLabel={
+                            pool.selectionLockedAt
+                              ? tr("Unlock map selection")
+                              : tr("Lock map selection")
+                          }
                           switchChecked={Boolean(pool.selectionLockedAt)}
                           title={
                             pool.selectionLockedAt
@@ -2063,7 +2071,13 @@ function MappoolEditorContent({
                       <ConfirmMutation
                         loadingFeedback="button"
                         url={change.url}
+                        destructive={Boolean(pool.publishedAt)}
                         label={tr("Publish pool")}
+                        confirmLabel={
+                          pool.publishedAt
+                            ? tr("Unpublish pool")
+                            : tr("Publish pool")
+                        }
                         switchChecked={Boolean(pool.publishedAt)}
                         title={
                           pool.publishedAt

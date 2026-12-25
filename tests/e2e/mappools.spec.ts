@@ -219,7 +219,10 @@ test.describe("published mappools and restricted editing", () => {
       await page
         .getByRole("switch", { name: "Publish pool", exact: true })
         .click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Publish pool", exact: true })
+        .click();
       await expect(
         page
           .getByRole("region", { name: "Selected mappool", exact: true })
@@ -296,7 +299,10 @@ test.describe("published mappools and restricted editing", () => {
       await page
         .getByRole("switch", { name: "Publish pool", exact: true })
         .click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Unpublish pool", exact: true })
+        .click();
       await expect(
         page
           .getByRole("region", { name: "Selected mappool", exact: true })
@@ -493,7 +499,10 @@ test.describe("published mappools and restricted editing", () => {
     await page
       .getByRole("switch", { name: "Publish pool", exact: true })
       .click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Publish pool", exact: true })
+      .click();
     await expect(
       page
         .getByRole("region", { name: "Selected mappool", exact: true })

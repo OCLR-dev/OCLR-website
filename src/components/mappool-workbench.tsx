@@ -1452,7 +1452,9 @@ export function SelectionWorkbench({
                                   (c.authorId === viewerId ||
                                     officialPools) && (
                                     <ConfirmMutation
+                                      destructive
                                       label={tr("Delete candidate")}
+                                      confirmLabel={tr("Delete candidate")}
                                       title={tr("Delete candidate")}
                                       description={tr(
                                         "This will remove the candidate from the workbench.",
