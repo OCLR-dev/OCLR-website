@@ -486,9 +486,16 @@
 }
 
 .root.root.root.root tbody :global(.badge.status-accepted) {
-  background: var(--rg-accepted-bg);
-  border-color: var(--rg-accepted-bd);
-  color: var(--rg-accepted-fg);
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0.15rem;
+  color: var(--site-muted);
+  font-weight: 600;
+}
+
+.root.root.root.root tbody :global(.badge.status-accepted)::before,
+.root.root.root.root tbody :global(.badge.status-withdrawn)::before {
+  display: none;
 }
 
 .root.root.root.root tbody :global(.badge.status-rejected) {
@@ -498,9 +505,11 @@
 }
 
 .root.root.root.root tbody :global(.badge.status-withdrawn) {
-  background: var(--rg-withdrawn-bg);
-  border-color: var(--rg-withdrawn-bd);
-  color: var(--rg-withdrawn-fg);
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0.15rem;
+  color: var(--site-muted);
+  font-weight: 600;
 }
 
 .timeCell {
@@ -533,6 +542,12 @@
     background-color 110ms ease,
     border-color 110ms ease,
     color 110ms ease;
+}
+
+.root.root.root.root tbody a.reviewLink[data-actionable="true"] {
+  background: var(--site-tint);
+  border-color: color-mix(in srgb, var(--site-accent) 42%, var(--site-border));
+  color: var(--site-accent-strong, var(--site-accent));
 }
 
 .root.root.root.root tbody tr:hover a.reviewLink,

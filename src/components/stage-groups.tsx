@@ -292,7 +292,6 @@ export function StageGroups({
           type="button"
           className="secondary group-team-grip"
           aria-label={tr("Drag team {name}", { name: team.name })}
-          aria-describedby={`${id}-help`}
           onPointerDown={(event) => pointerStart(event, team.id)}
           onPointerMove={(event) => {
             if (dragged.current) setOver(pointerTarget(event));
@@ -387,11 +386,6 @@ export function StageGroups({
             />
           </div>
         </div>
-        <p id={`${id}-help`} className="small muted" style={{ margin: 0 }}>
-          {tr(
-            "Apply the group count, then use random assignment or move teams by dragging them or using a group’s team selector.",
-          )}
-        </p>
         <dialog
           ref={randomizeDialog}
           className={dialogStyles.dialog}

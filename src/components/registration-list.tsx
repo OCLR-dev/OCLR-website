@@ -306,20 +306,7 @@ export async function RegistrationList({
                           <span>{r.username}</span>
                         )}
                       </td>
-                      <td className={styles.tdId}>
-                        {Number.isSafeInteger(r.userId) && r.userId > 0 ? (
-                          <a
-                            href={`https://osu.ppy.sh/users/${r.userId}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={tr("opens osu! profile in a new tab")}
-                          >
-                            {r.userId}
-                          </a>
-                        ) : (
-                          r.userId
-                        )}
-                      </td>
+                      <td className={styles.tdId}>{r.userId}</td>
                       {!editionSlug && (
                         <td className={styles.tdEdition}>
                           {editions.find((e) => e.slug === r.editionSlug)
@@ -337,9 +324,16 @@ export async function RegistrationList({
                       <td className={`${styles.tdAction} ${styles.colRight}`}>
                         <Link
                           className={`button secondary ${styles.reviewLink}`}
+                          data-actionable={
+                            r.status === "pending" || r.status === "deferred"
+                              ? "true"
+                              : undefined
+                          }
                           href={`/admin/tournaments/${r.editionSlug}/registrations/${r.id}`}
                         >
-                          {tr("Review")}
+                          {r.status === "pending" || r.status === "deferred"
+                            ? tr("Review application")
+                            : tr("View application")}
                           <span className="sr-only"> {r.username}</span>
                           <span aria-hidden="true">→</span>
                         </Link>
