@@ -1918,3 +1918,32 @@ html[data-appearance="esports-broadcast"] .schedule-tool select,
 html[data-appearance="esports-broadcast"] .schedule-tool a.schedule-details-btn {
   border-radius: 4px;
 }
+
+.schedule-decision-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  padding: 0.55rem 0.78rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  font-size: var(--text-small);
+}
+
+.schedule-decision-summary > span:not(.schedule-decision-arrow) {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.schedule-decision-summary strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--site-foreground);
+}
+
+.schedule-decision-arrow {
+  color: var(--site-accent-strong, var(--site-accent));
+  font-weight: 800;
+}

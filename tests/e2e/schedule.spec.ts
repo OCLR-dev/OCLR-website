@@ -201,7 +201,7 @@ test.describe("Schedule requests #591", () => {
         .click();
       await rivalPage
         .getByRole("dialog")
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("button", { name: "Agree and submit to staff", exact: true })
         .click();
       await expect(
         rivalPage.locator(".schedule-proposal-box .badge"),
@@ -218,7 +218,7 @@ test.describe("Schedule requests #591", () => {
       );
       await staffPage
         .getByRole("dialog")
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("button", { name: "Approve schedule change", exact: true })
         .click();
       expect((await approvalReply).status()).toBe(200);
       await staffPage

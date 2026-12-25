@@ -93,7 +93,10 @@ test.describe("player registration with persistent sessions", () => {
       "pending",
     );
     await page.getByRole("button", { name: "Withdraw application" }).click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Withdraw application", exact: true })
+      .click();
     await expect(page.locator(".registration-card .badge")).toHaveText(
       "withdrawn",
     );

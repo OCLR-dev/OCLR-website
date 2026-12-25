@@ -286,6 +286,8 @@ function PracticeEditor({
     average: false,
   });
   const [pendingMod, setPendingMod] = useState<string | null>(null);
+  const inlineModSelectRef = useRef<HTMLSelectElement>(null);
+  const editorModSelectRef = useRef<HTMLSelectElement>(null);
   const [pendingSave, setPendingSave] = useState<PracticeValue | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [composing, setComposing] = useState(false);
@@ -595,17 +597,42 @@ function PracticeEditor({
       }}
     >
       {pendingMod !== null && (
-        <ConfirmDialog
-          open
-          destructive
-          title={tr("Mod combination")}
-          description={tr("Change the Mod and clear its entered Team scores?")}
-          onCancel={() => setPendingMod(null)}
-          onConfirm={() => {
-            setPendingMod(null);
-            changeMods(pendingMod, true);
-          }}
-        />
+        <div
+          className={styles.modConfirmBanner}
+          role="region"
+          aria-label={tr("Mod combination")}
+        >
+          <p className={styles.modConfirmCopy}>
+            {tr("Change the Mod and clear its entered Team scores?")}
+          </p>
+          <div className={styles.modConfirmActions}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setPendingMod(null);
+                requestAnimationFrame(() =>
+                  (
+                    editorModSelectRef.current ?? inlineModSelectRef.current
+                  )?.focus(),
+                );
+              }}
+            >
+              {tr("Keep current Mod")}
+            </button>
+            <button
+              type="button"
+              className="secondary destructive-action"
+              onClick={() => {
+                const next = pendingMod;
+                setPendingMod(null);
+                changeMods(next, true);
+              }}
+            >
+              {tr("Clear scores & change Mod")}
+            </button>
+          </div>
+        </div>
       )}
       {inlineScoreTarget &&
         createPortal(
@@ -618,6 +645,7 @@ function PracticeEditor({
             </label>
             {fm && (
               <select
+                ref={inlineModSelectRef}
                 className={styles.inlineModSelect}
                 data-select-compact=""
                 aria-label={tr("Mod combination")}
@@ -750,6 +778,7 @@ function PracticeEditor({
             <label className={`field ${styles.practiceMods}`}>
               <span className="sr-only">{tr("Mod combination")}</span>
               <select
+                ref={editorModSelectRef}
                 data-select-compact=""
                 value={value.mods ?? ""}
                 onChange={(event) => changeMods(event.target.value)}
