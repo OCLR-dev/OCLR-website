@@ -560,7 +560,6 @@
 .detailBox {
   background: var(--site-surface);
   border: 1px solid var(--site-border);
-  border-inline-start: 3px solid var(--site-accent);
   border-radius: 0.75rem;
   padding: 0.9rem 1rem;
   display: grid;

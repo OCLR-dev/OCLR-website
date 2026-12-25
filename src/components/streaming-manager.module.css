@@ -138,23 +138,18 @@
   padding: 0.85rem 1rem;
   margin: 0;
   border: 1px solid var(--site-border);
-  border-inline-start: 3.5px solid var(--site-accent);
   border-radius: 0.8rem;
   background: var(--site-surface);
   box-shadow: 0 2px 10px -8px var(--site-soft-shadow);
   min-width: 0;
 }
 
-.workspace .task[data-tone="ended"] {
-  border-inline-start-color: var(--st-ok-border);
-}
-
 .workspace .task[data-tone="missing"] {
-  border-inline-start-color: var(--st-warn-border);
+  border-color: var(--st-warn-border);
 }
 
 .workspace .task[data-tone="alert"] {
-  border-inline-start-color: var(--st-danger-border);
+  border-color: var(--st-danger-border);
 }
 
 .task p,

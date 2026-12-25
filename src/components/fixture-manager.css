@@ -126,7 +126,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   gap: 0.5rem 1rem;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--site-border);
-  border-inline-start: 3.5px solid var(--site-control-border);
   border-radius: 0.75rem;
   background: var(--site-surface);
   box-shadow: 0 2px 10px -8px var(--site-soft-shadow);
@@ -140,24 +139,10 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   border-color: var(--site-control-border);
 }
 
-.themed-site.private-site .fixture-grid .fixture-card[data-status="scheduled"] {
-  border-inline-start-color: var(--site-accent);
-}
-
-.themed-site.private-site
-  .fixture-grid
-  .fixture-card[data-status="in_progress"] {
-  border-inline-start-color: var(--fx-live-border);
-}
-
-.themed-site.private-site .fixture-grid .fixture-card[data-status="ended"] {
-  border-inline-start-color: var(--fx-ok-border);
-}
-
 .themed-site.private-site
   .fixture-grid
   .fixture-card[data-needs-review="true"] {
-  border-inline-start-color: var(--fx-warn-border);
+  border-color: var(--fx-warn-border);
 }
 
 /* Zone 1: Identity & kickoff */
@@ -1455,7 +1440,6 @@ dialog.fixture-editor-dialog button.fixture-dlg-swap-btn svg {
   border-radius: 0.72rem;
   border: 1px solid
     color-mix(in srgb, var(--site-warning, #d97706) 42%, var(--site-border));
-  border-inline-start: 4px solid var(--site-warning, #d97706);
   background: color-mix(
     in srgb,
     var(--site-warning, #d97706) 10%,

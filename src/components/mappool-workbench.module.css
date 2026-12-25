@@ -2787,21 +2787,20 @@ button.historyFilterChip[data-tone="error"] .historyDot {
 .historyResult {
   background: var(--site-surface);
   border: 1px solid var(--site-border);
-  border-inline-start: 3px solid var(--site-border);
   border-radius: 0.75rem;
   overflow: hidden;
 }
 
 .historyResult[data-status="used"] {
-  border-inline-start-color: var(--history-warn);
-}
-
-.historyResult[data-status="clean"] {
-  border-inline-start-color: var(--history-ok);
+  border-color: color-mix(in srgb, var(--history-warn) 48%, var(--site-border));
 }
 
 .historyResult[data-status="error"] {
-  border-inline-start-color: var(--site-danger, #be2640);
+  border-color: color-mix(
+    in srgb,
+    var(--site-danger, #be2640) 48%,
+    var(--site-border)
+  );
 }
 
 .historyResultHead {

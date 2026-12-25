@@ -253,7 +253,9 @@ test.describe("tournament-centered administration", () => {
           operator.getByRole("heading", { name: "Administration overview" }),
         ).toBeVisible();
         await expect(
-          operator.getByRole("link", { name: /Review applications/ }),
+          operator.getByRole("link", {
+            name: /Review (pending |deferred )?applications/,
+          }),
         ).toHaveCount(0);
         await operator.goto("/admin/tournaments/test-cup");
         await menu(operator);

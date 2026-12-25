@@ -314,22 +314,24 @@ export function TournamentsDirectory({
                       <h2>{r.name}</h2>
                     </div>
                     <div className="tournaments-card-badges">
-                      <span
-                        className="tournaments-pill"
-                        data-tone={r.published ? "ok" : "warn"}
-                      >
-                        <span
-                          className="tournaments-status-dot"
-                          aria-hidden="true"
-                        />
-                        {r.published ? tr("Published") : tr("Draft")}
-                      </span>
-                      <span
-                        className="tournaments-pill"
-                        data-tone={r.status === "active" ? "ok" : "info"}
-                      >
-                        {tr(r.status)}
-                      </span>
+                      {!r.published ? (
+                        <span className="tournaments-pill" data-tone="warn">
+                          <span
+                            className="tournaments-status-dot"
+                            aria-hidden="true"
+                          />
+                          {tr("Draft")}
+                        </span>
+                      ) : (
+                        <span className="tournaments-routine-status">
+                          {tr("Published")} · {tr(r.status)}
+                        </span>
+                      )}
+                      {!r.published && (
+                        <span className="tournaments-routine-status">
+                          {tr(r.status)}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <dl className="tournaments-meta-strip">
@@ -409,10 +411,15 @@ export function TournamentsDirectory({
                       <span className="tournaments-pill" data-tone="season">
                         {r.season ? `S${r.season}` : r.slug}
                       </span>
-                      <span className="tournaments-pill">
-                        {r.published ? tr("Published") : tr("Draft")} ·{" "}
-                        {tr(r.status)}
-                      </span>
+                      {!r.published ? (
+                        <span className="tournaments-pill" data-tone="warn">
+                          {tr("Draft")} · {tr(r.status)}
+                        </span>
+                      ) : (
+                        <span className="tournaments-routine-status">
+                          {tr("Published")} · {tr(r.status)}
+                        </span>
+                      )}
                     </div>
                     <h2>{r.name}</h2>
                     <div className="tournaments-archive-meta">
@@ -457,7 +464,7 @@ export function TournamentsDirectory({
               {tr("Clear filters")}
             </button>
           ) : canCreate ? (
-            tr("Create a private edition to begin, or clear the filters.")
+            tr("Create a private edition to begin.")
           ) : (
             tr(
               "Your authorized tournament workspaces will appear here when assigned.",

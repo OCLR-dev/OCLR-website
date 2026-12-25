@@ -1665,30 +1665,18 @@ html[data-appearance]:not([data-appearance="cute-pastel"]):not(
   font-size: var(--text-label);
 }
 
-/* Status-coded left accent and full-width notices on review cards */
+/* Review cards use subtle borders and status pills rather than thick left rails */
 .schedule-review .schedule-editor {
-  border-inline-start: 4px solid var(--site-border);
+  border-color: var(--site-border);
 }
 
 .schedule-review .schedule-editor[data-request-status="pending"] {
-  border-inline-start-color: var(--site-accent);
-}
-
-.schedule-review .schedule-editor[data-request-status="waiting"] {
-  border-inline-start-color: var(--sched-waiting-rail);
-}
-
-.schedule-review .schedule-editor[data-request-status="approved"] {
-  border-inline-start-color: var(--sched-progress-fill);
+  border-color: color-mix(in srgb, var(--site-accent) 40%, var(--site-border));
 }
 
 .schedule-review .schedule-editor[data-request-status="rejected"],
 .schedule-review .schedule-editor[data-request-status="expired"] {
-  border-inline-start-color: var(--site-danger);
-}
-
-.schedule-review .schedule-editor[data-request-status="withdrawn"] {
-  border-inline-start-color: var(--sched-neutral-border);
+  border-color: color-mix(in srgb, var(--site-danger) 40%, var(--site-border));
 }
 
 .schedule-editor > p.notice {
