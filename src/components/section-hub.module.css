@@ -171,8 +171,7 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   color: var(--site-accent-strong, var(--site-accent));
 }
 
-.bentoPanel
-  :is(a.cardHeader, .newsTitleLink, .articleTitleLink, .rankTitleLink):focus-visible {
+.bentoPanel a.cardHeader:focus-visible {
   outline: 2px solid var(--site-focus, var(--site-accent));
   outline-offset: 2px;
   border-radius: 0.25rem;
@@ -196,13 +195,26 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
 }
 
 .newsRow {
+  position: relative;
   display: grid;
   gap: 0.3rem;
-  padding: 0.85rem 0.1rem;
+  padding: 0.85rem 0.45rem;
+  border-radius: 0.55rem;
+  transition: background-color 140ms ease;
 }
 
 .newsItem:first-child .newsRow {
   padding-top: 0.95rem;
+}
+
+.newsRow:hover {
+  background: color-mix(in srgb, var(--site-accent) 6%, transparent);
+}
+
+.newsRow:has(.newsTitleLink:focus-visible) {
+  background: color-mix(in srgb, var(--site-accent) 8%, transparent);
+  outline: 2px solid var(--site-focus, var(--site-accent));
+  outline-offset: -2px;
 }
 
 .newsMeta {
@@ -250,10 +262,18 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   transition: color 140ms ease;
 }
 
+.newsTitleLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.newsRow:hover .newsTitleLink,
 .newsTitleLink:is(:hover, :focus-visible) {
   color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;
   text-underline-offset: 0.16em;
+  outline: none;
 }
 
 .newsSummary {
@@ -285,12 +305,27 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
 }
 
 .articleItem {
+  position: relative;
   display: grid;
   gap: 0.12rem;
   padding: 0.65rem 0.82rem;
   border-radius: 0.8rem;
   border: 1px solid var(--site-border);
   background: var(--site-raised);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.articleItem:hover {
+  border-color: color-mix(in srgb, var(--site-accent) 45%, var(--site-border));
+  background: color-mix(in srgb, var(--site-accent) 7%, var(--site-raised));
+}
+
+.articleItem:has(.articleTitleLink:focus-visible) {
+  border-color: var(--site-accent);
+  outline: 2px solid var(--site-focus, var(--site-accent));
+  outline-offset: 1px;
 }
 
 .articleCategory {
@@ -309,10 +344,18 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   transition: color 140ms ease;
 }
 
+.articleTitleLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.articleItem:hover .articleTitleLink,
 .articleTitleLink:is(:hover, :focus-visible) {
   color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;
   text-underline-offset: 0.16em;
+  outline: none;
 }
 
 /* Amusement: Dual Primary Cards & Compact Mascot Bar */
@@ -581,18 +624,30 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
 }
 
 .rankItem {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.68rem 0.05rem;
+  padding: 0.68rem 0.45rem;
+  border-radius: 0.55rem;
   border-bottom: 1px solid var(--site-border);
   min-width: 0;
+  transition: background-color 140ms ease;
+}
+
+.rankItem:hover {
+  background: color-mix(in srgb, var(--site-accent) 6%, transparent);
+}
+
+.rankItem:has(.rankTitleLink:focus-visible) {
+  background: color-mix(in srgb, var(--site-accent) 8%, transparent);
+  outline: 2px solid var(--site-focus, var(--site-accent));
+  outline-offset: -2px;
 }
 
 .rankItem:last-child {
   border-bottom: 0;
-  padding-bottom: 0.1rem;
 }
 
 .rankIdentity {
@@ -720,10 +775,18 @@ a.cardHeader:is(:hover, :focus-visible) .arrowIcon {
   transition: color 140ms ease;
 }
 
+.rankTitleLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rankItem:hover .rankTitleLink,
 .rankTitleLink:is(:hover, :focus-visible) {
   color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;
   text-underline-offset: 0.16em;
+  outline: none;
 }
 
 .rankSubtitle {

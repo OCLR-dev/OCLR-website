@@ -4,6 +4,7 @@
 }
 
 .news-list article {
+  position: relative;
   display: grid;
   /* Keep the full timestamp inside its own column. */
   grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
@@ -14,11 +15,24 @@
   border-radius: 0.92rem;
   background: var(--site-surface-strong, var(--site-surface));
   box-shadow: var(--site-card-shadow, none);
-  transition: border-color 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
 
 .news-list article:hover {
   border-color: color-mix(in srgb, var(--site-accent) 45%, var(--site-border));
+  background: color-mix(
+    in srgb,
+    var(--site-accent) 4%,
+    var(--site-surface-strong, var(--site-surface))
+  );
+}
+
+.news-list article:has(.news-headline:focus-visible) {
+  border-color: var(--site-accent);
+  outline: 2px solid var(--site-focus, var(--site-accent));
+  outline-offset: 2px;
 }
 
 .news-list article > div {
@@ -70,12 +84,20 @@
   border-radius: 0.2rem;
 }
 
+.news-headline::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.news-list article:hover .news-headline,
 .news-headline:hover,
 .news-headline:focus-visible,
 .themed-site .news-headline:hover {
   color: var(--site-accent-strong, var(--site-accent));
   text-decoration: underline;
   text-underline-offset: 0.22em;
+  outline: none;
 }
 
 html[data-appearance="retro-arcade"] .news-list article {
