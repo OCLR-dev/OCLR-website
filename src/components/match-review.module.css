@@ -2172,8 +2172,8 @@ ul.messages {
 .supplementEvidence {
   margin: 0;
   padding: 0.34rem 0.62rem;
-  border-inline-start: 2px solid var(--site-accent);
-  border-radius: 0 0.36rem 0.36rem 0;
+  border: 1px solid var(--site-border);
+  border-radius: 0.45rem;
   background: var(--site-surface);
   font-size: 0.78rem;
   color: var(--site-secondary-text);

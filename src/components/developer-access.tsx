@@ -183,12 +183,7 @@ export function DeveloperAccess({
           <legend>{tr("Allowed local ports")}</legend>
           <p id="developer-ports-help" className="muted small">
             {tr(
-              "Add the ports used by your local frontends. One token can serve multiple development sessions.",
-            )}
-          </p>
-          <p className="muted small">
-            {tr(
-              "localhost, 127.0.0.1 and [::1] share the same port list for HTTP and HTTPS.",
+              "Up to 20 ports shared across localhost, 127.0.0.1 and [::1] for HTTP and HTTPS.",
             )}
           </p>
           {allowedPorts !== null && (
@@ -264,9 +259,6 @@ export function DeveloperAccess({
           ) : (
             <p className="muted small">{tr("Add at least one local port.")}</p>
           )}
-          <p className="muted small">
-            {tr("You can add up to 20 local ports.")}
-          </p>
         </fieldset>
         <fieldset className={styles.group}>
           <legend>{tr("Read scopes")}</legend>
@@ -294,9 +286,7 @@ export function DeveloperAccess({
           </div>
         </fieldset>
         <p className="muted small">
-          {tr(
-            "Private data requires an active Developer grant. Use the API specification to choose a resource and its read scope.",
-          )}
+          {tr("Private data requires an active Developer grant.")}
         </p>
         <div className="actions">
           <button
