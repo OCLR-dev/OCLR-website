@@ -16,22 +16,9 @@
   min-width: 0;
   border-radius: 0.62rem;
   border: 1px solid var(--site-border);
-  border-inline-start-width: 3px;
   background: var(--site-surface);
   display: grid;
   gap: 0.45rem;
-}
-
-.row[data-kind="ban"] {
-  border-inline-start-color: light-dark(#e11d48, #fb7185);
-}
-
-.row[data-kind="pick"] {
-  border-inline-start-color: var(--site-accent);
-}
-
-.row[data-kind="tb"] {
-  border-inline-start-color: light-dark(#059669, #34d399);
 }
 
 .primary {

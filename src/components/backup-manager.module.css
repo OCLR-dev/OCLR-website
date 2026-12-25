@@ -9,7 +9,6 @@
   gap: 0.75rem;
   padding: 0.875rem 1rem;
   border: 1px solid color-mix(in srgb, var(--site-accent) 28%, var(--site-border));
-  border-inline-start: 3px solid var(--site-accent);
   border-radius: 0.65rem;
   background: color-mix(in srgb, var(--site-tint) 65%, var(--site-surface));
 }

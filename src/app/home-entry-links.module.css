@@ -1,8 +1,6 @@
 .entries {
   --entry-line: #d8c6ed;
   --entry-accent: #c29af4;
-  border-left: 4px solid var(--entry-accent);
-  padding-left: 12px;
   color: #f7f3ff;
 }
 

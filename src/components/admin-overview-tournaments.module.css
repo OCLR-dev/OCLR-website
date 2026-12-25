@@ -37,38 +37,65 @@
   font-variant-numeric: tabular-nums;
 }
 
-.cards {
+.rowList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
-  gap: 0.8rem;
-}
-
-.overview .cards > .card:global(.panel) {
-  display: grid;
-  align-content: start;
-  gap: 0.3rem;
-  min-width: 0;
-  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.85rem;
+  background: var(--site-surface);
   overflow: hidden;
-  transition: border-color 140ms ease;
-}
-
-.overview .cards > .card:global(.panel):hover {
-  border-color: var(--site-control-border, var(--site-accent));
-}
-
-.cardHeader {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.65rem;
   min-width: 0;
 }
 
-.overview .card h3 {
+.rowItem {
+  min-width: 0;
+}
+
+.rowItem + .rowItem {
+  border-top: 1px solid var(--site-border);
+}
+
+.rowLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  min-height: 3.25rem;
+  padding: 0.72rem 1rem;
+  color: var(--site-foreground);
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.rowLink:hover {
+  background: var(--site-tint);
+  text-decoration: none;
+}
+
+.rowLink:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -2px;
+  background: var(--site-tint);
+}
+
+.rowMain {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.rowHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.overview .rowItem h3 {
   margin: 0;
   font-size: var(--text-body);
-  line-height: 1.38;
+  font-weight: 750;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -79,10 +106,22 @@
   gap: 0.35rem;
 }
 
+.routineMeta {
+  font-size: var(--text-label);
+  color: var(--site-muted);
+  font-weight: 600;
+}
+
+.metaSep {
+  color: var(--site-muted);
+  opacity: 0.6;
+  font-size: var(--text-label);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.12rem 0.52rem;
+  padding: 0.1rem 0.5rem;
   border-radius: 999px;
   --badge-accent: var(--site-muted);
   border: 1px solid color-mix(in srgb, var(--badge-accent) 32%, var(--site-border));
@@ -103,36 +142,34 @@
   --badge-accent: var(--season-accent-dark, var(--site-accent));
 }
 
-.badge[data-status="live"] {
-  --badge-accent: var(--site-success);
+.exceptionBadge {
+  --badge-accent: var(--site-warning, #d97706);
+  border-color: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 42%,
+    var(--site-border)
+  );
+  background: color-mix(
+    in srgb,
+    var(--site-warning, #d97706) 14%,
+    var(--site-surface)
+  );
+  color: var(--site-warning, #b45309);
+  font-weight: 750;
 }
 
-.badge[data-status="upcoming"] {
-  --badge-accent: var(--site-warning);
+.rowArrow {
+  color: var(--site-muted);
+  font-weight: 700;
+  flex: none;
+  transition:
+    transform 140ms ease,
+    color 140ms ease;
 }
 
-.badge[data-published="true"] {
-  --badge-accent: var(--site-accent-strong);
-}
-
-.badge[data-published="false"] {
-  --badge-accent: var(--site-highlight);
-}
-
-.overview .card a.cardAction,
-:global(.themed-site) .overview .card a.cardAction {
-  min-height: 2.15rem;
-  min-block-size: 2.15rem;
-  padding: 0.28rem 0.72rem;
-  border-radius: 0.54rem;
-  font-size: var(--text-small);
-  box-shadow: none;
-  transform: none;
-  white-space: nowrap;
-}
-
-:global(.themed-site) .overview .card a.cardAction:hover {
-  transform: none;
+.rowLink:is(:hover, :focus-visible) .rowArrow {
+  color: var(--site-accent-strong, var(--site-accent));
+  transform: translateX(2px);
 }
 
 :global(.themed-site) .filters :is(input, select) {
@@ -163,8 +200,7 @@
 }
 
 @media (pointer: coarse) {
-  .overview .card a.cardAction,
-  :global(.themed-site) .overview .card a.cardAction,
+  .rowLink,
   :global(.themed-site) .filters :is(button, a.button),
   :global(.themed-site) .pagination :is(a.button, span.button) {
     min-height: 44px;
@@ -196,17 +232,13 @@
 
 :global([data-appearance="retro-arcade"]) .filters,
 :global([data-appearance="retro-arcade"]) .pagination,
-:global([data-appearance="retro-arcade"]) .overview .cards > .card:global(.panel),
-:global([data-appearance="retro-arcade"]) .overview .card a.cardAction,
+:global([data-appearance="retro-arcade"]) .rowList,
 :global([data-appearance="retro-arcade"]) .filters :is(input, select, button, a.button),
 :global([data-appearance="retro-arcade"]) .pagination :is(a.button, span.button) {
   border-radius: 2px;
 }
 
 @media (max-width: 760px) {
-  .cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .filters {
     grid-template-columns: minmax(0, 1fr) auto;
   }

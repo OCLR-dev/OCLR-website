@@ -273,6 +273,13 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   flex: none;
 }
 
+.tournaments-routine-status {
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--site-muted);
+  white-space: nowrap;
+}
+
 /* Featured Active & Upcoming Tournament Cards */
 .tournaments-featured-grid {
   display: grid;
@@ -286,7 +293,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   gap: 0;
   padding: 0;
   border: 1px solid var(--site-border);
-  border-inline-start: 4px solid var(--tm-ok-bd);
   border-radius: 0.9rem;
   background: var(--site-surface);
   box-shadow: 0 8px 24px -18px var(--site-soft-shadow);
@@ -297,32 +303,9 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
     box-shadow 140ms ease;
 }
 
-.themed-site.private-site .tournaments-featured-card[data-accent="draft"] {
-  border-inline-start-color: var(--tm-warn-bd);
-}
-
-.themed-site.private-site .tournaments-featured-card[data-accent="upcoming"] {
-  border-inline-start-color: var(--tm-info-bd);
-}
-
 .themed-site.private-site .tournaments-featured-card:hover {
   border-color: var(--site-control-border);
   box-shadow: 0 10px 26px -16px var(--site-soft-shadow);
-}
-
-.themed-site.private-site
-  .tournaments-featured-card[data-accent="active"]:hover {
-  border-inline-start-color: var(--tm-ok-bd);
-}
-
-.themed-site.private-site
-  .tournaments-featured-card[data-accent="draft"]:hover {
-  border-inline-start-color: var(--tm-warn-bd);
-}
-
-.themed-site.private-site
-  .tournaments-featured-card[data-accent="upcoming"]:hover {
-  border-inline-start-color: var(--tm-info-bd);
 }
 
 .tournaments-card-top {

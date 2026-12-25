@@ -3,7 +3,7 @@ import { AdminOverviewTournaments } from "@/components/admin-overview-tournament
 import { registrationStateLabel } from "@/i18n/registration-state";
 import { getAppTranslations } from "@/i18n/server";
 import { authorizedPage } from "@/lib/auth/page";
-import { isDeveloper, staffAccess } from "@/lib/auth/staff";
+import { staffAccess } from "@/lib/auth/staff";
 import { requireStaff } from "@/lib/auth/staff-request";
 import { remotePage } from "@/lib/remote-page";
 import { listApplications, parseFilters } from "@/lib/staff-registration-reads";
@@ -73,10 +73,6 @@ async function Issue271Page({
     const isAdmin = access.some(
       (g) => g.role === "admin" || g.role === "developer",
     );
-    const developer = isDeveloper(access);
-    const isGlobalAdmin = access.some(
-      (g) => g.role === "admin" && !g.editionSlug,
-    );
     const data = await tournamentList(actor);
     const pending = isAdmin
       ? await listApplications(actor, { status: "pending" })
@@ -90,24 +86,11 @@ async function Issue271Page({
       (row) => row.status !== "completed" && row.published,
     );
     const draftRows = sortedRows.filter((row) => !row.published);
-    const completedCount = sortedRows.filter(
-      (row) => row.status === "completed" && row.published,
-    ).length;
 
     const spotlight = ongoingRows[0] ?? draftRows[0] ?? null;
     const spotlightLinks = spotlight
       ? spotlightShortcuts(spotlight.slug, spotlight.links)
       : [];
-
-    const reviewQueueTotal =
-      pending && deferred ? pending.total + deferred.total : null;
-    const roleSummaryLabel = developer
-      ? tr("Developer")
-      : isGlobalAdmin
-        ? tr("Global Admin")
-        : isAdmin
-          ? tr("Edition Admin")
-          : tr("Tournament staff");
 
     return (
       <div className={styles.overviewStack}>
@@ -116,104 +99,39 @@ async function Issue271Page({
           title={tr("Administration overview")}
         />
 
-        {/* 1. Operations KPI Strip */}
-        <section
-          className={styles.kpiGrid}
-          aria-label={tr("Operations summary")}
-        >
-          <div className={styles.kpiCard}>
-            <span className={styles.kpiLabel}>{tr("Authorized editions")}</span>
-            <div className={styles.kpiValue}>{data.rows.length}</div>
-            <span className={styles.kpiSub}>
-              {tr("{ongoing} active · {draft} draft · {completed} completed", {
-                ongoing: ongoingRows.length,
-                draft: draftRows.length,
-                completed: completedCount,
-              })}
-            </span>
-          </div>
-
-          <div className={styles.kpiCard}>
-            <span className={styles.kpiLabel}>{tr("Ongoing editions")}</span>
-            <div className={styles.kpiValue}>{ongoingRows.length}</div>
-            <span className={styles.kpiSub}>
-              {ongoingRows[0]
-                ? ongoingRows[0].name
-                : tr("No active published edition")}
-            </span>
-          </div>
-
-          {reviewQueueTotal !== null && pending && deferred ? (
-            <div className={styles.kpiCard}>
-              <span className={styles.kpiLabel}>{tr("Review queue")}</span>
-              <div className={styles.kpiValue}>{reviewQueueTotal}</div>
-              <span className={styles.kpiSub}>
-                {tr("{pending} pending · {deferred} deferred", {
-                  pending: pending.total,
-                  deferred: deferred.total,
-                })}
-              </span>
-            </div>
-          ) : (
-            <div className={styles.kpiCard}>
-              <span className={styles.kpiLabel}>{tr("Quick workspaces")}</span>
-              <div className={styles.kpiValue}>{spotlightLinks.length}</div>
-              <span className={styles.kpiSub}>
-                {spotlight
-                  ? spotlight.name
-                  : tr("Filtered by your edition roles")}
-              </span>
-            </div>
-          )}
-
-          <div className={styles.kpiCard}>
-            <span className={styles.kpiLabel}>{tr("Access scope")}</span>
-            <div className={`${styles.kpiValue} ${styles.kpiValueCompact}`}>
-              {roleSummaryLabel}
-            </div>
-            {!developer && (
-              <span className={styles.kpiSub}>
-                {data.canCreate
-                  ? tr("Can create and manage editions")
-                  : tr("Scoped to assigned editions")}
-              </span>
-            )}
-          </div>
-        </section>
-
-        {/* 2A. Side-by-Side Registration Review Queues */}
+        {/* 1. Registration Review Queues (Option A: Compact Clickable Rows) */}
         {pending && deferred && (
-          <div className={styles.queuesGrid}>
-            <section className={`panel admin-task ${styles.queueCard}`}>
-              <div className={styles.queueBody}>
+          <section
+            className={styles.queueList}
+            aria-label={tr("Registration review")}
+          >
+            <Link
+              className={styles.queueRow}
+              href="/admin/registrations?status=pending"
+            >
+              <div className={styles.queueRowMain}>
                 <div className={styles.queueTitleRow}>
-                  <h2>{tr("Registration review")}</h2>
+                  <h2>{tr("Review pending applications")}</h2>
                   <span
                     className={styles.pill}
-                    data-tone={pending.total > 0 ? "accent" : "muted"}
+                    data-tone={pending.total > 0 ? "warn" : "muted"}
                   >
                     {pending.total}
                   </span>
                 </div>
-                <p className="muted small">
-                  {tr(
-                    "{count, plural, one {# pending application across your authorized editions.} other {# pending applications across your authorized editions.}}",
-                    { count: pending.total },
-                  )}
-                </p>
               </div>
-              <Link
-                className={`button secondary ${styles.queueAction}`}
-                href="/admin/registrations?status=pending"
-              >
-                {tr("Review applications")}
-              </Link>
-            </section>
+              <span className={styles.queueRowArrow} aria-hidden="true">
+                →
+              </span>
+            </Link>
 
-            <section className={`panel admin-task ${styles.queueCard}`}>
-              <div className={styles.queueBody}>
+            <Link
+              className={styles.queueRow}
+              href="/admin/registrations?status=deferred"
+            >
+              <div className={styles.queueRowMain}>
                 <div className={styles.queueTitleRow}>
-                  <h2>{tr("Deferred applications")}</h2>
+                  <h2>{tr("Review deferred applications")}</h2>
                   <span
                     className={styles.pill}
                     data-tone={deferred.total > 0 ? "accent" : "muted"}
@@ -221,21 +139,12 @@ async function Issue271Page({
                     {deferred.total}
                   </span>
                 </div>
-                <p className="muted small">
-                  {tr(
-                    "{count, plural, one {# deferred application across your authorized editions.} other {# deferred applications across your authorized editions.}}",
-                    { count: deferred.total },
-                  )}
-                </p>
               </div>
-              <Link
-                className={`button secondary ${styles.queueAction}`}
-                href="/admin/registrations?status=deferred"
-              >
-                {tr("Review applications")}
-              </Link>
-            </section>
-          </div>
+              <span className={styles.queueRowArrow} aria-hidden="true">
+                →
+              </span>
+            </Link>
+          </section>
         )}
 
         {/* 2B. Active Edition Command Spotlight */}

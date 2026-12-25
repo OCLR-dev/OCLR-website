@@ -92,47 +92,61 @@ export async function AdminOverviewTournaments({
       </p>
       {list.rows.length ? (
         <>
-          <div className={styles.cards}>
+          <div className={styles.rowList}>
             {list.rows.map((row) => {
               const accent = seasonAccentPair(seasonAppearanceFor(row.season));
               return (
-                <article className={`panel ${styles.card}`} key={row.slug}>
-                  <div className={styles.cardHeader}>
-                    <h3>{row.name}</h3>
-                    <Link
-                      className={`button secondary ${styles.cardAction}`}
-                      href={`/admin/tournaments/${row.slug}`}
-                    >
-                      {tr("Open tournament")}
-                      <span className="sr-only"> {row.name}</span>
-                    </Link>
-                  </div>
-                  <div className={styles.badgeRow}>
-                    {row.season && (
-                      <span
-                        className={`${styles.badge} ${styles.seasonBadge}`}
-                        style={
-                          accent
-                            ? ({
-                                "--season-accent-light": accent.light,
-                                "--season-accent-dark": accent.dark,
-                              } as CSSProperties)
-                            : undefined
-                        }
-                      >
-                        {tr("Season {value0}", { value0: row.season })}
-                      </span>
-                    )}
-                    <span className={styles.badge} data-status={row.status}>
-                      {tr(row.status)}
+                <article className={styles.rowItem} key={row.slug}>
+                  <Link
+                    className={styles.rowLink}
+                    href={`/admin/tournaments/${row.slug}`}
+                  >
+                    <span className="sr-only">{tr("Open tournament")} </span>
+                    <div className={styles.rowMain}>
+                      <div className={styles.rowHeading}>
+                        <h3>{row.name}</h3>
+                        {row.season && (
+                          <span
+                            className={`${styles.badge} ${styles.seasonBadge}`}
+                            style={
+                              accent
+                                ? ({
+                                    "--season-accent-light": accent.light,
+                                    "--season-accent-dark": accent.dark,
+                                  } as CSSProperties)
+                                : undefined
+                            }
+                          >
+                            {tr("Season {value0}", { value0: row.season })}
+                          </span>
+                        )}
+                      </div>
+                      <div className={styles.badgeRow}>
+                        <span
+                          className={
+                            row.published
+                              ? styles.routineMeta
+                              : `${styles.badge} ${styles.exceptionBadge}`
+                          }
+                          data-published={row.published}
+                        >
+                          {row.published ? tr("Published") : tr("Unpublished")}
+                        </span>
+                        <span className={styles.metaSep} aria-hidden="true">
+                          ·
+                        </span>
+                        <span
+                          className={styles.routineMeta}
+                          data-status={row.status}
+                        >
+                          {tr(row.status)}
+                        </span>
+                      </div>
+                    </div>
+                    <span className={styles.rowArrow} aria-hidden="true">
+                      →
                     </span>
-                    <span
-                      className={styles.badge}
-                      data-published={row.published}
-                    >
-                      {row.published ? tr("Published") : tr("Unpublished")}
-                    </span>
-                  </div>
+                  </Link>
                 </article>
               );
             })}
