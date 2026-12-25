@@ -142,7 +142,7 @@ test.describe("staff registration review", () => {
     ).toEqual([]);
     await page
       .getByRole("link", {
-        name: new RegExp(`Review Synthetic Player ${playerId}`),
+        name: new RegExp(`Review application Synthetic Player ${playerId}`),
       })
       .click();
     await expect(
@@ -171,7 +171,7 @@ test.describe("staff registration review", () => {
     await expect(page.locator("tbody .badge")).toHaveText("deferred");
     await page
       .getByRole("link", {
-        name: new RegExp(`Review Synthetic Player ${playerId}`),
+        name: new RegExp(`Review application Synthetic Player ${playerId}`),
       })
       .click();
     await page
