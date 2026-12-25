@@ -1028,7 +1028,6 @@ html[data-appearance="esports-broadcast"]
   border-radius: 0.72rem;
   border: 1px solid
     color-mix(in srgb, var(--site-warning, #d97706) 42%, var(--site-border));
-  border-inline-start: 4px solid var(--site-warning, #d97706);
   background: color-mix(
     in srgb,
     var(--site-warning, #d97706) 10%,

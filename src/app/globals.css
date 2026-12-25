@@ -576,7 +576,6 @@ html[data-appearance="esports-broadcast"] .empty-mark {
 .notice {
   padding: 0.85rem 1.05rem;
   border: 1px solid var(--site-border, var(--color-border));
-  border-inline-start: 3px solid var(--site-accent, #ba79e4);
   background: var(--site-raised, #211a31);
   color: var(--site-secondary-text, inherit);
   border-radius: 0.56rem;
@@ -4383,7 +4382,9 @@ html[data-appearance]
 }
 .registration-blockers {
   padding: 1rem;
-  border-left: 2px solid var(--site-warning, #9a5b00);
+  border: 1px solid
+    color-mix(in srgb, var(--site-warning, #9a5b00) 40%, var(--site-border));
+  border-radius: 0.625rem;
   background: color-mix(in srgb, var(--site-warning, #9a5b00) 8%, transparent);
   font-size: var(--text-support);
 }
@@ -7780,7 +7781,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   margin-block: 1.25rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--site-border);
-  border-inline-start: 0.25rem solid var(--site-accent);
   border-radius: 0.625rem;
   background: var(--site-surface);
 }
@@ -9084,7 +9084,6 @@ html[data-appearance="retro-arcade"] .staff-role-group details > summary {
   padding: 0.58rem 0.9rem;
   padding-inline-start: 2.2rem;
   border: 1px solid color-mix(in srgb, var(--site-border, var(--color-border)) 82%, transparent);
-  border-inline-start: 2.5px solid color-mix(in srgb, var(--site-accent, #dfabfb) 68%, var(--site-border, var(--color-border)));
   border-radius: 0.65rem;
   background: color-mix(in srgb, var(--site-tint, var(--color-raised)) 42%, var(--site-surface, var(--color-surface)));
   box-shadow: none;

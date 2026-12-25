@@ -312,7 +312,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   padding: 0.55rem 0.78rem;
   border-radius: 0.6rem;
   border: 1px solid var(--sched-danger-border);
-  border-inline-start: 3px solid var(--site-danger);
   background: var(--sched-danger-fill);
   font-size: var(--text-support);
 }
@@ -1347,7 +1346,6 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"]) .schedule-tool {
   border-radius: 0.5rem;
   background: var(--sched-danger-fill);
   border: 1px solid var(--sched-danger-border);
-  border-inline-start: 3px solid var(--site-danger);
   font-size: var(--text-support);
 }
 

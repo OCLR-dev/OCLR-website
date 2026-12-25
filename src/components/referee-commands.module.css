@@ -378,7 +378,6 @@ details > .stack {
 .inlineCommand[data-command-category],
 .commandText[data-command-category] {
   border-color: var(--cmd-border);
-  border-inline-start: 3px solid var(--cmd-accent);
   background: var(--cmd-bg);
   color: var(--cmd-fg);
 }
