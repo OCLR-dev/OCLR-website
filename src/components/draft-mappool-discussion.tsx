@@ -1131,11 +1131,34 @@ export function DraftMappoolDiscussion({
                     data-tone={directDuplicates.length > 0 ? "warn" : "ok"}
                   >
                     {effectiveDirectPreview?.status === "loading" && (
-                      <span>
-                        {tr("Looking up beatmap #{id}…", {
+                      <div
+                        className={styles.backupAdderPreviewRow}
+                        role="status"
+                        aria-label={tr("Looking up beatmap #{id}…", {
                           id: singleDirectBid,
                         })}
-                      </span>
+                      >
+                        <span className="sr-only">
+                          {tr("Looking up beatmap #{id}…", {
+                            id: singleDirectBid,
+                          })}
+                        </span>
+                        <span
+                          className={`${styles.bidSkel} ${styles.backupAdderThumbSkel}`}
+                          aria-hidden="true"
+                        />
+                        <div
+                          className={styles.backupAdderPreviewMeta}
+                          aria-hidden="true"
+                        >
+                          <span
+                            className={`${styles.bidSkel} ${styles.backupAdderTitleSkel}`}
+                          />
+                          <span
+                            className={`${styles.bidSkel} ${styles.backupAdderSubSkel}`}
+                          />
+                        </div>
+                      </div>
                     )}
                     {effectiveDirectPreview?.status === "error" && (
                       <span role="alert">

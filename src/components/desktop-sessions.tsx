@@ -135,8 +135,26 @@ export function DesktopSessions() {
   return (
     <section className={styles.sessionsShell}>
       {loading && (
-        <div className={styles.callout}>
-          <p role="status">{tr("Loading desktop sessions…")}</p>
+        <div
+          className={styles.entryList}
+          role="status"
+          aria-label={tr("Loading desktop sessions…")}
+        >
+          <span className="sr-only">{tr("Loading desktop sessions…")}</span>
+          {[0, 1].map((index) => (
+            <div
+              key={index}
+              className={`${styles.entryCard} ${styles.sessionSkeletonRow}`}
+              aria-hidden="true"
+            >
+              <span className={`${styles.skel} ${styles.skelIcon}`} />
+              <div className={styles.skelBody}>
+                <span className={`${styles.skel} ${styles.skelTitle}`} />
+                <span className={`${styles.skel} ${styles.skelMeta}`} />
+              </div>
+              <span className={`${styles.skel} ${styles.skelBtn}`} />
+            </div>
+          ))}
         </div>
       )}
       {error && (
@@ -146,7 +164,7 @@ export function DesktopSessions() {
           </p>
         </div>
       )}
-      {!loading && !sessions.length && (
+      {!loading && !error && !sessions.length && (
         <div className={styles.callout}>
           <p>{tr("No desktop sessions.")}</p>
         </div>

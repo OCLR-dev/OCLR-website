@@ -4740,6 +4740,20 @@ html[data-appearance="esports-broadcast"] .admin-breadcrumbs {
   font-size: var(--text-body);
   line-height: 1;
 }
+.captain-player-country-skeleton {
+  display: inline-block;
+  width: 5.5rem;
+  height: 0.85rem;
+  border-radius: 0.35rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised, rgba(128, 128, 160, 0.16)) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised, rgba(128, 128, 160, 0.16)) 75%
+  );
+  background-size: 200% 100%;
+  animation: review-skeleton-shimmer 1.3s ease-in-out infinite;
+}
 .captain-drag-handle {
   padding: 0.5rem 0.25rem;
   color: var(--color-muted);
@@ -9573,6 +9587,41 @@ dialog.oclr-dialog button.oclr-dialog-btn--danger:disabled {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--site-foreground);
+}
+.oclr-impact-skeleton {
+  display: grid;
+  gap: 0.65rem;
+}
+.oclr-skel {
+  display: block;
+  border-radius: 0.4rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: review-skeleton-shimmer 1.3s ease-in-out infinite;
+}
+.oclr-skel-heading {
+  height: 1.05rem;
+  width: 9rem;
+}
+.oclr-skel-label {
+  height: 0.7rem;
+  width: 68%;
+}
+.oclr-skel-value {
+  height: 0.9rem;
+  width: 34%;
+  margin-top: 0.18rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .captain-player-country-skeleton,
+  .oclr-skel {
+    animation: none;
+  }
 }
 .oclr-import-stats {
   display: grid;

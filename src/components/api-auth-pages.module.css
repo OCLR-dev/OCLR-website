@@ -869,3 +869,66 @@
     min-height: 2.75rem;
   }
 }
+
+.sessionSkeletonRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.skel {
+  display: block;
+  border-radius: 0.42rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: desktop-skel-shimmer 1.3s ease-in-out infinite;
+}
+
+.skelIcon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+}
+
+.skelBody {
+  display: grid;
+  gap: 0.34rem;
+  min-width: 0;
+}
+
+.skelTitle {
+  height: 0.88rem;
+  width: 48%;
+}
+
+.skelMeta {
+  height: 0.72rem;
+  width: 68%;
+}
+
+.skelBtn {
+  height: 1.95rem;
+  width: 6.4rem;
+  border-radius: 0.5rem;
+}
+
+@keyframes desktop-skel-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}
