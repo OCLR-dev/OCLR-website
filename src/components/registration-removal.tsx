@@ -44,12 +44,16 @@ export function RegistrationRemoval({
       </div>
       <ConfirmMutation
         key={updatedAt}
+        destructive={!restore}
         className={
           restore
             ? `secondary ${styles.removalBtn}`
             : `secondary destructive-action ${styles.removalBtn} ${styles.removalBtnDanger}`
         }
         label={restore ? tr("Restore for review") : tr("Remove registration")}
+        confirmLabel={
+          restore ? tr("Restore for review") : tr("Remove registration")
+        }
         title={
           restore
             ? tr("Restore this registration for review?")

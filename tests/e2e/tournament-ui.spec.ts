@@ -180,7 +180,9 @@ test.describe("registration readiness and confirmation layout", () => {
       timeZone,
       status,
     });
-    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Publish tournament", exact: true })
+      .click();
     await expect(dialog.getByRole("alert")).toContainText("settings changed");
     await centered();
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();

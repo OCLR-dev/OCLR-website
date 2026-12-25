@@ -17,7 +17,7 @@ const translations = [
     tab: "Publication",
     remove: "Delete unused draft",
     field: "Type the draft slug to confirm",
-    confirm: "Confirm",
+    confirm: "Delete unused draft",
     cancel: "Cancel",
   },
   {
@@ -25,7 +25,7 @@ const translations = [
     tab: "公开设置",
     remove: "删除未使用草稿",
     field: "输入草稿固定标识以确认",
-    confirm: "确认",
+    confirm: "删除未使用草稿",
     cancel: "取消",
   },
   {
@@ -33,7 +33,7 @@ const translations = [
     tab: "公開設定",
     remove: "刪除未使用草稿",
     field: "輸入草稿固定標識以確認",
-    confirm: "確認",
+    confirm: "刪除未使用草稿",
     cancel: "取消",
   },
 ];
@@ -265,7 +265,7 @@ test.describe("unused draft deletion", () => {
       );
       expect(general.status()).toBe(200);
       await dialog
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("button", { name: "Delete unused draft", exact: true })
         .click();
       await expect(
         page.getByRole("status").filter({ hasText: "settings changed" }),

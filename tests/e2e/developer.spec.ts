@@ -81,7 +81,8 @@ test.describe("Developer private read workspace", () => {
         .getByRole("button", { name: "Review role grant" })
         .click();
       await adminPage
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("dialog")
+        .getByRole("button", { name: "Grant staff access", exact: true })
         .click();
       const assignment = adminPage
         .locator("article")

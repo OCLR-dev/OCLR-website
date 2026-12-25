@@ -300,7 +300,7 @@ test.describe("historical archive browser workflow", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Publish tournament", exact: true })
       .click();
     await expect
       .poll(
@@ -957,7 +957,7 @@ test.describe("historical archive browser workflow", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Publish tournament", exact: true })
       .click();
     await expect
       .poll(

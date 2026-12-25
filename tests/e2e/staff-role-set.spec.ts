@@ -26,7 +26,10 @@ test.describe("staff multi-role editing (#260)", () => {
     await expect(page.getByRole("dialog")).toContainText(
       "New roles will be public on About.",
     );
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Grant staff access", exact: true })
+      .click();
     const group = page.locator(".staff-role-group").filter({
       has: page.getByRole("heading", {
         name: `Synthetic Player ${target} · ${target}`,
@@ -76,7 +79,10 @@ test.describe("staff multi-role editing (#260)", () => {
     await group
       .getByRole("button", { name: "Save roles", exact: true })
       .click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Save roles", exact: true })
+      .click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await expect(group.locator(".staff-saved-roles")).toContainText("Tester");
     await publicPage.reload();

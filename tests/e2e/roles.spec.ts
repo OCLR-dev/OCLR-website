@@ -92,7 +92,10 @@ test.describe("scoped staff roles through real HTTP sessions", () => {
         .getByRole("combobox", { name: /^Scope/ })
         .selectOption("test-cup");
       await page.getByRole("button", { name: "Review role grant" }).click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Grant staff access", exact: true })
+        .click();
       await assignment
         .locator("summary")
         .filter({ hasText: "About visibility and revocation" })
@@ -199,7 +202,10 @@ test.describe("scoped staff roles through real HTTP sessions", () => {
           response.request().postDataJSON()?.action === "revoke",
       );
       await assignment.getByRole("button", { name: "Revoke role" }).click();
-      await page.getByRole("button", { name: "Confirm", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Revoke role", exact: true })
+        .click();
       expect((await revoked).status()).toBe(200);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       expect(

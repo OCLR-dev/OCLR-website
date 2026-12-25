@@ -76,7 +76,7 @@ test.describe("legacy historical evidence", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Publish tournament", exact: true })
       .click();
     await expect
       .poll(

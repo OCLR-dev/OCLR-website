@@ -799,6 +799,7 @@ export function StatisticsManager({
                 className={styles.primaryBtn}
                 loadingFeedback="button"
                 label={tr("Approve & publish statistics")}
+                confirmLabel={tr("Approve & publish statistics")}
                 title={tr("Approve & publish statistics")}
                 description={tr(
                   "Publish reviewed scoring games. Every MP link must be imported. Keep the recorded result, including any explicitly confirmed technical adjudication.",
@@ -823,12 +824,28 @@ export function StatisticsManager({
                     setBusy(false);
                   }
                 }}
-              />
+              >
+                <dl className="detail-list">
+                  <div>
+                    <dt>{tr("Match")}</dt>
+                    <dd>
+                      {fixture.label} · {fixture.teams.join(" / ")}
+                    </dd>
+                  </div>
+                  {fixture.score && (
+                    <div>
+                      <dt>{tr("Score")}</dt>
+                      <dd>{fixture.score.join(" : ")}</dd>
+                    </div>
+                  )}
+                </dl>
+              </ConfirmMutation>
               <ConfirmMutation
                 className={styles.dangerBtn}
                 destructive
                 loadingFeedback="button"
                 label={tr("Withdraw statistics")}
+                confirmLabel={tr("Withdraw statistics")}
                 title={tr("Withdraw statistics")}
                 description={tr(
                   "Hide this match's published statistics. Its historical result remains visible.",
@@ -858,7 +875,22 @@ export function StatisticsManager({
                     setBusy(false);
                   }
                 }}
-              />
+              >
+                <dl className="detail-list">
+                  <div>
+                    <dt>{tr("Match")}</dt>
+                    <dd>
+                      {fixture.label} · {fixture.teams.join(" / ")}
+                    </dd>
+                  </div>
+                  {fixture.score && (
+                    <div>
+                      <dt>{tr("Score")}</dt>
+                      <dd>{fixture.score.join(" : ")}</dd>
+                    </div>
+                  )}
+                </dl>
+              </ConfirmMutation>
             </div>
           )}
         </section>

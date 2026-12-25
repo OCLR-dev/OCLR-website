@@ -398,7 +398,13 @@ for (const action of ["publish", "withdraw"] as const) {
     await trigger.click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", {
+        name:
+          action === "publish"
+            ? "Approve & publish statistics"
+            : "Withdraw statistics",
+        exact: true,
+      })
       .click();
     await expect.poll(() => reloads).toBe(2);
     await expect(page.getByRole("dialog")).not.toBeVisible();

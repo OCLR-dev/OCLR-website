@@ -289,7 +289,10 @@ test.describe("historical statistics review and public exploration", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", {
+        name: "Approve & publish statistics",
+        exact: true,
+      })
       .click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
     // Publish the same synthetic evidence through the authenticated, origin-protected API for each remaining edition.
@@ -571,7 +574,10 @@ test.describe("historical statistics review and public exploration", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", {
+        name: "Approve & publish statistics",
+        exact: true,
+      })
       .click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await context.clearCookies();
@@ -694,7 +700,10 @@ test.describe("historical statistics review and public exploration", () => {
       .click();
     await page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", {
+        name: "Approve & publish statistics",
+        exact: true,
+      })
       .click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
     expect(source.games[0].scores.at(-1)?.total).toBe(50);

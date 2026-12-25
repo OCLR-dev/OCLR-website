@@ -129,7 +129,7 @@ test.describe("historical season import handoff", () => {
         .click();
       await page
         .getByRole("dialog")
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("button", { name: "Publish tournament", exact: true })
         .click();
       await expect
         .poll(

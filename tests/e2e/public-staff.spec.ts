@@ -154,7 +154,8 @@ test.describe("approved public About roster", () => {
           `Synthetic Player ${targetId}`,
         );
         await operator
-          .getByRole("button", { name: "Confirm", exact: true })
+          .getByRole("dialog")
+          .getByRole("button", { name: "Show on About", exact: true })
           .click();
         await expect(operator.getByRole("dialog")).toHaveCount(0);
         await page.reload();
@@ -228,14 +229,16 @@ test.describe("approved public About roster", () => {
           .getByRole("button", { name: "Show on About", exact: true })
           .click();
         await operator
-          .getByRole("button", { name: "Confirm", exact: true })
+          .getByRole("dialog")
+          .getByRole("button", { name: "Show on About", exact: true })
           .click();
         await expect(operator.getByRole("dialog")).toHaveCount(0);
         await row
           .getByRole("button", { name: "Revoke role", exact: true })
           .click();
         await operator
-          .getByRole("button", { name: "Confirm", exact: true })
+          .getByRole("dialog")
+          .getByRole("button", { name: "Revoke role", exact: true })
           .click();
         await expect(operator.getByRole("dialog")).toHaveCount(0);
         await page.reload();
