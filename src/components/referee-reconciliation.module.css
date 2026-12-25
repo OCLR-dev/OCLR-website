@@ -317,3 +317,81 @@
     width: 44px;
   }
 }
+
+.skeletonWrap {
+  display: grid;
+  gap: 0.62rem;
+}
+
+.skel {
+  display: block;
+  border-radius: 0.42rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: recon-shimmer 1.3s ease-in-out infinite;
+}
+
+.skelSummaryMain {
+  height: 0.95rem;
+  width: 14rem;
+  max-width: 65%;
+}
+
+.skelSummarySub {
+  height: 0.8rem;
+  width: 9rem;
+  max-width: 35%;
+}
+
+.skelCheck {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-inline: 0.42rem;
+  flex: none;
+}
+
+.skelTitle {
+  height: 0.9rem;
+  width: 12rem;
+  max-width: 75%;
+}
+
+.skelSub {
+  height: 0.72rem;
+  width: 8.5rem;
+  max-width: 55%;
+  margin-top: 0.25rem;
+}
+
+.skelSelect {
+  flex: 1 1 12rem;
+  height: 2.1rem;
+  border-radius: 0.48rem;
+}
+
+.skelBtn {
+  width: 5.5rem;
+  height: 2.05rem;
+  border-radius: 0.48rem;
+  flex: none;
+}
+
+@keyframes recon-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}
