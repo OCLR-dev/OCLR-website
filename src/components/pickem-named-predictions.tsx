@@ -483,17 +483,56 @@ export function PickemNamedPredictions({
         <span>{tr("View named predictions")}</span>
       </summary>
       <div className={styles.namedBody}>
-        {page?.rows.length ? (
+        {busy && !page ? (
+          <>
+            <span className={styles.sr} role="status">
+              {tr("Loading…")}
+            </span>
+            <div className={styles.tableWrap} aria-hidden="true">
+              <table className={`${styles.table} ${styles.namedTable}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">{tr("osu! name")}</th>
+                    <th scope="col">{tr("Prediction")}</th>
+                    <th scope="col" className={styles.numericCell}>
+                      {tr("Score")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <tr key={index} className={styles.skeletonRow}>
+                      <th scope="row">
+                        <span className={styles.namedUser}>
+                          <span className={styles.skeletonAvatar} />
+                          <span
+                            className={styles.skeletonBar}
+                            style={{
+                              width: `${56 + ((index * 17) % 30)}%`,
+                            }}
+                          />
+                        </span>
+                      </th>
+                      <td>
+                        <span
+                          className={`${styles.skeletonPill} ${styles.skeletonChoice}`}
+                        />
+                      </td>
+                      <td className={styles.numericCell}>
+                        <span className={styles.skeletonScore} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : page?.rows.length ? (
           <NamedPredictionsTable card={card} rows={page.rows} />
         ) : (
           page && (
             <p className={styles.muted}>{tr("No named predictions yet.")}</p>
           )
-        )}
-        {busy && (
-          <p className={styles.muted} role="status">
-            {tr("Loading…")}
-          </p>
         )}
         {failed && (
           <p className={styles.problem} role="alert">
@@ -505,9 +544,14 @@ export function PickemNamedPredictions({
             type="button"
             className="secondary"
             disabled={busy}
+            aria-busy={busy}
             onClick={() => void load(page?.nextCursor ?? 0)}
           >
-            {failed ? tr("Try again") : tr("Load more")}
+            {busy
+              ? tr("Loading…")
+              : failed
+                ? tr("Try again")
+                : tr("Load more")}
           </button>
         )}
       </div>

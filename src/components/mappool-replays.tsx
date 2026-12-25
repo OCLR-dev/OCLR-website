@@ -778,6 +778,28 @@ export function MappoolReplays({
           </div>
         </header>
         <div className="replay-content">
+          {!loaded && !listError && (
+            <div
+              className="replay-skeleton-wrap"
+              role="status"
+              aria-label={tr("Loading…")}
+            >
+              <span className="sr-only">{tr("Loading…")}</span>
+              <ul className="replay-list" aria-hidden="true">
+                {[0, 1].map((row) => (
+                  <li key={row} className="replay-item replay-item-skeleton">
+                    <div className="replay-item-top">
+                      <span className="replay-skel replay-skel-grade" />
+                      <div className="replay-item-id">
+                        <span className="replay-skel replay-skel-title" />
+                        <span className="replay-skel replay-skel-meta" />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {loaded && !items.length && (
             <div className="replay-empty-card">
               <p className="small muted">{tr("No replays attached.")}</p>
