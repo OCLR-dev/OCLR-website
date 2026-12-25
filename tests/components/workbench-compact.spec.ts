@@ -623,7 +623,7 @@ test("looks up a deduplicated history batch from the importer and confirms candi
   expect(writes).toEqual([]);
   await candidate.getByRole("button", { name: "Delete candidate" }).click();
   await confirmation
-    .getByRole("button", { name: "Confirm", exact: true })
+    .getByRole("button", { name: "Delete candidate", exact: true })
     .click();
   await expect(candidate).toHaveCount(0);
   await expect(

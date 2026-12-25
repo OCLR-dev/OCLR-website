@@ -482,8 +482,10 @@ export function RoundManager({
                         {tr("Edit round")}
                       </button>
                       <ConfirmMutation
+                        destructive
                         loadingFeedback="button"
                         label={tr("Delete round")}
+                        confirmLabel={tr("Delete round")}
                         className={`secondary destructive-action ${styles.compactBtn}`}
                         title={tr("Delete round “{name}”?", {
                           name: round.name,

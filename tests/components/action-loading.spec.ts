@@ -26,7 +26,9 @@ function submitFor(page: Page, kind: Kind) {
         ? "Save team"
         : kind === "referee"
           ? "Save assignments"
-          : "Confirm",
+          : kind === "round"
+            ? "Delete round"
+            : "Confirm",
     exact: true,
   });
 }
@@ -295,7 +297,15 @@ for (const operation of [
     if (!["batch-move", "batch-refresh"].includes(operation)) {
       await page
         .getByRole("dialog")
-        .getByRole("button", { name: "Confirm", exact: true })
+        .getByRole("button", {
+          name:
+            operation === "pool-switch"
+              ? "Publish pool"
+              : operation === "batch-remove"
+                ? "Remove selected maps"
+                : "Confirm",
+          exact: true,
+        })
         .click();
       await expect(
         page.getByRole("dialog").locator("[data-loading-region-overlay]"),

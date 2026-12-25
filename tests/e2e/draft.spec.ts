@@ -375,7 +375,7 @@ test.describe("isolated multi-captain rehearsal", () => {
       .click();
     await staff.page
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Finalize rosters", exact: true })
       .click();
     await expect(
       staff.page.getByText("Rosters finalized", { exact: true }),

@@ -102,6 +102,7 @@ function Controls({ slug, data }: { slug: string; data: StaffDraft }) {
                 !["start", "pause", "resume", "unlock"].includes(action)
               }
               label={labels[action]}
+              confirmLabel={tr(labels[action])}
               title={`${tr(labels[action])}?`}
               destructive={action === "undo"}
               className={
