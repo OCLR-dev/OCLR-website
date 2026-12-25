@@ -168,9 +168,34 @@ export function ApiAccessHistory({
               </p>
             )
           ) : state === "ready" ? (
-            <p className={styles.archiveMessage} role="status">
-              {tr("Loading…")}
-            </p>
+            <div role="status" aria-label={tr("Loading…")}>
+              <span className="sr-only">{tr("Loading…")}</span>
+              <ul className={styles.list} aria-hidden="true">
+                {[0, 1, 2].map((index) => (
+                  <li key={index} className={styles.skeletonRow}>
+                    <div className={styles.identityWrap}>
+                      <span
+                        className={`${styles.skel} ${styles.skelIcon}`}
+                      />
+                      <div className={styles.identity}>
+                        <span
+                          className={`${styles.skel} ${styles.skelTitle}`}
+                        />
+                        <span
+                          className={`${styles.skel} ${styles.skelScope}`}
+                        />
+                      </div>
+                    </div>
+                    <span className={`${styles.skel} ${styles.skelTime}`} />
+                    <div className={styles.action}>
+                      <span
+                        className={`${styles.skel} ${styles.skelBadge}`}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null)}
       </details>
     </section>

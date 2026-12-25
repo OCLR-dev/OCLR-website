@@ -261,3 +261,62 @@
     min-height: 2.75rem;
   }
 }
+
+.skel {
+  display: block;
+  border-radius: 0.4rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: history-shimmer 1.3s ease-in-out infinite;
+}
+
+.skelIcon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  flex: none;
+}
+
+.skelTitle {
+  height: 0.85rem;
+  width: 9.5rem;
+  max-width: 75%;
+}
+
+.skelScope {
+  height: 0.7rem;
+  width: 13rem;
+  max-width: 90%;
+  margin-top: 0.28rem;
+}
+
+.skelTime {
+  height: 0.78rem;
+  width: 7.5rem;
+}
+
+.skelBadge {
+  height: 1.35rem;
+  width: 4.8rem;
+  border-radius: 999px;
+}
+
+@keyframes history-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}

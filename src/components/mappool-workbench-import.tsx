@@ -813,8 +813,24 @@ export function MappoolWorkbenchImport({
           )}
 
           {!error && loading && !workspace && (
-            <div className="mappool-wb-empty" role="status">
-              <p className="muted small">{tr("Loading…")}</p>
+            <div role="status" aria-label={tr("Loading…")}>
+              <span className="sr-only">{tr("Loading…")}</span>
+              <ul className="mappool-wb-candidates" aria-hidden="true">
+                {[0, 1, 2, 3].map((index) => (
+                  <li
+                    key={index}
+                    className="mappool-wb-cand-row mappool-wb-cand-skeleton"
+                  >
+                    <span className="mappool-wb-skel mappool-wb-skel-check" />
+                    <span className="mappool-wb-skel mappool-wb-skel-cover" />
+                    <div className="mappool-wb-skel-body">
+                      <span className="mappool-wb-skel mappool-wb-skel-title" />
+                      <span className="mappool-wb-skel mappool-wb-skel-meta" />
+                    </div>
+                    <span className="mappool-wb-skel mappool-wb-skel-pill" />
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 

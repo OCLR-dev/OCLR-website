@@ -227,7 +227,36 @@ export function RefereeReconciliation({
           </button>
         </div>
       )}
-      {!data && !error && <p>{tr("Loading…")}</p>}
+      {!data && !error && (
+        <div
+          className={styles.skeletonWrap}
+          role="status"
+          aria-label={tr("Loading…")}
+        >
+          <span className="sr-only">{tr("Loading…")}</span>
+          <div className={styles.summary} aria-hidden="true">
+            <span className={`${styles.skel} ${styles.skelSummaryMain}`} />
+            <span className={`${styles.skel} ${styles.skelSummarySub}`} />
+          </div>
+          <div className={styles.rows} aria-hidden="true">
+            {[0, 1, 2].map((index) => (
+              <div className={styles.row} key={index}>
+                <div className={styles.attempt}>
+                  <span className={`${styles.skel} ${styles.skelCheck}`} />
+                  <div className={styles.details}>
+                    <span className={`${styles.skel} ${styles.skelTitle}`} />
+                    <span className={`${styles.skel} ${styles.skelSub}`} />
+                  </div>
+                </div>
+                <div className={styles.linkControls}>
+                  <span className={`${styles.skel} ${styles.skelSelect}`} />
+                  <span className={`${styles.skel} ${styles.skelBtn}`} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {data && (
         <>
           <div className={styles.summary}>
