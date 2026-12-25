@@ -172,7 +172,24 @@ export function ForceFixtureDelete({
             )}
           </p>
         )}
-        {loading && <p role="status">{tr("Loading deletion preview…")}</p>}
+        {loading && (
+          <div
+            className="oclr-impact-skeleton"
+            role="status"
+            aria-label={tr("Loading deletion preview…")}
+          >
+            <span className="sr-only">{tr("Loading deletion preview…")}</span>
+            <span className="oclr-skel oclr-skel-heading" aria-hidden="true" />
+            <div className="oclr-impact-grid" aria-hidden="true">
+              {[0, 1, 2, 3, 4, 5, 6].map((index) => (
+                <div key={index}>
+                  <span className="oclr-skel oclr-skel-label" />
+                  <span className="oclr-skel oclr-skel-value" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {preview && (
           <>
             <h3>{preview.label}</h3>

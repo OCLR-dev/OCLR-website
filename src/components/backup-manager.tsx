@@ -170,10 +170,29 @@ export function BackupManager() {
           }}
         />
       </div>
-      {!ready && (
-        <p role={serviceCode === "loading" ? "status" : "alert"}>
-          {serviceMessage}
-        </p>
+      {!ready && serviceCode === "loading" && (
+        <div
+          className={styles.history}
+          role="status"
+          aria-label={serviceMessage}
+        >
+          <span className="sr-only">{serviceMessage}</span>
+          <ul className={styles.jobs} aria-hidden="true">
+            {[0, 1].map((index) => (
+              <li key={index} className={styles.job}>
+                <div className={styles.details}>
+                  <span className={`${styles.skel} ${styles.skelTitle}`} />
+                  <span className={`${styles.skel} ${styles.skelMeta}`} />
+                  <span className={`${styles.skel} ${styles.skelId}`} />
+                </div>
+                <span className={`${styles.skel} ${styles.skelBtn}`} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!ready && serviceCode !== "loading" && (
+        <p role="alert">{serviceMessage}</p>
       )}
       {error && <p role="alert">{error}</p>}
       {(ready || jobs.length > 0) && (

@@ -291,3 +291,56 @@
     flex-direction: column;
   }
 }
+
+.skel {
+  display: block;
+  border-radius: 0.42rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: backup-skel-shimmer 1.3s ease-in-out infinite;
+}
+
+.skelTitle {
+  height: 0.9rem;
+  width: 10.5rem;
+  max-width: 70%;
+}
+
+.skelMeta {
+  height: 0.74rem;
+  width: 12.5rem;
+  max-width: 82%;
+}
+
+.skelId {
+  height: 0.68rem;
+  width: 8rem;
+  max-width: 55%;
+}
+
+.skelBtn {
+  height: 2rem;
+  width: 6.2rem;
+  border-radius: 0.52rem;
+  flex: none;
+}
+
+@keyframes backup-skel-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}

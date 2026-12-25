@@ -4261,6 +4261,12 @@ dialog.skillsetDialog button.skillsetApplyBtn {
   transform: none;
 }
 
+.backupAdderPreview {
+  min-height: 3.15rem;
+  display: grid;
+  align-content: center;
+}
+
 .backupAdderPreview,
 .backupAdderNotice {
   margin: 0;
@@ -4343,6 +4349,23 @@ dialog.skillsetDialog button.skillsetApplyBtn {
 .backupAdderDupLine {
   margin: 0.32rem 0 0;
   font-weight: 750;
+}
+
+.backupAdderThumbSkel {
+  width: 56px;
+  height: 36px;
+  flex: none;
+}
+
+.backupAdderTitleSkel {
+  height: 0.78rem;
+  width: 72%;
+}
+
+.backupAdderSubSkel {
+  height: 0.66rem;
+  width: 48%;
+  margin-top: 0.2rem;
 }
 
 .backupAdderHint {

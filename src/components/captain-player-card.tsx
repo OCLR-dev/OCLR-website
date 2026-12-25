@@ -181,10 +181,16 @@ export function CaptainPlayerCard({
               <CountryFlag code={country} decorative />
               {profile?.countryName ?? flag.name}
             </>
-          ) : (
-            <span className="muted">
-              {loading ? tr("Loading country…") : tr("Country unavailable")}
+          ) : loading ? (
+            <span
+              className="captain-player-country-skeleton"
+              role="status"
+              aria-label={tr("Loading country…")}
+            >
+              <span className="sr-only">{tr("Loading country…")}</span>
             </span>
+          ) : (
+            <span className="muted">{tr("Country unavailable")}</span>
           )}
         </p>
       </div>
