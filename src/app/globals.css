@@ -6259,8 +6259,9 @@ html[data-appearance="esports-broadcast"] .time-zone-options [role="option"] {
   white-space: nowrap;
 }
 .mappool-workbench .beatmap-adjusted {
-  border-left: 2px solid var(--site-accent, var(--color-accent));
-  padding-left: 0.6rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.45rem;
+  background: var(--site-tint);
 }
 .mappool-workbench .beatmap-parameters {
   font-variant-numeric: tabular-nums;
@@ -6526,7 +6527,6 @@ body:has([data-broadcast]) .site-shell {
 }
 .captain-draft-status[data-own-turn="true"] {
   border-color: var(--site-success);
-  border-inline-start-width: 4px;
   background: color-mix(in srgb, var(--site-success) 10%, var(--site-surface));
 }
 .captain-draft-status p {

@@ -614,7 +614,7 @@ html[data-appearance="retro-arcade"] .themed-site .information-banner {
   margin-right: 10px;
 }
 html[data-appearance="retro-arcade"] .themed-site .information-active {
-  border-left: 4px solid var(--arcade-neon);
+  border-color: var(--arcade-neon);
   background: var(--site-surface);
 }
 html[data-appearance="retro-arcade"] .themed-site .stage-scroll-drum::before {

@@ -91,7 +91,7 @@ html[data-appearance="glacier-blue"]
 html[data-appearance="glacier-blue"]
   .themed-site
   :is(.rules-desktop-contents, .rules-mobile-contents) {
-  border-left: 3px solid var(--site-accent);
+  border-color: color-mix(in srgb, var(--site-accent) 45%, var(--site-border));
 }
 html[data-appearance="glacier-blue"] .themed-site .settings-card {
   background: var(--site-surface);

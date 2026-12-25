@@ -53,26 +53,30 @@ export function HistoricalStaffHistory({
           {history.map((record) => {
             const tag = compact ? seasonTag(record.editionSlug) : null;
             return (
-              <li
-                className={`${styles.record} ${styles.staffRecord} ${compact ? styles.compactRecord : ""}`}
-                key={record.editionSlug}
-              >
-                <h3 className={compact ? styles.seasonHeading : undefined}>
-                  {tag && <span className={styles.seasonTag}>{tag}</span>}
-                  <Link
-                    href={`/tournaments/${record.editionSlug}/staff`}
-                    className="context-link"
-                  >
-                    {record.editionName}
-                  </Link>
-                </h3>
-                <div className={styles.experience}>
-                  {record.roles.map((role) => (
-                    <span className="badge" key={role}>
-                      {roleTitle(role)}
+              <li className={styles.staffRowItem} key={record.editionSlug}>
+                <Link
+                  href={`/tournaments/${record.editionSlug}/staff`}
+                  className={`${styles.record} ${styles.staffRecord} ${styles.staffRecordLink} ${compact ? styles.compactRecord : ""}`}
+                >
+                  <h3 className={compact ? styles.seasonHeading : undefined}>
+                    {tag && <span className={styles.seasonTag}>{tag}</span>}
+                    <span className={styles.staffEditionName}>
+                      {record.editionName}
                     </span>
-                  ))}
-                </div>
+                  </h3>
+                  <div className={styles.staffRecordTrailing}>
+                    <div className={styles.experience}>
+                      {record.roles.map((role) => (
+                        <span className="badge" key={role}>
+                          {roleTitle(role)}
+                        </span>
+                      ))}
+                    </div>
+                    <span className={styles.staffRowArrow} aria-hidden="true">
+                      →
+                    </span>
+                  </div>
+                </Link>
               </li>
             );
           })}
