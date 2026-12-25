@@ -12,10 +12,14 @@ export function ForceFixtureDelete({
   slug,
   fixtureId,
   onDeleted,
+  inline = false,
+  onCancel,
 }: {
   slug: string;
   fixtureId: string;
   onDeleted: () => void;
+  inline?: boolean;
+  onCancel?: () => void;
 }) {
   const tr = useAppTranslations(),
     router = useRouter(),
@@ -26,7 +30,7 @@ export function ForceFixtureDelete({
   const [preview, setPreview] = useState<FixtureForceDeletePreview | null>(
     null,
   );
-  const [loading, setLoading] = useState(false),
+  const [loading, setLoading] = useState(inline && !readOnly),
     [busy, setBusy] = useState(false);
   const [label, setLabel] = useState(""),
     [confirmed, setConfirmed] = useState(false),
@@ -39,8 +43,11 @@ export function ForceFixtureDelete({
     [],
   );
   useEffect(() => {
-    if (readOnly) dialog.current?.close();
-  }, [readOnly]);
+    if (readOnly) {
+      if (inline) onCancel?.();
+      else dialog.current?.close();
+    }
+  }, [inline, onCancel, readOnly]);
   async function load() {
     if (readOnly) return;
     const current = ++generation.current;
@@ -69,11 +76,41 @@ export function ForceFixtureDelete({
       if (current === generation.current) setLoading(false);
     }
   }
+  useEffect(() => {
+    if (!inline || readOnly) return;
+    const current = ++generation.current;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "preview_force_delete", fixtureId }),
+        });
+        const body = await response.json();
+        if (!active || current !== generation.current) return;
+        if (!response.ok) {
+          setError(body.error ?? "The action could not be completed.");
+          return;
+        }
+        setPreview(body);
+      } catch {
+        if (active && current === generation.current)
+          setError("The action could not be completed.");
+      } finally {
+        if (active && current === generation.current) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [inline, readOnly, endpoint, fixtureId]);
   function close() {
     if (busy) return;
     generation.current++;
     setLoading(false);
-    dialog.current?.close();
+    if (inline) onCancel?.();
+    else dialog.current?.close();
   }
   const canConfirm =
     !readOnly &&
@@ -112,7 +149,7 @@ export function ForceFixtureDelete({
         setError(body.error ?? "The action could not be completed.");
         return;
       }
-      dialog.current?.close();
+      if (!inline) dialog.current?.close();
       onDeleted();
       router.refresh();
     } catch {
@@ -125,6 +162,132 @@ export function ForceFixtureDelete({
       setBusy(false);
     }
   }
+  const content = (
+    <>
+      <div className="oclr-dialog-body">
+        {inline && (
+          <p id={`${id}-description`} className="small muted">
+            {tr(
+              "Remove this test fixture and its unapproved records. Approved results and bracket references remain protected. This cannot be undone from the interface; deletion evidence is retained in the audit log.",
+            )}
+          </p>
+        )}
+        {loading && <p role="status">{tr("Loading deletion preview…")}</p>}
+        {preview && (
+          <>
+            <h3>{preview.label}</h3>
+            <dl className="oclr-impact-grid">
+              {[
+                [
+                  tr("Referee session / events"),
+                  `${preview.counts.refereeSessions} / ${preview.counts.refereeEvents}`,
+                ],
+                [
+                  tr("MP imports / games"),
+                  `${preview.counts.imports} / ${preview.counts.games}`,
+                ],
+                [
+                  tr("Unapproved results / revisions"),
+                  `${preview.counts.results} / ${preview.counts.resultRevisions}`,
+                ],
+                [
+                  tr("Reconciliation records"),
+                  preview.counts.reconciliations,
+                ],
+                [
+                  tr("IRC bindings / commands"),
+                  `${preview.counts.connections} / ${preview.counts.commands}`,
+                ],
+                [
+                  tr("Referee / streaming / commentary assignments"),
+                  `${preview.counts.referees} / ${preview.counts.streams} / ${preview.counts.commentators}`,
+                ],
+                [tr("Statistics drafts"), preview.counts.statistics],
+              ].map(([itemLabel, value]) => (
+                <div key={itemLabel}>
+                  <dt>{itemLabel}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {preview.blocker ? (
+              <p role="alert" className="notice error-text">
+                {forceDeleteBlockerMessage(tr, preview.blocker)}
+              </p>
+            ) : (
+              <fieldset
+                disabled={busy || readOnly}
+                className="form-stack staff-readonly-fields"
+              >
+                <p className="oclr-dialog-warning">
+                  {tr(
+                    "Website IRC bindings and pending commands will be removed. Commands already sent to IRC cannot be recalled.",
+                  )}
+                </p>
+                <div className="oclr-dialog-card">
+                  <label className="field">
+                    <span>{tr("Type the fixture label to confirm")}</span>
+                    <input
+                      value={label}
+                      maxLength={100}
+                      autoComplete="off"
+                      onChange={(event) => setLabel(event.target.value)}
+                    />
+                  </label>
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={confirmed}
+                      onChange={(event) => setConfirmed(event.target.checked)}
+                    />
+                    <span>
+                      {tr(
+                        "I confirm this is test data and agree to remove its unapproved records.",
+                      )}
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+            )}
+          </>
+        )}
+        {error && (
+          <p role="alert" className="notice error-text">
+            {tr(error)}
+          </p>
+        )}
+      </div>
+      <footer className="actions oclr-dialog-footer oclr-dialog-footer--split">
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy || loading || readOnly}
+          onClick={() => void load()}
+        >
+          {tr("Reload deletion preview")}
+        </button>
+        <div className="oclr-dialog-footer-group">
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={close}
+          >
+            {inline ? tr("Back to editing") : tr("Cancel")}
+          </button>
+          <button
+            type="button"
+            className="destructive-action oclr-dialog-btn--danger"
+            disabled={!canConfirm}
+            onClick={() => void remove()}
+          >
+            {busy ? tr("Deleting…") : tr("Confirm force deletion")}
+          </button>
+        </div>
+      </footer>
+    </>
+  );
+  if (inline) return content;
   return (
     <>
       <button
@@ -188,120 +351,7 @@ export function ForceFixtureDelete({
             {"×"}
           </button>
         </header>
-        <div className="oclr-dialog-body">
-          {loading && <p role="status">{tr("Loading deletion preview…")}</p>}
-          {preview && (
-            <>
-              <h3>{preview.label}</h3>
-              <dl className="oclr-impact-grid">
-                {[
-                  [
-                    tr("Referee session / events"),
-                    `${preview.counts.refereeSessions} / ${preview.counts.refereeEvents}`,
-                  ],
-                  [
-                    tr("MP imports / games"),
-                    `${preview.counts.imports} / ${preview.counts.games}`,
-                  ],
-                  [
-                    tr("Unapproved results / revisions"),
-                    `${preview.counts.results} / ${preview.counts.resultRevisions}`,
-                  ],
-                  [
-                    tr("Reconciliation records"),
-                    preview.counts.reconciliations,
-                  ],
-                  [
-                    tr("IRC bindings / commands"),
-                    `${preview.counts.connections} / ${preview.counts.commands}`,
-                  ],
-                  [
-                    tr("Referee / streaming / commentary assignments"),
-                    `${preview.counts.referees} / ${preview.counts.streams} / ${preview.counts.commentators}`,
-                  ],
-                  [tr("Statistics drafts"), preview.counts.statistics],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {preview.blocker ? (
-                <p role="alert" className="notice error-text">
-                  {forceDeleteBlockerMessage(tr, preview.blocker)}
-                </p>
-              ) : (
-                <fieldset
-                  disabled={busy || readOnly}
-                  className="form-stack staff-readonly-fields"
-                >
-                  <p className="oclr-dialog-warning">
-                    {tr(
-                      "Website IRC bindings and pending commands will be removed. Commands already sent to IRC cannot be recalled.",
-                    )}
-                  </p>
-                  <div className="oclr-dialog-card">
-                    <label className="field">
-                      <span>{tr("Type the fixture label to confirm")}</span>
-                      <input
-                        value={label}
-                        maxLength={100}
-                        autoComplete="off"
-                        onChange={(event) => setLabel(event.target.value)}
-                      />
-                    </label>
-                    <label className="check-field">
-                      <input
-                        type="checkbox"
-                        checked={confirmed}
-                        onChange={(event) => setConfirmed(event.target.checked)}
-                      />
-                      <span>
-                        {tr(
-                          "I confirm this is test data and agree to remove its unapproved records.",
-                        )}
-                      </span>
-                    </label>
-                  </div>
-                </fieldset>
-              )}
-            </>
-          )}
-          {error && (
-            <p role="alert" className="notice error-text">
-              {tr(error)}
-            </p>
-          )}
-        </div>
-        <footer className="actions oclr-dialog-footer oclr-dialog-footer--split">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy || loading || readOnly}
-            onClick={() => void load()}
-          >
-            {tr("Reload deletion preview")}
-          </button>
-          <div className="oclr-dialog-footer-group">
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={close}
-            >
-              {tr("Cancel")}
-            </button>
-            <button
-              type="button"
-              className="destructive-action oclr-dialog-btn--danger"
-              disabled={!canConfirm}
-              onClick={() => void remove()}
-            >
-              {busy ? tr("Deleting…") : tr("Confirm force deletion")}
-            </button>
-          </div>
-        </footer>
+        {content}
       </dialog>
     </>
   );

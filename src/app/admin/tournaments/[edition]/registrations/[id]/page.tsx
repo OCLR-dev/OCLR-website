@@ -265,6 +265,38 @@ async function Issue271Page({
                 id={r.id}
                 status={r.status as "pending" | "deferred"}
                 updatedAt={r.updatedAt.toISOString()}
+                summary={{
+                  userId: r.userId,
+                  username,
+                  rankLabel: [
+                    stats?.globalRank != null && stats.globalRank > 0
+                      ? `#${number.format(stats.globalRank)}`
+                      : tr("Rank unavailable"),
+                    stats?.pp != null ? `${number.format(stats.pp)} PP` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                  eligibilityLabel: r.eligibilityVerification
+                    ? tr(
+                        r.eligibilityVerification.status === "pass"
+                          ? "Pass"
+                          : r.eligibilityVerification.status === "fail"
+                            ? "Does not meet"
+                            : r.eligibilityVerification.status ===
+                                "staff_override"
+                              ? "Staff override"
+                              : "Unable to verify",
+                      )
+                    : undefined,
+                  eligibilityTone:
+                    r.eligibilityVerification?.status === "pass"
+                      ? "ok"
+                      : r.eligibilityVerification?.status === "fail"
+                        ? "danger"
+                        : r.eligibilityVerification
+                          ? "warn"
+                          : undefined,
+                }}
               />
             )}
             <RegistrationRemoval

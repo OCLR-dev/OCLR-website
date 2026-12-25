@@ -1382,6 +1382,86 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   display: grid;
   gap: 0.45rem;
   min-width: 0;
+  min-height: 6.4rem;
+  align-content: start;
+}
+
+.mappool-preview-skeleton-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 0.78rem;
+  min-height: 6.25rem;
+  border-radius: 0.78rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+}
+
+.mappool-preview-skeleton-cover,
+.mappool-preview-skeleton-line,
+.mappool-preview-skeleton-chip {
+  display: block;
+  border-radius: 0.45rem;
+  background: linear-gradient(
+    90deg,
+    var(--site-raised) 25%,
+    color-mix(in srgb, var(--site-border) 55%, var(--site-raised)) 50%,
+    var(--site-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: mappool-preview-shimmer 1.3s ease-in-out infinite;
+}
+
+.mappool-preview-skeleton-cover {
+  width: 112px;
+  height: 64px;
+  border-radius: 0.52rem;
+}
+
+.mappool-preview-skeleton-body {
+  display: grid;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.mappool-preview-skeleton-line.is-title {
+  height: 0.9rem;
+  width: 72%;
+}
+
+.mappool-preview-skeleton-line.is-sub {
+  height: 0.72rem;
+  width: 48%;
+}
+
+.mappool-preview-skeleton-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mappool-preview-skeleton-chip {
+  height: 1.15rem;
+  width: 3.4rem;
+  border-radius: 999px;
+}
+
+@keyframes mappool-preview-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mappool-preview-skeleton-cover,
+  .mappool-preview-skeleton-line,
+  .mappool-preview-skeleton-chip {
+    animation: none;
+  }
 }
 
 .mappool-preview-loading {

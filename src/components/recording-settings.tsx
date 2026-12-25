@@ -55,7 +55,7 @@ export function PublicLinkSettings({
         description ??
         tr("This link appears on the public page. Clear the URL to remove it.")
       }
-      confirmLabel={tr("Save")}
+      confirmLabel={input.trim() ? tr("Save link") : tr("Remove link")}
       url={endpoint}
       payload={command(parsed.success ? parsed.data : null)}
       canConfirm={parsed.success && parsed.data !== savedUrl}
@@ -72,7 +72,9 @@ export function PublicLinkSettings({
           onChange={(event) => setInput(event.target.value)}
         />
       </label>
-      {!parsed.success && <p className="muted small">{invalidMessage}</p>}
+      <p className="muted small" style={{ minHeight: "1.35rem", margin: 0 }}>
+        {!parsed.success ? invalidMessage : "\u00A0"}
+      </p>
     </ConfirmMutation>
   );
 }

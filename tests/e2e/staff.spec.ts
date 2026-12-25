@@ -148,9 +148,17 @@ test.describe("staff registration review", () => {
     await expect(
       page.getByText("Private test answer", { exact: true }),
     ).toBeVisible();
-    await page.getByLabel("Decision", { exact: true }).selectOption("deferred");
-    await page.getByRole("button", { name: "Review decision" }).click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Decision", exact: true })
+      .getByRole("button", { name: "deferred", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Defer application", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Defer application", exact: true })
+      .click();
     await expect(page.locator("section .badge").first()).toHaveText("deferred");
     const ownStatus = await other.request.get(
       "http://127.0.0.1:3100/dashboard",
@@ -166,9 +174,17 @@ test.describe("staff registration review", () => {
         name: new RegExp(`Review Synthetic Player ${playerId}`),
       })
       .click();
-    await page.getByLabel("Decision", { exact: true }).selectOption("accepted");
-    await page.getByRole("button", { name: "Review decision" }).click();
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Decision", exact: true })
+      .getByRole("button", { name: "Accept", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Accept application", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Accept application", exact: true })
+      .click();
     await expect(page.locator("section .badge").first()).toHaveText("accepted");
     const csv = await context.request.get(
       `/api/admin/registrations/export?q=${playerId}`,

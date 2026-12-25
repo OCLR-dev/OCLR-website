@@ -40,8 +40,10 @@ async function post(context: BrowserContext, data: Record<string, unknown>) {
   expect(response.status(), await response.text()).toBe(200);
   return response.json();
 }
-async function confirm(page: Page) {
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+async function confirm(page: Page, actionLabel: string) {
+  await editor(page)
+    .getByRole("button", { name: actionLabel, exact: true })
+    .click();
 }
 
 test.describe("fixture editor snapshot recovery", () => {
@@ -194,17 +196,15 @@ test.describe("fixture editor snapshot recovery", () => {
       published: true,
       confirmed: true,
     });
-    await confirm(page);
+    await confirm(page, "Publish fixture");
     await expect(button(page, "Load latest fixture version")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Confirm", exact: true }),
-    ).toHaveCount(0);
+    await expect(button(page, "Back to editing")).toHaveCount(0);
     await button(page, "Load latest fixture version").click();
     await button(page, "Unpublish fixture").click();
     const saved = page.waitForResponse(
       (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
     );
-    await confirm(page);
+    await confirm(page, "Unpublish fixture");
     const response = await saved;
     expect(response.status()).toBe(200);
     expect(response.request().postDataJSON()).toMatchObject({
@@ -228,7 +228,7 @@ test.describe("fixture editor snapshot recovery", () => {
       },
     );
     expect(assigned.status()).toBe(200);
-    await confirm(page);
+    await confirm(page, "Delete fixture");
     await expect(button(page, "Load latest fixture version")).toBeVisible();
     await expect(button(page, "Delete fixture")).toBeDisabled();
     await button(page, "Load latest fixture version").click();
@@ -236,7 +236,7 @@ test.describe("fixture editor snapshot recovery", () => {
     const deleted = page.waitForResponse(
       (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
     );
-    await confirm(page);
+    await confirm(page, "Delete fixture");
     const response = await deleted;
     expect(response.status()).toBe(200);
     expect(response.request().postDataJSON()).toMatchObject({
@@ -300,7 +300,7 @@ test.describe("fixture editor snapshot recovery", () => {
     const denied = page.waitForResponse(
       (r) => r.url().endsWith(endpoint) && r.request().method() === "POST",
     );
-    await confirm(page);
+    await confirm(page, "Publish fixture");
     expect((await denied).status()).toBe(403);
     await expect(editor(page)).not.toBeVisible();
     const rows = await db().execute(

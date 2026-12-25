@@ -305,13 +305,22 @@ export function BeatmapPreview({
       aria-live="polite"
     >
       {!result && (
-        <p role="status" className="mappool-preview-loading">
-          <span className="mappool-preview-spinner" aria-hidden="true" />
-          <span>
+        <div role="status" className="mappool-preview-skeleton-card">
+          <span className="mappool-preview-skeleton-cover" aria-hidden="true" />
+          <div className="mappool-preview-skeleton-body" aria-hidden="true">
+            <span className="mappool-preview-skeleton-line is-title" />
+            <span className="mappool-preview-skeleton-line is-sub" />
+            <div className="mappool-preview-skeleton-chips">
+              <span className="mappool-preview-skeleton-chip" />
+              <span className="mappool-preview-skeleton-chip" />
+              <span className="mappool-preview-skeleton-chip" />
+            </div>
+          </div>
+          <span className="sr-only">
             {tr("Looking up beatmap ")}
             {id}…
           </span>
-        </p>
+        </div>
       )}
       {result?.error && (
         <div className="mappool-preview-error">

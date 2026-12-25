@@ -485,7 +485,11 @@ function MatchRecording({
                 ? tr("Edit match recording")
                 : tr("Add match recording")
             }
-            confirmLabel={tr("Save")}
+            confirmLabel={
+              canClear
+                ? tr("Remove recording URL")
+                : tr("Save recording URL")
+            }
             description={fixture.label}
             onOpen={() => setUrl(fixture.vodUrl ?? "")}
             url={`/api/admin/tournaments/${slug}/streaming/${fixture.id}`}
@@ -511,16 +515,13 @@ function MatchRecording({
                 onChange={(event) => setUrl(event.target.value)}
               />
             </label>
-            {url.trim() && !normalized.success && (
-              <p className="small muted">
-                {tr("Enter a valid HTTPS recording URL.")}
-              </p>
-            )}
-            {canClear && (
-              <p className="small muted">
-                {tr("Saving will remove the recording link.")}
-              </p>
-            )}
+            <p className="small muted" style={{ minHeight: "1.35rem", margin: 0 }}>
+              {url.trim() && !normalized.success
+                ? tr("Enter a valid HTTPS recording URL.")
+                : canClear
+                  ? tr("Saving will remove the recording link.")
+                  : "\u00A0"}
+            </p>
           </StreamingMutation>
         )}
       </div>

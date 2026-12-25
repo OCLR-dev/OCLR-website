@@ -43,6 +43,8 @@ import { TimeZonePicker } from "./time-zone-picker";
 import { ZonedDateInput } from "./zoned-date-input";
 import { MatchAutoApproval } from "./match-auto-approval";
 import { ConfirmMutation } from "./confirm-mutation";
+import { jsonMutationRequest } from "./json-mutation-request";
+import { usePendingRefresh } from "./use-pending-refresh";
 import { RefreshAt } from "./refresh-at";
 import { FixtureFilterChip, FixtureRoundToggle } from "./fixture-controls";
 import controls from "./fixture-controls.module.css";
@@ -638,7 +640,18 @@ export function FixtureManager({
   const [bulkPublishMode, setBulkPublishMode] = useState(false);
   const [selectedPublishIds, setSelectedPublishIds] = useState<string[]>([]);
   const createButton = useRef<HTMLButtonElement>(null);
+  const publishTrigger = useRef<HTMLButtonElement>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
+  const forceDeleteTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<Fixture | "new" | null>(null);
+  const [dialogStep, setDialogStep] = useState<
+    "edit" | "publish" | "delete" | "force_delete"
+  >("edit");
+  const [stepPending, setStepPending] = useState(false);
+  const [stepError, setStepError] = useState("");
+  const { refreshing: stepRefreshing, refresh: refreshFixtures } =
+    usePendingRefresh();
+  const stepBusy = stepPending || stepRefreshing;
   // Keep the opened snapshot (and its draft) until the operator explicitly reloads.
   // A refresh supplies current props but deliberately preserves this local state.
   const latest =
@@ -652,6 +665,8 @@ export function FixtureManager({
       latest.version !== editing.version ||
       latest.assignmentRevision !== editing.assignmentRevision),
   );
+  const activeDialogStep =
+    stale || readOnly || !data.canManage ? "edit" : dialogStep;
   const recoveryNotice = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (stale) recoveryNotice.current?.focus();
@@ -806,7 +821,83 @@ export function FixtureManager({
 
   function open(fixture: Fixture | "new") {
     setEditing(fixture);
+    setDialogStep("edit");
+    setStepError("");
     editor.current?.showModal();
+  }
+
+  function closeEditor() {
+    setDialogStep("edit");
+    setStepError("");
+    editor.current?.close();
+    setEditing(null);
+  }
+
+  function returnToEdit(from: "publish" | "delete" | "force_delete") {
+    if (stepBusy) return;
+    setDialogStep("edit");
+    setStepError("");
+    const ref =
+      from === "publish"
+        ? publishTrigger
+        : from === "delete"
+          ? deleteTrigger
+          : forceDeleteTrigger;
+    requestAnimationFrame(() => ref.current?.focus());
+  }
+
+  async function runFixtureStep(kind: "publish" | "delete") {
+    if (
+      !editing ||
+      editing === "new" ||
+      readOnly ||
+      !data.canManage ||
+      stale ||
+      stepBusy
+    )
+      return;
+    setStepPending(true);
+    setStepError("");
+    try {
+      const payload =
+        kind === "publish"
+          ? {
+              action: "publish",
+              fixtureId: editing.id,
+              expectedVersion: editing.version,
+              published: !editing.publishedAt,
+              confirmed: true,
+            }
+          : {
+              action: "delete",
+              fixtureId: editing.id,
+              expectedVersion: editing.version,
+              expectedAssignmentRevision: editing.assignmentRevision,
+              confirmed: true,
+            };
+      const response = await jsonMutationRequest(
+        `/api/admin/tournaments/${slug}/matches`,
+        payload,
+      );
+      if (!response.ok) {
+        const result = await response.json();
+        setStepError(result.error ?? "The action could not be completed.");
+        refreshFixtures();
+        return;
+      }
+      closeEditor();
+      if (kind === "delete") {
+        setNotice(tr("Fixture deleted."));
+        requestAnimationFrame(() => createButton.current?.focus());
+      }
+      refreshFixtures();
+    } catch {
+      setStepError(
+        "Connection interrupted. Refresh to check the saved state before retrying.",
+      );
+    } finally {
+      setStepPending(false);
+    }
   }
   function card(f: Fixture) {
     const round = roundById.get(f.roundId);
@@ -1735,7 +1826,9 @@ export function FixtureManager({
                 description={tr(
                   "Selected fixtures will become visible on the public schedule and bracket.",
                 )}
-                confirmLabel={tr("Publish")}
+                confirmLabel={tr("Publish {value0} fixtures", {
+                  value0: selectedPublishFixtures.length,
+                })}
                 canConfirm={
                   selectedPublishFixtures.length > 0 && !overBulkPublishLimit
                 }
@@ -1942,235 +2035,343 @@ export function FixtureManager({
       {viewManagement && (
         <>
           <dialog
-            className="fixture-editor-dialog oclr-dialog oclr-dialog--xl"
+            className={
+              activeDialogStep === "delete" ||
+              activeDialogStep === "force_delete"
+                ? "fixture-editor-dialog oclr-dialog oclr-dialog--xl oclr-dialog--danger"
+                : "fixture-editor-dialog oclr-dialog oclr-dialog--xl"
+            }
             ref={editor}
             aria-labelledby={`${id}-editor`}
+            onCancel={(event) => {
+              if (stepBusy) {
+                event.preventDefault();
+                return;
+              }
+              if (activeDialogStep !== "edit") {
+                event.preventDefault();
+                returnToEdit(activeDialogStep);
+              }
+            }}
+            onClose={() => {
+              setDialogStep("edit");
+              setStepError("");
+              setEditing(null);
+            }}
           >
+            {stepBusy && <LoadingRegion />}
             <header className="oclr-dialog-header" aria-busy={navigating}>
               <div className="oclr-dialog-title-stack">
                 <div className="fixture-dlg-header-row">
                   <h2 id={`${id}-editor`}>
-                    {editing === "new"
-                      ? tr("Create a fixture")
-                      : editing?.label}
+                    {activeDialogStep === "publish" &&
+                    editing &&
+                    editing !== "new"
+                      ? editing.publishedAt
+                        ? tr("Withdraw fixture publication?")
+                        : tr("Publish fixture schedule?")
+                      : activeDialogStep === "delete" &&
+                          editing &&
+                          editing !== "new"
+                        ? tr("Delete fixture {label}?", {
+                            label: editing.label,
+                          })
+                        : activeDialogStep === "force_delete"
+                          ? tr("Force delete test fixture")
+                          : editing === "new"
+                            ? tr("Create a fixture")
+                            : editing?.label}
                   </h2>
-                  {editing && editing !== "new" && (
-                    <span
-                      className="fixture-dlg-pub-pill"
-                      data-live={Boolean(editing.publishedAt) || undefined}
-                    >
-                      {editing.publishedAt
-                        ? tr("Published")
-                        : tr("Private draft")}
-                    </span>
-                  )}
+                  {activeDialogStep === "edit" &&
+                    editing &&
+                    editing !== "new" && (
+                      <span
+                        className="fixture-dlg-pub-pill"
+                        data-live={Boolean(editing.publishedAt) || undefined}
+                      >
+                        {editing.publishedAt
+                          ? tr("Published")
+                          : tr("Private draft")}
+                      </span>
+                    )}
                 </div>
-                <p className="oclr-dialog-subtitle">
-                  {editing === "new"
-                    ? tr(
-                        "Configure round, sides, schedule, and mappool; new fixtures start as private drafts.",
-                      )
-                    : tr(
-                        "Amend matchup sides, schedule, and mappool settings.",
-                      )}
-                </p>
+                {activeDialogStep === "edit" && editing === "new" && (
+                  <p className="oclr-dialog-subtitle">
+                    {tr("New fixtures start as private drafts.")}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
                 className="secondary oclr-dialog-close"
                 aria-label={tr("Close")}
-                onClick={() => editor.current?.close()}
+                disabled={stepBusy}
+                onClick={() => {
+                  if (activeDialogStep !== "edit")
+                    returnToEdit(activeDialogStep);
+                  else closeEditor();
+                }}
               >
                 {"×"}
               </button>
             </header>
             {editing && (
-              <FixtureForm
-                key={
-                  editing === "new"
-                    ? "new"
-                    : `${editing.id}-${editing.version}-${editing.assignmentRevision}`
-                }
-                slug={slug}
-                data={data}
-                fixture={
-                  editing === "new"
-                    ? undefined
-                    : !stale && latest
-                      ? latest
-                      : editing
-                }
-                readOnly={readOnly || !data.canManage || stale}
-                onCancel={() => {
-                  editor.current?.close();
-                  setEditing(null);
-                }}
-                onSaved={() => {
-                  editor.current?.close();
-                  setEditing(null);
-                }}
-                topSlot={
+              <>
+                {activeDialogStep === "publish" && editing !== "new" && (
                   <>
-                    {stale && (
-                      <div
-                        className="fixture-stale-alert"
-                        role="alert"
-                        tabIndex={-1}
-                        ref={recoveryNotice}
-                      >
-                        <p>
-                          {latest
-                            ? tr(
-                                "This fixture has changed. Your unsaved draft is still shown. Copy any changes you want to keep before loading the latest version; loading it will discard this draft.",
-                              )
-                            : tr("This fixture is no longer available.")}
-                        </p>
-                        {latest && (
-                          <button
-                            type="button"
-                            className="secondary fixture-stale-btn"
-                            disabled={readOnly || !data.canManage}
-                            onClick={() => setEditing(latest)}
-                          >
-                            {tr("Load latest fixture version")}
-                          </button>
+                    <div className="oclr-dialog-body">
+                      <p className="small muted">
+                        {tr(
+                          "This controls fixture visibility. Scores still require a separately approved and published result.",
                         )}
-                      </div>
-                    )}
-                    {editing !== "new" && (
-                      <StaffReadOnlyContext
-                        value={readOnly || !data.canManage || stale}
+                      </p>
+                      {stepError && (
+                        <p role="alert" className="notice error-text">
+                          {tr(stepError)}
+                        </p>
+                      )}
+                    </div>
+                    <footer className="actions oclr-dialog-footer">
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={stepBusy}
+                        onClick={() => returnToEdit("publish")}
                       >
-                        <div className="fixture-dlg-visibility">
-                          <div className="fixture-dlg-visibility-copy">
-                            <strong>
+                        {tr("Back to editing")}
+                      </button>
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={
+                          stepBusy || readOnly || !data.canManage || stale
+                        }
+                        onClick={() => void runFixtureStep("publish")}
+                      >
+                        {editing.publishedAt
+                          ? tr("Unpublish fixture")
+                          : tr("Publish fixture")}
+                      </button>
+                    </footer>
+                  </>
+                )}
+                {activeDialogStep === "delete" && editing !== "new" && (
+                  <>
+                    <div className="oclr-dialog-body">
+                      <p className="small muted">
+                        {tr(
+                          "Delete an incorrect, unused setup fixture and its referee assignments. Match records, results and bracket dependencies cannot be deleted. This is separate from cancelling a match.",
+                        )}
+                      </p>
+                      <dl className="detail-list">
+                        <div>
+                          <dt>{tr("Round")}</dt>
+                          <dd>
+                            {
+                              data.rounds.find(
+                                (r) => r.round.id === editing.roundId,
+                              )?.round.name
+                            }
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{tr("Teams")}</dt>
+                          <dd>
+                            {fixtureSlot(data, editing, "home").label}
+                            {" · "}
+                            {fixtureSlot(data, editing, "away").label}
+                          </dd>
+                        </div>
+                      </dl>
+                      {stepError && (
+                        <p role="alert" className="notice error-text">
+                          {tr(stepError)}
+                        </p>
+                      )}
+                    </div>
+                    <footer className="actions oclr-dialog-footer">
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={stepBusy}
+                        onClick={() => returnToEdit("delete")}
+                      >
+                        {tr("Back to editing")}
+                      </button>
+                      <button
+                        type="button"
+                        className="destructive-action oclr-dialog-btn--danger"
+                        disabled={
+                          stepBusy ||
+                          readOnly ||
+                          !data.canManage ||
+                          stale ||
+                          Boolean(editing.publishedAt)
+                        }
+                        onClick={() => void runFixtureStep("delete")}
+                      >
+                        {tr("Delete fixture")}
+                      </button>
+                    </footer>
+                  </>
+                )}
+                {activeDialogStep === "force_delete" && editing !== "new" && (
+                  <StaffReadOnlyContext
+                    value={readOnly || !data.canManage || stale}
+                  >
+                    <ForceFixtureDelete
+                      inline
+                      key={editing.id}
+                      slug={slug}
+                      fixtureId={editing.id}
+                      onCancel={() => returnToEdit("force_delete")}
+                      onDeleted={() => {
+                        closeEditor();
+                        setNotice(tr("Fixture deleted."));
+                        requestAnimationFrame(() =>
+                          createButton.current?.focus(),
+                        );
+                      }}
+                    />
+                  </StaffReadOnlyContext>
+                )}
+                <div hidden={activeDialogStep !== "edit"}>
+                  <FixtureForm
+                    key={
+                      editing === "new"
+                        ? "new"
+                        : `${editing.id}-${editing.version}-${editing.assignmentRevision}`
+                    }
+                    slug={slug}
+                    data={data}
+                    fixture={
+                      editing === "new"
+                        ? undefined
+                        : !stale && latest
+                          ? latest
+                          : editing
+                    }
+                    readOnly={readOnly || !data.canManage || stale}
+                    onCancel={closeEditor}
+                    onSaved={closeEditor}
+                    topSlot={
+                      <>
+                        {stale && (
+                          <div
+                            className="fixture-stale-alert"
+                            role="alert"
+                            tabIndex={-1}
+                            ref={recoveryNotice}
+                          >
+                            <p>
+                              {latest
+                                ? tr(
+                                    "This fixture has changed. Your unsaved draft is still shown. Copy any changes you want to keep before loading the latest version; loading it will discard this draft.",
+                                  )
+                                : tr("This fixture is no longer available.")}
+                            </p>
+                            {latest && (
+                              <button
+                                type="button"
+                                className="secondary fixture-stale-btn"
+                                disabled={readOnly || !data.canManage}
+                                onClick={() => {
+                                  setDialogStep("edit");
+                                  setStepError("");
+                                  setEditing(latest);
+                                }}
+                              >
+                                {tr("Load latest fixture version")}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {editing !== "new" && (
+                          <div className="fixture-dlg-visibility">
+                            <div className="fixture-dlg-visibility-copy">
+                              <strong>
+                                {editing.publishedAt
+                                  ? tr("Published on schedule")
+                                  : tr("Private draft")}
+                              </strong>
+                              {editing.publishedAt && (
+                                <p className="small muted">
+                                  {tr(
+                                    "Saved changes update this public fixture immediately.",
+                                  )}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              ref={publishTrigger}
+                              type="button"
+                              className="secondary"
+                              disabled={readOnly || !data.canManage || stale}
+                              onClick={() => {
+                                setStepError("");
+                                setDialogStep("publish");
+                              }}
+                            >
                               {editing.publishedAt
-                                ? tr("Published on schedule")
-                                : tr("Private draft")}
-                            </strong>
+                                ? tr("Unpublish fixture")
+                                : tr("Publish fixture")}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    }
+                    bottomSlot={
+                      editing !== "new" ? (
+                        <div className="fixture-dlg-danger fixture-delete-section">
+                          <div className="fixture-dlg-danger-copy">
+                            <strong>{tr("Delete fixture")}</strong>
                             <p className="small muted">
                               {editing.publishedAt
                                 ? tr(
-                                    "Saved changes update this public fixture immediately.",
+                                    "Unpublish this fixture before deleting it from the schedule.",
                                   )
-                                : tr("Changes are private until publication.")}
+                                : tr(
+                                    "Delete an incorrect, unused setup fixture and its referee assignments.",
+                                  )}
                             </p>
                           </div>
-                          <ConfirmMutation
-                            label={
-                              editing.publishedAt
-                                ? tr("Unpublish fixture")
-                                : tr("Publish fixture")
-                            }
-                            title={
-                              editing.publishedAt
-                                ? tr("Withdraw fixture publication?")
-                                : tr("Publish fixture schedule?")
-                            }
-                            description={tr(
-                              "This controls fixture visibility. Scores still require a separately approved and published result.",
-                            )}
-                            url={`/api/admin/tournaments/${slug}/matches`}
-                            payload={{
-                              action: "publish",
-                              fixtureId: editing.id,
-                              expectedVersion: editing.version,
-                              published: !editing.publishedAt,
-                              confirmed: true,
-                            }}
-                            onSuccess={() => {
-                              editor.current?.close();
-                              setEditing(null);
-                            }}
-                          />
+                          <div className="fixture-dlg-danger-actions">
+                            <button
+                              ref={deleteTrigger}
+                              type="button"
+                              className="secondary destructive-action"
+                              disabled={
+                                readOnly ||
+                                !data.canManage ||
+                                stale ||
+                                Boolean(editing.publishedAt)
+                              }
+                              onClick={() => {
+                                setStepError("");
+                                setDialogStep("delete");
+                              }}
+                            >
+                              {tr("Delete fixture")}
+                            </button>
+                            <button
+                              ref={forceDeleteTrigger}
+                              type="button"
+                              className="secondary destructive-action"
+                              disabled={readOnly || !data.canManage || stale}
+                              onClick={() => {
+                                setStepError("");
+                                setDialogStep("force_delete");
+                              }}
+                            >
+                              {tr("Force delete test fixture")}
+                            </button>
+                          </div>
                         </div>
-                      </StaffReadOnlyContext>
-                    )}
-                  </>
-                }
-                bottomSlot={
-                  editing !== "new" ? (
-                    <div className="fixture-dlg-danger fixture-delete-section">
-                      <div className="fixture-dlg-danger-copy">
-                        <strong>{tr("Delete fixture")}</strong>
-                        <p className="small muted">
-                          {editing.publishedAt
-                            ? tr(
-                                "Unpublish this fixture before deleting it from the schedule.",
-                              )
-                            : tr(
-                                "Delete an incorrect, unused setup fixture and its referee assignments.",
-                              )}
-                        </p>
-                      </div>
-                      <div className="fixture-dlg-danger-actions">
-                        <ConfirmMutation
-                          label={tr("Delete fixture")}
-                          className="secondary destructive-action"
-                          title={tr("Delete fixture {label}?", {
-                            label: editing.label,
-                          })}
-                          description={tr(
-                            "Delete an incorrect, unused setup fixture and its referee assignments. Match records, results and bracket dependencies cannot be deleted. This is separate from cancelling a match.",
-                          )}
-                          disabled={Boolean(editing.publishedAt)}
-                          url={`/api/admin/tournaments/${slug}/matches`}
-                          payload={{
-                            action: "delete",
-                            fixtureId: editing.id,
-                            expectedVersion: editing.version,
-                            expectedAssignmentRevision:
-                              editing.assignmentRevision,
-                            confirmed: true,
-                          }}
-                          onSuccess={() => {
-                            editor.current?.close();
-                            setEditing(null);
-                            setNotice(tr("Fixture deleted."));
-                            requestAnimationFrame(() =>
-                              createButton.current?.focus(),
-                            );
-                          }}
-                        >
-                          <dl className="detail-list">
-                            <div>
-                              <dt>{tr("Round")}</dt>
-                              <dd>
-                                {
-                                  data.rounds.find(
-                                    (r) => r.round.id === editing.roundId,
-                                  )?.round.name
-                                }
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>{tr("Teams")}</dt>
-                              <dd>
-                                {fixtureSlot(data, editing, "home").label}
-                                {" · "}
-                                {fixtureSlot(data, editing, "away").label}
-                              </dd>
-                            </div>
-                          </dl>
-                        </ConfirmMutation>
-                        <ForceFixtureDelete
-                          key={editing.id}
-                          slug={slug}
-                          fixtureId={editing.id}
-                          onDeleted={() => {
-                            editor.current?.close();
-                            setEditing(null);
-                            setNotice(tr("Fixture deleted."));
-                            requestAnimationFrame(() =>
-                              createButton.current?.focus(),
-                            );
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ) : null
-                }
-              />
+                      ) : null
+                    }
+                  />
+                </div>
+              </>
             )}
           </dialog>
         </>

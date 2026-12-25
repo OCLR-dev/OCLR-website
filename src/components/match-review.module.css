@@ -99,6 +99,77 @@
   color: var(--mr-warn-ink);
 }
 
+.decisionSummary {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.decisionScoreRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.72rem;
+  border-radius: 0.62rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+}
+
+.decisionTeam {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: var(--text-small);
+}
+
+.decisionTeam[data-side="home"] {
+  padding-inline-start: 0.45rem;
+  border-inline-start: 3px solid var(--schedule-red, #c8345d);
+}
+
+.decisionTeam[data-side="away"] {
+  justify-self: end;
+  justify-content: flex-end;
+  padding-inline-end: 0.45rem;
+  border-inline-end: 3px solid var(--schedule-blue, #2474c2);
+  text-align: end;
+}
+
+.decisionTeam strong {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.decisionTeam[data-winner="true"] strong {
+  font-weight: 850;
+}
+
+.decisionWinnerTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.06rem 0.42rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--site-success) 14%, var(--site-surface));
+  border: 1px solid color-mix(in srgb, var(--site-success) 38%, var(--site-border));
+  color: var(--site-success);
+  font-size: var(--text-label);
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.decisionScore {
+  font-size: 1.05rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  padding: 0.14rem 0.56rem;
+  border-radius: 0.48rem;
+  border: 1px solid var(--site-border);
+  background: var(--site-surface);
+  white-space: nowrap;
+}
+
 .navigation,
 .links,
 .staffSummary,

@@ -172,7 +172,7 @@ function DeleteSelection({
               "This permanently deletes the listed fixtures and their referee assignments. Rounds and group matches are kept.",
             )}
             disabled={!selected.length || overLimit || !!dependent}
-            confirmLabel={tr("Delete")}
+            confirmLabel={label}
             url={url}
             payload={{
               action: "delete_knockout",

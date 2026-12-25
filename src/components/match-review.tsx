@@ -1980,12 +1980,54 @@ function ResultActions({
               )}
             </div>
           ) : (
-            <span
-              className={styles.statusPill}
-              data-tone={pending ? "warn" : "ok"}
-            >
-              {badge}
-            </span>
+            <div className={styles.decisionSummary}>
+              <span
+                className={styles.statusPill}
+                data-tone={pending ? "warn" : "ok"}
+              >
+                {badge}
+              </span>
+              {current?.proposal && (
+                <div className={styles.decisionScoreRow}>
+                  <span
+                    className={styles.decisionTeam}
+                    data-side="home"
+                    data-winner={
+                      current.proposal.series.winnerTeamId ===
+                        context.teams[0].id || undefined
+                    }
+                  >
+                    <strong>{context.teams[0].name}</strong>
+                    {current.proposal.series.winnerTeamId ===
+                      context.teams[0].id && (
+                      <span className={styles.decisionWinnerTag}>
+                        {tr("Winner")}
+                      </span>
+                    )}
+                  </span>
+                  <strong className={styles.decisionScore}>
+                    {current.proposal.series.homeWins} :{" "}
+                    {current.proposal.series.awayWins}
+                  </strong>
+                  <span
+                    className={styles.decisionTeam}
+                    data-side="away"
+                    data-winner={
+                      current.proposal.series.winnerTeamId ===
+                        context.teams[1].id || undefined
+                    }
+                  >
+                    <strong>{context.teams[1].name}</strong>
+                    {current.proposal.series.winnerTeamId ===
+                      context.teams[1].id && (
+                      <span className={styles.decisionWinnerTag}>
+                        {tr("Winner")}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
           {!current?.proposal ? (
             <p className="muted">{tr("Result details are unavailable.")}</p>

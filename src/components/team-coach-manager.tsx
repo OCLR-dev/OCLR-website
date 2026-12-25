@@ -110,7 +110,7 @@ export function TeamCoachManager({
             destructive
             title={tr("Remove coach {name}", { name: removing.username })}
             description={coachNotice}
-            confirmLabel={tr("Remove")}
+            confirmLabel={tr("Remove coach")}
             onCancel={() => setRemoveId(null)}
             onConfirm={() => {
               setRemoveId(null);
