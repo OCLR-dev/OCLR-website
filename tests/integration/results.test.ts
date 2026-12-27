@@ -2893,6 +2893,100 @@ describe.skipIf(!url)(
       });
       expect(JSON.stringify(released)).not.toContain(score.evidence);
     });
+    it("fills a published supplemental slot once without rewriting evidence or republishing", async () => {
+      source = await makeSource(false, 0, true);
+      vi.mocked(fetchMatchSource).mockResolvedValue(source);
+      let view = await imported();
+      const game = source.games[1];
+      const osuId = view.context.teams[0].members.find(
+        (member) => !game.scores.some((s) => s.osuId === member.osuId),
+      )!.osuId;
+      const score = {
+        gameId: game.id,
+        osuId,
+        total: 150,
+        team: "blue",
+        mods: ["NF"],
+        slot: null,
+        passed: true,
+        combo: 400,
+        accuracy: 0.98,
+        evidence: "Synthetic referee evidence",
+      };
+      view = (
+        await resultCommand(referee, "test-cup", fixtureId, {
+          ...base(view),
+          action: "add_draft_score",
+          importId: view.importId,
+          score,
+        })
+      ).review;
+      view = (
+        await resultCommand(referee, "test-cup", fixtureId, submission(view))
+      ).review;
+      const fill = () => ({
+        ...base(view),
+        action: "fill_supplement_slot",
+        revision: 1,
+        gameId: game.id,
+        osuId,
+        slot: 7,
+      });
+      const run = (payload: unknown) =>
+        resultCommand(admin, "test-cup", fixtureId, payload);
+      await expect(run(fill())).rejects.toMatchObject({ status: 409 });
+      view = await published(await approved(view));
+      const before = await publicFixture("test-cup", fixtureId);
+      const original = await db().select().from(resultRevisions);
+      const messages = await db().select().from(discordResultDeliveries);
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, fill()),
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(run({ ...fill(), slot: 0 })).rejects.toMatchObject({
+        status: 409,
+      });
+      await expect(run({ ...fill(), slot: 16 })).rejects.toMatchObject({
+        status: 400,
+      });
+      await expect(
+        run({ ...fill(), osuId: game.scores[0].osuId }),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(run({ ...fill(), revision: 2 })).rejects.toMatchObject({
+        status: 409,
+      });
+      const payload = fill();
+      const saved = await run(payload);
+      expect(saved.publicChanged).toBe(true);
+      expect(saved.review.current?.proposal?.scoreSupplement?.scores).toEqual([
+        { ...score, slot: 7 },
+      ]);
+      view = (await run(payload)).review;
+      expect(view.published).toEqual(saved.review.published);
+      await expect(
+        run({ ...payload, requestKey: randomUUID() }),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(run({ ...fill(), slot: 8 })).rejects.toMatchObject({
+        status: 409,
+      });
+      const after = await publicFixture("test-cup", fixtureId);
+      const updated = before!.details!.games[1].scores.find(
+        (s) => s.osuId === osuId,
+      )!;
+      expect(updated.slot).toBeNull();
+      updated.slot = 7;
+      expect(after).toEqual(before);
+      expect(await db().select().from(resultRevisions)).toEqual(original);
+      expect(view.source).toEqual(source);
+      expect(await db().select().from(discordResultDeliveries)).toEqual(
+        messages,
+      );
+      expect(
+        await db()
+          .select()
+          .from(resultAuditEvents)
+          .where(eq(resultAuditEvents.action, "result_fill_supplement_slot")),
+      ).toHaveLength(1);
+    });
     it("releases a missing player's score only through a reviewed replacement and keeps the MP import intact", async () => {
       source = await makeSource(false, 0, true);
       vi.mocked(fetchMatchSource).mockResolvedValue(source);

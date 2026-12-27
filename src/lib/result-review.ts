@@ -25,7 +25,10 @@ import {
 } from "./match-score-supplement";
 import { readScoreDraft } from "./result-score-draft";
 import { compareMatchSources } from "./match-source";
-import { approvedResultMpSource } from "./result-mp-evidence";
+import {
+  approvedResultMpSource,
+  withSupplementSlots,
+} from "./result-mp-evidence";
 import { readLatestIrcConnection, savedIrcRoomId } from "./referee-irc-reads";
 import { previewRefereeResult } from "./referee-result";
 import {
@@ -190,6 +193,13 @@ async function databaseMatchReview(
           };
         }
       }
+      if (published?.proposal)
+        published.proposal = await withSupplementSlots(
+          tx,
+          fixtureId,
+          published.revision,
+          published.proposal,
+        );
       const publishedMp =
         published?.proposal &&
         context.canRecord &&

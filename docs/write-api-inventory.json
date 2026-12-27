@@ -665,6 +665,7 @@
           "auto_approve",
           "add_draft_score",
           "remove_draft_score",
+          "fill_supplement_slot",
           "submit_score_supplement",
           "submit",
           "submit_referee",
@@ -679,6 +680,7 @@
         ],
         "consumers": [
           "src/components/match-review.tsx",
+          "src/components/match-review-score-supplement.tsx",
           "src/components/discord-result-repost.tsx",
           "src/components/match-auto-approval.tsx"
         ]

@@ -256,7 +256,12 @@ MP submission and Admin review. Saving alone never publishes a result.
 Use **Supplement player score** in the approval workspace to submit one missing
 player score for a completed game in a published match with saved MP evidence.
 Select the player from a published match roster and record the referee evidence.
-An unknown lobby slot can be left empty. Duplicate players and occupied slots
+Enter the lobby slot as displayed in the game (1–16), or leave it empty if
+unknown. On a published supplemental score with no slot, an Admin can use
+**Add lobby slot** in the result overview. It appears immediately and is
+recorded separately from the original MP and approved proposal. This does
+not republish the result or change scores, progression or notifications.
+Duplicate players and occupied slots
 are rejected. The published result stays visible while the supplement awaits
 Admin approval. Published score tables identify the supplemental row. Staff
 evidence and the original MP import are retained separately. MP-reviewed

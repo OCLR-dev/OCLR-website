@@ -35605,7 +35605,7 @@
       "post": {
         "operationId": "changeMatchResult",
         "summary": "Review, supplement, approve, publish, update bans, withdraw or void a result",
-        "description": "Submitting and supplementing scores require record_results. Add or remove draft scores on the current MP import before submission. Draft scores require manual MP review. A post-publication supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results, approve_results and publish_results. It verifies the first result against the official MP and current referee record, then approves it and immediately publishes it if the fixture is public. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Automatic review, publication and void require explicit acknowledgement of progression effects.",
+        "description": "Submitting and supplementing scores require record_results. Add or remove draft scores on the current MP import before submission. Draft scores require manual MP review. A post-publication supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. fill_supplement_slot requires approve_results and publish_results and fills an empty supplemental slot on the current published revision. The API uses zero-based slots (0–15). Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results, approve_results and publish_results. It verifies the first result against the official MP and current referee record, then approves it and immediately publishes it if the fixture is public. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Automatic review, publication and void require explicit acknowledgement of progression effects.",
         "security": [
           {
             "browserSession": []
@@ -35945,6 +35945,66 @@
                       "importId",
                       "gameId",
                       "osuId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "expectedFixtureVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "fill_supplement_slot"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "gameId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "osuId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "slot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 15
+                      }
+                    },
+                    "required": [
+                      "requestKey",
+                      "expectedVersion",
+                      "expectedFixtureVersion",
+                      "confirmed",
+                      "action",
+                      "revision",
+                      "gameId",
+                      "osuId",
+                      "slot"
                     ],
                     "additionalProperties": false
                   },

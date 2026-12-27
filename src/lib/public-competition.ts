@@ -53,7 +53,7 @@ import {
   refereePicksMatchGames,
   type RefereeOrders,
 } from "./referee-model";
-import { publishedMpEvidence } from "./result-mp-evidence";
+import { publishedMpEvidence, withSupplementSlots } from "./result-mp-evidence";
 import { z } from "zod";
 import type {
   PublicTeam,
@@ -695,7 +695,12 @@ async function databasePublicFixture(
           }
         : undefined;
     const played = reviewedMatchDetails(
-      proposal.data,
+      await withSupplementSlots(
+        tx,
+        fixtureId,
+        fixture.result.revision,
+        proposal.data,
+      ),
       games,
       fixture.result.mpId,
       fixture.result.revision,
