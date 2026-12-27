@@ -5,6 +5,7 @@ import { useAppTranslations } from "@/i18n/shared";
 import {
   supplementalMatchScoreSchema,
   type MatchGame,
+  type SupplementalMatchScore,
 } from "@/lib/match-model";
 import type { MatchReview } from "@/lib/result-review";
 import { ConfirmMutation } from "./confirm-mutation";
@@ -28,6 +29,88 @@ const emptyScore = {
   evidence: "",
 };
 const optionalNumber = (value: string) => (value === "" ? null : Number(value));
+
+// The public match table numbers slots 1–16. MP data and the API use 0–15.
+function lobbySlot(value: string) {
+  return value === "" ? null : Number(value) - 1;
+}
+
+function FillSupplementSlot({
+  data,
+  url,
+  score,
+  player,
+}: {
+  data: MatchReview;
+  url: string;
+  score: SupplementalMatchScore;
+  player: string;
+}) {
+  const tr = useAppTranslations();
+  const [value, setValue] = useState("");
+  const [requestKey, setKey] = useState(() => crypto.randomUUID());
+  const { fixture, result, canApprove } = data.context;
+  if (
+    !canApprove ||
+    !fixture.publishedAt ||
+    fixture.status === "cancelled" ||
+    result?.state !== "approved" ||
+    result.currentRevision !== result.publishedRevision ||
+    result.publishedRevision !== data.published?.revision ||
+    score.slot !== null
+  )
+    return null;
+  const slot = lobbySlot(value);
+  return (
+    <ConfirmMutation
+      className={`secondary ${styles.supplementBtn}`}
+      label={tr("Add lobby slot")}
+      title={tr("Add lobby slot")}
+      description={tr(
+        "The slot will appear immediately on the public score table.",
+      )}
+      confirmLabel={tr("Save lobby slot")}
+      canConfirm={
+        slot !== null &&
+        supplementalMatchScoreSchema.shape.slot.safeParse(slot).success
+      }
+      payload={{
+        action: "fill_supplement_slot",
+        requestKey,
+        confirmed: true,
+        expectedVersion: result.version,
+        expectedFixtureVersion: fixture.version,
+        revision: result.publishedRevision,
+        gameId: score.gameId,
+        osuId: score.osuId,
+        slot,
+      }}
+      url={url}
+    >
+      <div className="form-stack">
+        <strong>
+          {player} · {tr("Game {value0}", { value0: score.gameId })} ·{" "}
+          {score.total.toLocaleString(tr.locale)}
+        </strong>
+        <label className="field">
+          {tr("Lobby slot (1–16)")}
+          <input
+            type="number"
+            min={1}
+            max={16}
+            step={1}
+            required
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setKey(crypto.randomUUID());
+            }}
+          />
+        </label>
+      </div>
+    </ConfirmMutation>
+  );
+}
 
 export function MatchScoreSupplement({
   data,
@@ -84,7 +167,7 @@ export function MatchScoreSupplement({
     osuId: Number(draft.osuId),
     total: optionalNumber(draft.total),
     team: draft.team,
-    slot: optionalNumber(draft.slot),
+    slot: lobbySlot(draft.slot),
     accuracy: accuracy === null ? null : accuracy / 100,
     combo: optionalNumber(draft.combo),
     passed: draft.passed === "" ? null : draft.passed === "passed",
@@ -140,7 +223,7 @@ export function MatchScoreSupplement({
       {label}
       <input
         type="number"
-        min="0"
+        min={field === "slot" ? 1 : 0}
         max={max}
         step={step}
         required={field === "total"}
@@ -177,10 +260,7 @@ export function MatchScoreSupplement({
                   <div className={styles.supplementCardHead}>
                     <div className={styles.supplementIdentity}>
                       <strong>{player?.username ?? score.osuId}</strong>
-                      <span
-                        className={styles.sideTag}
-                        data-side={score.team}
-                      >
+                      <span className={styles.sideTag} data-side={score.team}>
                         {score.team === "red"
                           ? tr("Red team")
                           : tr("Blue team")}
@@ -212,7 +292,8 @@ export function MatchScoreSupplement({
                   <div className={styles.supplementMetrics}>
                     <span>{tr("Game {value0}", { value0: score.gameId })}</span>
                     <span>
-                      {tr("Lobby slot")} {score.slot ?? "—"}
+                      {tr("Lobby slot")}{" "}
+                      {score.slot === null ? "—" : score.slot + 1}
                     </span>
                     <span>
                       {tr("Accuracy")}{" "}
@@ -237,6 +318,14 @@ export function MatchScoreSupplement({
                     </span>
                   </div>
                   <p className={styles.supplementEvidence}>{score.evidence}</p>
+                  {!game && score.slot === null && (
+                    <FillSupplementSlot
+                      data={data}
+                      url={url}
+                      score={score}
+                      player={player?.username ?? String(score.osuId)}
+                    />
+                  )}
                   {game && canPropose && (
                     <ConfirmMutation
                       className={styles.dangerBtn}
@@ -373,7 +462,7 @@ export function MatchScoreSupplement({
                   <option value="blue">{tr("Blue team")}</option>
                 </select>
               </label>
-              {numberField("slot", tr("Lobby slot"), 15)}
+              {numberField("slot", tr("Lobby slot (1–16)"), 16)}
               <div className={`field ${styles.supplementModsField}`}>
                 <span>{tr("Mods")}</span>
                 <ModPillPicker

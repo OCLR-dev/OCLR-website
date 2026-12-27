@@ -484,6 +484,37 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     );
   });
 
+  it("offers a missing slot only to admins and displays one-based lobby positions", () => {
+    const data = publishedReview();
+    const supplement = {
+      baseRevision: null,
+      sourceImportId: data.importId!,
+      sourceFingerprint: source.fingerprint,
+      scores: [
+        {
+          gameId: 5001,
+          osuId: 201,
+          team: "blue" as const,
+          slot: null as number | null,
+          mods: ["NF"],
+          combo: null,
+          accuracy: null,
+          passed: true,
+          total: 1234,
+          evidence: "Synthetic score",
+        },
+      ],
+    };
+    data.published!.proposal!.scoreSupplement = supplement;
+    expect(renderOverview(data)).not.toContain("Add lobby slot");
+    data.context.canApprove = true;
+    expect(renderOverview(data)).toContain("Add lobby slot");
+    supplement.scores[0].slot = 7;
+    const html = renderOverview(data);
+    expect(html).toContain("Lobby slot 8");
+    expect(html).not.toContain("Add lobby slot");
+  });
+
   it("opens the published overview for a referee with re-review but no admin controls", () => {
     const data = publishedReview();
     const html = renderOverview(data);

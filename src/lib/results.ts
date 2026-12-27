@@ -70,7 +70,10 @@ import { gameHash } from "./referee-mp-model";
 import { savedRefereeLinks } from "./referee-reconciliation";
 import { storeMatchImport } from "./result-import";
 import { readScoreDraft } from "./result-score-draft";
-import { approvedResultMpSource } from "./result-mp-evidence";
+import {
+  approvedResultMpSource,
+  withSupplementSlots,
+} from "./result-mp-evidence";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
 
@@ -322,7 +325,12 @@ async function supplementalScoreProposal(
       "A published match with saved multiplayer evidence is required.",
     );
 
-  const previous = parsed.data;
+  const previous = await withSupplementSlots(
+    tx,
+    fixtureId,
+    baseRevision,
+    parsed.data,
+  );
   const source = checkedStoredMatchSource(record.source, record.fingerprint);
   if (
     (previous.scoreSupplement &&
@@ -738,6 +746,7 @@ async function executeResultCommand(
         : "approve_results";
   await assertCapability(actor, capability, slug);
   const requiresPublishGrant =
+    command.action === "fill_supplement_slot" ||
     command.action === "approve_publish" ||
     (command.action === "auto_approve" && !trigger);
   if (requiresPublishGrant)
@@ -765,7 +774,7 @@ async function executeResultCommand(
       return false;
     autoReview = await fetchAutoReview(review, command, trigger);
   }
-  let publishedBansChanged = false;
+  let publishedMetadataChanged = false;
   try {
     await db().transaction(async (tx) => {
       let c = command;
@@ -1313,6 +1322,68 @@ async function executeResultCommand(
           sourceFingerprint: p.sourceFingerprint,
           series: p.series,
         };
+      } else if (c.action === "fill_supplement_slot") {
+        if (
+          !context.fixture.publishedAt ||
+          context.fixture.status === "cancelled" ||
+          state.state !== "approved" ||
+          state.currentRevision !== c.revision ||
+          state.publishedRevision !== c.revision ||
+          !state.publishedAt
+        )
+          throw new HttpError(
+            409,
+            "Refresh the current published result before adding a lobby slot.",
+          );
+        const [revision] = await tx
+          .select({ proposal: resultRevisions.proposal })
+          .from(resultRevisions)
+          .where(
+            and(
+              eq(resultRevisions.fixtureId, fixtureId),
+              eq(resultRevisions.revision, c.revision),
+            ),
+          );
+        const parsed = reviewedResultSchema.safeParse(revision?.proposal);
+        const record = await approvedResultMpSource(tx, fixtureId, c.revision);
+        if (
+          !record ||
+          !parsed.success ||
+          parsed.data.scoreSupplement?.sourceImportId !== record.id ||
+          parsed.data.scoreSupplement.sourceFingerprint !== record.fingerprint
+        )
+          throw new HttpError(409, "The proposal's source changed.");
+        const source = checkedStoredMatchSource(
+          record.source,
+          record.fingerprint,
+        );
+        const proposal = await withSupplementSlots(
+          tx,
+          fixtureId,
+          c.revision,
+          parsed.data,
+        );
+        const scores = proposal.scoreSupplement!.scores;
+        const { gameId, osuId, slot } = c;
+        const target = scores.find(
+          (s) => s.gameId === gameId && s.osuId === osuId,
+        );
+        if (!target || target.slot !== null)
+          throw new HttpError(
+            409,
+            "Select a supplemental score with no recorded lobby slot.",
+          );
+        validateScoreSupplements(
+          source.games,
+          proposal,
+          scores.map((s) => (s === target ? { ...s, slot } : s)),
+        );
+        await tx
+          .update(matchResults)
+          .set({ version: state.version + 1 })
+          .where(eq(matchResults.fixtureId, fixtureId));
+        detail = { revision: c.revision, gameId, osuId, slot };
+        publishedMetadataChanged = true;
       } else if (c.action === "update_bans") {
         if (state.publishedRevision)
           await assertCapability(actor, "publish_results", slug, tx);
@@ -1373,7 +1444,7 @@ async function executeResultCommand(
           .update(matchResults)
           .set({ version: state.version + 1 })
           .where(eq(matchResults.fixtureId, fixtureId));
-        publishedBansChanged = state.publishedRevision === c.revision;
+        publishedMetadataChanged = state.publishedRevision === c.revision;
         detail = {
           revision: c.revision,
           beforeBans: previousBans ?? [],
@@ -1486,5 +1557,5 @@ async function executeResultCommand(
       );
     throw error;
   }
-  return publicationChanged || publishedBansChanged;
+  return publicationChanged || publishedMetadataChanged;
 }
