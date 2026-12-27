@@ -48,8 +48,9 @@ import {
 } from "./match-model";
 import { changeMatchResultWrite } from "./match-result-write-contracts";
 import {
-  applyScoreSupplements,
   validateScoreSupplements,
+  validateGameScores,
+  withDraftScores,
 } from "./match-score-supplement";
 import { previewMatch, previewNewMpReview } from "./match-scoring";
 import { checkedStoredMatchSource, compareMatchSources } from "./match-source";
@@ -68,6 +69,7 @@ import { lockRefereeIrc } from "./referee-irc-transaction";
 import { gameHash } from "./referee-mp-model";
 import { savedRefereeLinks } from "./referee-reconciliation";
 import { storeMatchImport } from "./result-import";
+import { readScoreDraft } from "./result-score-draft";
 import { approvedResultMpSource } from "./result-mp-evidence";
 import { previewRefereeResult } from "./referee-result";
 import { readRefereeWorkspace } from "./referee-workspace";
@@ -174,7 +176,20 @@ function proposalFrom(
   useRoundRules = false,
   bans?: readonly MatchBan[],
   newMpReview = false,
+  draft?: { importId: string; scores: SupplementalMatchScore[] },
 ): ReviewedResult {
+  const snapshot = proposalContext(context);
+  if (draft) {
+    const included = new Set(
+      decisions.filter((d) => d.included).map((d) => d.gameId),
+    );
+    validateGameScores(
+      source.games.filter((g) => included.has(g.id)),
+      snapshot,
+      draft.scores,
+    );
+    source = withDraftScores(source, draft.scores);
+  }
   const exhibitionMp = context.round.stage === "exhibition" && !useRoundRules;
   const preview = newMpReview
     ? previewNewMpReview(source, context, decisions)
@@ -195,7 +210,17 @@ function proposalFrom(
     ...(!exhibitionMp && context.exDeclarations.some((p) => p.exMode)
       ? { exDeclarations: context.exDeclarations }
       : {}),
-    ...proposalContext(context),
+    ...snapshot,
+    ...(draft
+      ? {
+          scoreSupplement: {
+            baseRevision: null,
+            sourceImportId: draft.importId,
+            sourceFingerprint: source.fingerprint,
+            scores: draft.scores,
+          },
+        }
+      : {}),
     rulesSnapshot: exhibitionMp
       ? null
       : scoringRulesSchema.parse(context.round.scoringRules),
@@ -325,12 +350,7 @@ async function supplementalScoreProposal(
       }
     : proposalFrom(
         context,
-        {
-          ...source,
-          games: source.games.map((game) =>
-            applyScoreSupplements(game, scores),
-          ),
-        },
+        withDraftScores(source, scores),
         previous.decisions,
         previous.publicNote,
         previous.rulesSnapshot !== null,
@@ -350,6 +370,39 @@ async function supplementalScoreProposal(
   };
 }
 
+async function reviewImport(
+  tx: Pick<ReturnType<typeof db>, "select">,
+  fixtureId: string,
+  importId: string,
+  latestImportId: string | null,
+) {
+  const [record] = await tx
+    .select()
+    .from(matchImports)
+    .where(
+      and(eq(matchImports.id, importId), eq(matchImports.fixtureId, fixtureId)),
+    );
+  if (!record) throw new HttpError(404, "Import not found for this fixture.");
+  if (record.id !== latestImportId) {
+    // A saved referee-room snapshot is not on the review pointer yet.
+    // Adopt it only when it is still the newest import for this fixture.
+    const [newest] = await tx
+      .select({ id: matchImports.id })
+      .from(matchImports)
+      .where(eq(matchImports.fixtureId, fixtureId))
+      .orderBy(desc(matchImports.createdAt), desc(matchImports.id))
+      .limit(1);
+    if (newest?.id !== record.id)
+      throw new HttpError(
+        409,
+        "The upstream source changed. Review the latest import explicitly.",
+      );
+  }
+  const source = checkedStoredMatchSource(record.source, record.fingerprint);
+
+  return { record, source };
+}
+
 type ResultRequest = ReturnType<typeof changeMatchResultWrite.request.parse>;
 
 // Resolve a saved room server-side. Never hold the fixture or IRC lock during
@@ -360,6 +413,11 @@ async function fetchAutoReview(
   trigger?: CompletionTrigger,
 ) {
   const { fixture, result, round } = review.context;
+  if (review.draftScores?.length)
+    throw new HttpError(
+      409,
+      "Review the draft scores in the MP review before submitting.",
+    );
   if (
     fixture.version !== command.expectedFixtureVersion ||
     (result?.version ?? 0) !== command.expectedVersion ||
@@ -667,6 +725,8 @@ async function executeResultCommand(
   const approver = automatic ? SYSTEM_RESULT_APPROVER : actor.osuId;
   const capability =
     automatic ||
+    command.action === "add_draft_score" ||
+    command.action === "remove_draft_score" ||
     command.action === "submit" ||
     command.action === "submit_referee" ||
     command.action === "submit_score_supplement"
@@ -760,7 +820,8 @@ async function executeResultCommand(
       let state = context.result;
       if (
         !state &&
-        (c.action === "submit" ||
+        (c.action === "add_draft_score" ||
+          c.action === "submit" ||
           c.action === "submit_referee" ||
           c.action === "auto_approve") &&
         c.expectedVersion === 0 &&
@@ -782,6 +843,18 @@ async function executeResultCommand(
         );
       const before = { ...state };
       let detail: Record<string, unknown> = {};
+      const draftScores = await readScoreDraft(tx, fixtureId, state);
+      if (
+        draftScores.length &&
+        (c.action === "auto_approve" ||
+          c.action === "submit_referee" ||
+          c.action === "update_bans" ||
+          c.action === "void")
+      )
+        throw new HttpError(
+          409,
+          "Review the draft scores in the MP review before submitting.",
+        );
       if (c.action === "auto_approve") {
         if (
           !autoReview ||
@@ -819,7 +892,49 @@ async function executeResultCommand(
         context.round?.stage === "knockout"
           ? await prepareNextMatchNotices(tx, slug)
           : undefined;
-      if (
+      if (c.action === "add_draft_score" || c.action === "remove_draft_score") {
+        if (
+          context.fixture.openExhibition ||
+          context.fixture.status === "cancelled" ||
+          state.state !== "draft" ||
+          state.publishedRevision !== null ||
+          (state.latestImportId && state.latestImportId !== c.importId)
+        )
+          throw new HttpError(
+            409,
+            "Refresh the current MP draft before supplementing a score.",
+          );
+        const { source } = await reviewImport(
+          tx,
+          fixtureId,
+          c.importId,
+          state.latestImportId,
+        );
+        const target = c.action === "add_draft_score" ? c.score : c;
+        const next =
+          c.action === "add_draft_score"
+            ? [...draftScores, c.score]
+            : draftScores.filter(
+                (s) => s.gameId !== target.gameId || s.osuId !== target.osuId,
+              );
+        if (next.length === draftScores.length || next.length > 3000)
+          throw new HttpError(
+            409,
+            "Refresh the current MP draft before supplementing a score.",
+          );
+        if (c.action === "add_draft_score")
+          validateGameScores(source.games, proposalContext(context), next);
+        await tx
+          .update(matchResults)
+          .set({ latestImportId: c.importId, version: state.version + 1 })
+          .where(eq(matchResults.fixtureId, fixtureId));
+        detail = {
+          importId: c.importId,
+          gameId: target.gameId,
+          osuId: target.osuId,
+          draftScores: next,
+        };
+      } else if (
         c.action === "submit" ||
         c.action === "submit_referee" ||
         c.action === "submit_score_supplement"
@@ -862,37 +977,18 @@ async function executeResultCommand(
               400,
               "Confirm the approved scoring rules before submitting.",
             );
-          const [record] = await tx
-            .select()
-            .from(matchImports)
-            .where(
-              and(
-                eq(matchImports.id, c.importId),
-                eq(matchImports.fixtureId, fixtureId),
-              ),
+          if (draftScores.length && c.importId !== state.latestImportId)
+            throw new HttpError(
+              409,
+              "The upstream source changed. Review the latest import explicitly.",
             );
-          if (!record)
-            throw new HttpError(404, "Import not found for this fixture.");
-          if (record.id !== state.latestImportId) {
-            // A saved referee-room snapshot is not on the review pointer yet.
-            // Adopt it only when it is still the newest import for this fixture.
-            const [newest] = await tx
-              .select({ id: matchImports.id })
-              .from(matchImports)
-              .where(eq(matchImports.fixtureId, fixtureId))
-              .orderBy(desc(matchImports.createdAt), desc(matchImports.id))
-              .limit(1);
-            if (newest?.id !== record.id)
-              throw new HttpError(
-                409,
-                "The upstream source changed. Review the latest import explicitly.",
-              );
-            adoptImportId = record.id;
-          }
-          const source = checkedStoredMatchSource(
-            record.source,
-            record.fingerprint,
+          const { record, source } = await reviewImport(
+            tx,
+            fixtureId,
+            c.importId,
+            state.latestImportId,
           );
+          if (state.latestImportId !== record.id) adoptImportId = record.id;
           const includedIds = new Set(
             c.decisions
               .filter((d) => d.included)
@@ -915,6 +1011,9 @@ async function executeResultCommand(
             false,
             submittedBans,
             true,
+            draftScores.length
+              ? { importId: record.id, scores: draftScores }
+              : undefined,
           );
           importId = record.id;
         }
@@ -978,7 +1077,7 @@ async function executeResultCommand(
           (proposal.data.referee
             ? revision.importId !== null
             : !revision.importId ||
-              (!proposal.data.scoreSupplement &&
+              (proposal.data.scoreSupplement?.baseRevision == null &&
                 revision.importId !== state.latestImportId))
         )
           throw new HttpError(
@@ -1001,7 +1100,7 @@ async function executeResultCommand(
             "Fixture, mappool or scoring rules changed after review. Submit a fresh proposal.",
           );
         let reconstructed: ReviewedResult;
-        if (p.scoreSupplement) {
+        if (p.scoreSupplement?.baseRevision != null) {
           const { baseRevision, scores } = p.scoreSupplement;
           if (
             baseRevision >= c.revision ||
@@ -1056,6 +1155,10 @@ async function executeResultCommand(
             p.publicNote,
             p.rulesSnapshot !== null,
             p.bans,
+            !!p.scoreSupplement,
+            p.scoreSupplement
+              ? { importId: sourceRecord.id, scores: p.scoreSupplement.scores }
+              : undefined,
           );
         }
         if (

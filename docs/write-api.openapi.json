@@ -9746,14 +9746,25 @@
           "revisions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Readb6fa30bfecb5"
+              "$ref": "#/components/schemas/Read33bacf57509f"
             }
           },
           "current": {
-            "$ref": "#/components/schemas/Read1f3498cde7ee"
+            "$ref": "#/components/schemas/Readaf3443cd4d66"
           },
           "published": {
-            "$ref": "#/components/schemas/Read1f3498cde7ee"
+            "$ref": "#/components/schemas/Readaf3443cd4d66"
+          },
+          "draftScores": {
+            "anyOf": [
+              {
+                "type": "null",
+                "x-oclr-undefined": true
+              },
+              {
+                "$ref": "#/components/schemas/Reada35a93e67571"
+              }
+            ]
           },
           "scoreSupplementGames": {
             "anyOf": [
@@ -10659,11 +10670,11 @@
           "additionalProperties": false
         }
       },
-      "Readb6fa30bfecb5": {
+      "Read33bacf57509f": {
         "type": "object",
         "properties": {
           "proposal": {
-            "$ref": "#/components/schemas/Reade84ef05c83cc"
+            "$ref": "#/components/schemas/Read9c92deb443ad"
           },
           "fixtureId": {
             "type": "string"
@@ -10735,17 +10746,17 @@
         ],
         "additionalProperties": false
       },
-      "Reade84ef05c83cc": {
+      "Read9c92deb443ad": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Read563112ae3962"
+            "$ref": "#/components/schemas/Read68925f98d3c6"
           }
         ]
       },
-      "Read563112ae3962": {
+      "Read68925f98d3c6": {
         "type": "object",
         "properties": {
           "schemaVersion": {
@@ -10829,7 +10840,7 @@
             "$ref": "#/components/schemas/Read398c4afb2a22"
           },
           "scoreSupplement": {
-            "$ref": "#/components/schemas/Readb0834aa3d576"
+            "$ref": "#/components/schemas/Read08f3dfa92b0d"
           },
           "referee": {
             "$ref": "#/components/schemas/Readcb996c5a9ea6"
@@ -11194,22 +11205,29 @@
           }
         ]
       },
-      "Readb0834aa3d576": {
+      "Read08f3dfa92b0d": {
         "anyOf": [
           {
             "type": "null",
             "x-oclr-undefined": true
           },
           {
-            "$ref": "#/components/schemas/Readf8fc1ff91100"
+            "$ref": "#/components/schemas/Readf25daad8e9a0"
           }
         ]
       },
-      "Readf8fc1ff91100": {
+      "Readf25daad8e9a0": {
         "type": "object",
         "properties": {
           "baseRevision": {
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number"
+              }
+            ]
           },
           "sourceImportId": {
             "type": "string"
@@ -11358,13 +11376,13 @@
         ],
         "additionalProperties": false
       },
-      "Read1f3498cde7ee": {
+      "Readaf3443cd4d66": {
         "anyOf": [
           {
             "type": "null"
           },
           {
-            "$ref": "#/components/schemas/Readb6fa30bfecb5"
+            "$ref": "#/components/schemas/Read33bacf57509f"
           }
         ]
       },
@@ -35587,7 +35605,7 @@
       "post": {
         "operationId": "changeMatchResult",
         "summary": "Review, supplement, approve, publish, update bans, withdraw or void a result",
-        "description": "Submitting and proposing a supplemental score require record_results. A supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results, approve_results and publish_results. It verifies the first result against the official MP and current referee record, then approves it and immediately publishes it if the fixture is public. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Automatic review, publication and void require explicit acknowledgement of progression effects.",
+        "description": "Submitting and supplementing scores require record_results. Add or remove draft scores on the current MP import before submission. Draft scores require manual MP review. A post-publication supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results, approve_results and publish_results. It verifies the first result against the official MP and current referee record, then approves it and immediately publishes it if the fixture is public. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Automatic review, publication and void require explicit acknowledgement of progression effects.",
         "security": [
           {
             "browserSession": []
@@ -35675,6 +35693,258 @@
                       "confirmed",
                       "action",
                       "progressionAcknowledged"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "expectedFixtureVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "add_draft_score"
+                      },
+                      "importId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "score": {
+                        "type": "object",
+                        "properties": {
+                          "osuId": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "total": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "team": {
+                            "type": "string",
+                            "enum": [
+                              "blue",
+                              "red"
+                            ]
+                          },
+                          "slot": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 15
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "passed": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          "mods": {
+                            "maxItems": 16,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^(?:[A-Z][A-Z0-9]{1,3}|[1-9]K)$"
+                            }
+                          },
+                          "accuracy": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "combo": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "hitCounts": {
+                            "type": "object",
+                            "properties": {
+                              "great": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "ok": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "meh": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "miss": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "great",
+                              "ok",
+                              "meh",
+                              "miss"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "gameId": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "evidence": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1000
+                          }
+                        },
+                        "required": [
+                          "osuId",
+                          "total",
+                          "team",
+                          "slot",
+                          "passed",
+                          "mods",
+                          "accuracy",
+                          "combo",
+                          "gameId",
+                          "evidence"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "requestKey",
+                      "expectedVersion",
+                      "expectedFixtureVersion",
+                      "confirmed",
+                      "action",
+                      "importId",
+                      "score"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestKey": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "expectedFixtureVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "remove_draft_score"
+                      },
+                      "importId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "gameId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "osuId": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "requestKey",
+                      "expectedVersion",
+                      "expectedFixtureVersion",
+                      "confirmed",
+                      "action",
+                      "importId",
+                      "gameId",
+                      "osuId"
                     ],
                     "additionalProperties": false
                   },

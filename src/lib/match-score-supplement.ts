@@ -2,6 +2,7 @@ import { HttpError } from "./http-error";
 import type {
   MatchGame,
   MatchScore,
+  MatchSource,
   ReviewedResult,
   SupplementalMatchScore,
 } from "./match-model";
@@ -56,18 +57,38 @@ export function validateScoreSupplements(
   proposal: ReviewedResult,
   scores: readonly SupplementalMatchScore[],
 ) {
-  const eligible = scoreSupplementGames(games, proposal);
+  validateGameScores(scoreSupplementGames(games, proposal), proposal, scores);
+}
+
+export function withDraftScores(
+  source: MatchSource,
+  scores: readonly SupplementalMatchScore[] = [],
+) {
+  if (!scores.length) return source;
+  return {
+    ...source,
+    games: source.games.map((game) => applyScoreSupplements(game, scores)),
+  };
+}
+
+export function validateGameScores(
+  eligible: readonly MatchGame[],
+  proposal: {
+    rosterSnapshot: ReviewedResult["rosterSnapshot"];
+    teamIds: readonly string[];
+  },
+  scores: readonly SupplementalMatchScore[],
+) {
   for (const gameId of new Set(scores.map((score) => score.gameId))) {
     const game = eligible.find((entry) => entry.id === gameId);
-    if (!game)
-      throw new HttpError(
-        400,
-        "Select a completed game in the published result.",
-      );
+    if (!game?.endTime || game.beatmapId === null || !game.scores.length)
+      throw new HttpError(400, "Select a completed game with recorded scores.");
 
+    const additions = scores.filter((score) => score.gameId === gameId);
+    const merged = applyScoreSupplements(game, additions);
     const slots = new Set(game.scores.map((score) => score.slot));
     const players = new Set(game.scores.map((score) => score.osuId));
-    for (const score of scores.filter((entry) => entry.gameId === gameId)) {
+    for (const score of additions) {
       const teams = proposal.rosterSnapshot.filter((roster) =>
         roster.osuIds.includes(score.osuId),
       );
@@ -87,7 +108,7 @@ export function validateScoreSupplements(
           409,
           "This lobby slot already has a score in the game.",
         );
-      const inconsistentSide = game.scores.some((row) => {
+      const inconsistentSide = merged.scores.some((row) => {
         if (!row.osuId || (row.team !== "red" && row.team !== "blue"))
           return false;
         const matchedTeam = proposal.rosterSnapshot.filter((roster) =>
@@ -106,7 +127,6 @@ export function validateScoreSupplements(
       if (score.slot !== null) slots.add(score.slot);
       players.add(score.osuId);
     }
-    const merged = applyScoreSupplements(game, scores);
     if (
       merged.scores.length > 64 ||
       ["red", "blue"].some(

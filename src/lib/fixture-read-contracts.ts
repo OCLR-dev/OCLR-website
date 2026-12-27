@@ -12,6 +12,7 @@ import type {
   MatchImportPreview,
   MatchSource,
   ReviewedResult,
+  SupplementalMatchScore,
 } from "./match-model";
 import type { RefereeResultReview } from "./referee-result";
 import type { RefereeSettings } from "./referee-commands";
@@ -152,6 +153,7 @@ export type MatchReview<
   revisions: ResultRevision[];
   current: ResultRevision | null;
   published: ResultRevision | null;
+  draftScores?: SupplementalMatchScore[];
   scoreSupplementGames?: {
     gameId: number;
     title: string | null;

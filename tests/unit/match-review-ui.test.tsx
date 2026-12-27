@@ -234,6 +234,39 @@ describe("MatchReviewPanel streamlined workflow and Free Mod review", () => {
     expect(bluePickerMatch![1]).not.toContain('data-mod-code="FL"');
   });
 
+  it("offers only missing roster members and recalculates the private MP preview after saving", () => {
+    const data = baseReview();
+    data.context.teams[1].members.push({ osuId: 202, username: "BlueTwo" });
+    const render = () =>
+      renderToStaticMarkup(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <MatchReviewPanel slug="s11" data={data} />
+        </NextIntlClientProvider>,
+      );
+    const before = render();
+    expect(before).toContain('<option value="202">BlueTwo</option>');
+    expect(before).not.toContain('<option value="201">BlueOne</option>');
+    data.draftScores = [
+      {
+        gameId: 5001,
+        osuId: 202,
+        total: 200000,
+        team: "blue",
+        mods: ["HR"],
+        accuracy: null,
+        passed: true,
+        combo: null,
+        slot: null,
+        evidence: "Private draft evidence",
+      },
+    ];
+    const after = render();
+    expect(after).toContain("940,000");
+    expect(after).toContain("Private draft evidence");
+    expect(after).toContain("Remove draft score");
+    expect(after).not.toContain('<option value="202">BlueTwo</option>');
+  });
+
   it("renders Traditional Chinese labels for auto-check and Free Mod review", () => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale="zh-Hant" messages={zhHant} timeZone="UTC">

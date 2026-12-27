@@ -244,6 +244,15 @@ Every import is fingerprinted and immutable. Identical imports reuse stored game
 
 Submitting creates a numbered immutable revision containing source, roster, pool and scoring-rule evidence, plus per-game attribution confidence and player/team evidence. Only Admins can manually approve, reject, withdraw or publish. The normal final action is **Approve & publish result**, after reviewing dependencies; approved private revisions can also be explicitly published. Approval reserves the included game IDs within the edition and permanently freezes the associated mappool. Publication requires an approved result and a published fixture. In the manual workflow, an Admin confirms publication. An import or a submitted proposal alone never publishes a score. A correction follows the same review/approval/publication sequence. The old published revision remains authoritative until its replacement is explicitly published. Unpublishing withholds the public result; withdrawal also releases game claims, preserving all source/revision/audit history and inventing no forfeit. Active reports must be withdrawn before changing fixture identity; fixtures with approved history require a replacement for structural changes, preserving historical snapshots; scoring corrections receive a new policy release automatically and never rewrite saved approved snapshots. Unchanged scoring, standings and group-assignment saves retain their existing policy identifiers. Ordinary views show workflow states; technical identifiers remain in protected audit/provenance details. Published tournament Rules identifiers remain explicit because players acknowledge those releases.
 
+Before submitting an MP result, expand a completed game in **Game review** and
+choose **Supplement player score**. Select the missing roster member, enter
+the score, lobby color, Mods and staff evidence, then save the draft. The
+preview recalculates using the recorded and supplemental scores together.
+Remove an incorrect draft before replacing it or excluding the game. Refreshing
+the MP preserves drafts on unchanged games. If a supplemented game changed,
+remove its draft before importing the updated source. Drafts require manual
+MP submission and Admin review. Saving alone never publishes a result.
+
 Use **Supplement player score** in the approval workspace to submit one missing
 player score for a completed game in a published match with saved MP evidence.
 Select the player from a published match roster and record the referee evidence.

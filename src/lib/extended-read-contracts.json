@@ -185,6 +185,12 @@
         { "$ref": "#/$defs/Read3034cf1e7c69" }
       ]
     },
+    "Read08f3dfa92b0d": {
+      "anyOf": [
+        { "type": "null", "x-oclr-undefined": true },
+        { "$ref": "#/$defs/Readf25daad8e9a0" }
+      ]
+    },
     "Read092c377124f4": {
       "type": "object",
       "properties": {
@@ -879,9 +885,6 @@
       ],
       "additionalProperties": false
     },
-    "Read1f3498cde7ee": {
-      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Readb6fa30bfecb5" }]
-    },
     "Read1f938af86459": {
       "type": "array",
       "items": { "$ref": "#/$defs/Read82bf7dd414f3" }
@@ -1144,6 +1147,41 @@
         "fetchedAt",
         "base",
         "variants"
+      ],
+      "additionalProperties": false
+    },
+    "Read33bacf57509f": {
+      "type": "object",
+      "properties": {
+        "proposal": { "$ref": "#/$defs/Read9c92deb443ad" },
+        "fixtureId": { "type": "string" },
+        "revision": { "type": "number" },
+        "importId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "reason": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "createdBy": { "type": "number" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "x-oclr-date": true
+        },
+        "approvedBy": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+        "approvedAt": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "format": "date-time", "x-oclr-date": true }
+          ]
+        }
+      },
+      "required": [
+        "proposal",
+        "fixtureId",
+        "revision",
+        "importId",
+        "reason",
+        "createdBy",
+        "createdAt",
+        "approvedBy",
+        "approvedAt"
       ],
       "additionalProperties": false
     },
@@ -1651,67 +1689,6 @@
       "required": ["teamId", "wins", "losses", "mapsWon", "mapsLost"],
       "additionalProperties": false
     },
-    "Read563112ae3962": {
-      "type": "object",
-      "properties": {
-        "schemaVersion": { "type": "number", "const": 1 },
-        "fixtureVersion": { "type": "number" },
-        "roundId": { "type": "string" },
-        "poolVersion": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "poolSnapshot": { "$ref": "#/$defs/Read4e7529ac2a29" },
-        "teamIds": {
-          "type": "array",
-          "prefixItems": [{ "type": "string" }, { "type": "string" }],
-          "items": false,
-          "minItems": 2,
-          "maxItems": 2
-        },
-        "rosterSnapshot": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "teamId": { "type": "string" },
-              "osuIds": { "type": "array", "items": { "type": "number" } }
-            },
-            "required": ["teamId", "osuIds"],
-            "additionalProperties": false
-          }
-        },
-        "rulesSnapshot": { "$ref": "#/$defs/Read18a79bebc577" },
-        "sourceFingerprint": { "type": "string" },
-        "decisions": { "$ref": "#/$defs/Read02651fcde76e" },
-        "publicNote": { "type": "string" },
-        "games": { "$ref": "#/$defs/Readb816614b908d" },
-        "series": { "$ref": "#/$defs/Readef880e72cb52" },
-        "exDeclarations": { "$ref": "#/$defs/Read398c4afb2a22" },
-        "scoreSupplement": { "$ref": "#/$defs/Readb0834aa3d576" },
-        "referee": { "$ref": "#/$defs/Readcb996c5a9ea6" },
-        "bans": { "$ref": "#/$defs/Read087c758ab870" },
-        "firstPickTeamId": {
-          "anyOf": [
-            { "type": "null", "x-oclr-undefined": true },
-            { "type": "string" }
-          ]
-        }
-      },
-      "required": [
-        "schemaVersion",
-        "fixtureVersion",
-        "roundId",
-        "poolVersion",
-        "poolSnapshot",
-        "teamIds",
-        "rosterSnapshot",
-        "rulesSnapshot",
-        "sourceFingerprint",
-        "decisions",
-        "publicNote",
-        "games",
-        "series"
-      ],
-      "additionalProperties": false
-    },
     "Read5a78ca8f85f6": {
       "anyOf": [
         { "type": "null", "x-oclr-undefined": true },
@@ -2093,6 +2070,67 @@
         "allowShortHanded",
         "failedScorePolicy",
         "tiedMapPolicy"
+      ],
+      "additionalProperties": false
+    },
+    "Read68925f98d3c6": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": { "type": "number", "const": 1 },
+        "fixtureVersion": { "type": "number" },
+        "roundId": { "type": "string" },
+        "poolVersion": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+        "poolSnapshot": { "$ref": "#/$defs/Read4e7529ac2a29" },
+        "teamIds": {
+          "type": "array",
+          "prefixItems": [{ "type": "string" }, { "type": "string" }],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "rosterSnapshot": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "teamId": { "type": "string" },
+              "osuIds": { "type": "array", "items": { "type": "number" } }
+            },
+            "required": ["teamId", "osuIds"],
+            "additionalProperties": false
+          }
+        },
+        "rulesSnapshot": { "$ref": "#/$defs/Read18a79bebc577" },
+        "sourceFingerprint": { "type": "string" },
+        "decisions": { "$ref": "#/$defs/Read02651fcde76e" },
+        "publicNote": { "type": "string" },
+        "games": { "$ref": "#/$defs/Readb816614b908d" },
+        "series": { "$ref": "#/$defs/Readef880e72cb52" },
+        "exDeclarations": { "$ref": "#/$defs/Read398c4afb2a22" },
+        "scoreSupplement": { "$ref": "#/$defs/Read08f3dfa92b0d" },
+        "referee": { "$ref": "#/$defs/Readcb996c5a9ea6" },
+        "bans": { "$ref": "#/$defs/Read087c758ab870" },
+        "firstPickTeamId": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "type": "string" }
+          ]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "fixtureVersion",
+        "roundId",
+        "poolVersion",
+        "poolSnapshot",
+        "teamIds",
+        "rosterSnapshot",
+        "rulesSnapshot",
+        "sourceFingerprint",
+        "decisions",
+        "publicNote",
+        "games",
+        "series"
       ],
       "additionalProperties": false
     },
@@ -3060,6 +3098,9 @@
       "type": "array",
       "items": { "$ref": "#/$defs/Reade23d4aec496f" }
     },
+    "Read9c92deb443ad": {
+      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read68925f98d3c6" }]
+    },
     "Read9c9ed30df8c7": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read0f4271cdcfd8" }]
     },
@@ -3318,6 +3359,9 @@
       "type": "array",
       "items": { "$ref": "#/$defs/Read0245375d3a3e" }
     },
+    "Readaf3443cd4d66": {
+      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read33bacf57509f" }]
+    },
     "Readb03e849d2d11": {
       "type": "object",
       "properties": {
@@ -3343,12 +3387,6 @@
         "edition"
       ],
       "additionalProperties": false
-    },
-    "Readb0834aa3d576": {
-      "anyOf": [
-        { "type": "null", "x-oclr-undefined": true },
-        { "$ref": "#/$defs/Readf8fc1ff91100" }
-      ]
     },
     "Readb0cc47d432de": {
       "type": "object",
@@ -3483,41 +3521,6 @@
         "enabled",
         "withdrawUntil",
         "questions"
-      ],
-      "additionalProperties": false
-    },
-    "Readb6fa30bfecb5": {
-      "type": "object",
-      "properties": {
-        "proposal": { "$ref": "#/$defs/Reade84ef05c83cc" },
-        "fixtureId": { "type": "string" },
-        "revision": { "type": "number" },
-        "importId": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "reason": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "createdBy": { "type": "number" },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "x-oclr-date": true
-        },
-        "approvedBy": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
-        "approvedAt": {
-          "anyOf": [
-            { "type": "null" },
-            { "type": "string", "format": "date-time", "x-oclr-date": true }
-          ]
-        }
-      },
-      "required": [
-        "proposal",
-        "fixtureId",
-        "revision",
-        "importId",
-        "reason",
-        "createdBy",
-        "createdAt",
-        "approvedBy",
-        "approvedAt"
       ],
       "additionalProperties": false
     },
@@ -4439,9 +4442,6 @@
       "type": "array",
       "items": { "$ref": "#/$defs/Read78fb7898b0e5" }
     },
-    "Reade84ef05c83cc": {
-      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read563112ae3962" }]
-    },
     "Reade8693424c8e5": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read38888921c9c6" }]
     },
@@ -4820,6 +4820,22 @@
     "Readf25d5821cb15": {
       "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/Read04122c65226e" }]
     },
+    "Readf25daad8e9a0": {
+      "type": "object",
+      "properties": {
+        "baseRevision": { "anyOf": [{ "type": "null" }, { "type": "number" }] },
+        "sourceImportId": { "type": "string" },
+        "sourceFingerprint": { "type": "string" },
+        "scores": { "$ref": "#/$defs/Reada35a93e67571" }
+      },
+      "required": [
+        "baseRevision",
+        "sourceImportId",
+        "sourceFingerprint",
+        "scores"
+      ],
+      "additionalProperties": false
+    },
     "Readf43873178edf": {
       "anyOf": [
         { "type": "null", "x-oclr-undefined": true },
@@ -4951,22 +4967,6 @@
         "mapsLost",
         "source",
         "group"
-      ],
-      "additionalProperties": false
-    },
-    "Readf8fc1ff91100": {
-      "type": "object",
-      "properties": {
-        "baseRevision": { "type": "number" },
-        "sourceImportId": { "type": "string" },
-        "sourceFingerprint": { "type": "string" },
-        "scores": { "$ref": "#/$defs/Reada35a93e67571" }
-      },
-      "required": [
-        "baseRevision",
-        "sourceImportId",
-        "sourceFingerprint",
-        "scores"
       ],
       "additionalProperties": false
     },
@@ -9107,10 +9107,16 @@
         },
         "revisions": {
           "type": "array",
-          "items": { "$ref": "#/$defs/Readb6fa30bfecb5" }
+          "items": { "$ref": "#/$defs/Read33bacf57509f" }
         },
-        "current": { "$ref": "#/$defs/Read1f3498cde7ee" },
-        "published": { "$ref": "#/$defs/Read1f3498cde7ee" },
+        "current": { "$ref": "#/$defs/Readaf3443cd4d66" },
+        "published": { "$ref": "#/$defs/Readaf3443cd4d66" },
+        "draftScores": {
+          "anyOf": [
+            { "type": "null", "x-oclr-undefined": true },
+            { "$ref": "#/$defs/Reada35a93e67571" }
+          ]
+        },
         "scoreSupplementGames": {
           "anyOf": [
             { "type": "null", "x-oclr-undefined": true },

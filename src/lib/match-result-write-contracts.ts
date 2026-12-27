@@ -40,6 +40,19 @@ const resultRequest = z.discriminatedUnion("action", [
   }),
   z.strictObject({
     ...common,
+    action: z.literal("add_draft_score"),
+    importId: z.uuid(),
+    score: supplementalMatchScoreSchema,
+  }),
+  z.strictObject({
+    ...common,
+    action: z.literal("remove_draft_score"),
+    importId: z.uuid(),
+    gameId: z.number().int().positive(),
+    osuId: z.number().int().positive(),
+  }),
+  z.strictObject({
+    ...common,
     action: z.literal("submit_score_supplement"),
     publishedRevision: z.number().int().positive(),
     score: supplementalMatchScoreSchema,
@@ -257,7 +270,7 @@ export const changeMatchResultWrite = {
   summary:
     "Review, supplement, approve, publish, update bans, withdraw or void a result",
   description:
-    "Submitting and proposing a supplemental score require record_results. A supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results, approve_results and publish_results. It verifies the first result against the official MP and current referee record, then approves it and immediately publishes it if the fixture is public. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Automatic review, publication and void require explicit acknowledgement of progression effects.",
+    "Submitting and supplementing scores require record_results. Add or remove draft scores on the current MP import before submission. Draft scores require manual MP review. A post-publication supplement requires the current published revision and adds a missing roster player's score to a completed game, using the published MP source. Referee submissions require the current saved session revision and dependency fingerprint. auto_approve requires record_results, approve_results and publish_results. It verifies the first result against the official MP and current referee record, then approves it and immediately publishes it if the fixture is public. Approval, rejection, ban updates and void require approve_results. Publishing, unpublishing, updating bans on a published result, or reposting a published result to Discord requires publish_results, and approve_publish requires both approval and publication grants. Commands check fixture and result versions and replay identical requests. Automatic review, publication and void require explicit acknowledgement of progression effects.",
   successDescription: "The current private match review workspace.",
   response: { readResource: "matchReview" },
   errors: {
