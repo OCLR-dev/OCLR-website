@@ -2759,6 +2759,140 @@ describe.skipIf(!url)(
       view = await published(await approved(view));
       expect(view.published?.proposal).toEqual(proposal);
     });
+    it("saves a private MP draft score, reverses the game and verifies the first proposal on publication", async () => {
+      source = await makeSource(false, 0, true);
+      vi.mocked(fetchMatchSource).mockResolvedValue(source);
+      let view = await imported();
+      const game = source.games[1];
+      const osuId = view.context.teams[0].members.find(
+        (member) => !game.scores.some((s) => s.osuId === member.osuId),
+      )!.osuId;
+      const score = {
+        gameId: game.id,
+        osuId,
+        total: 350,
+        team: "blue",
+        mods: ["HR", "NF"],
+        slot: null,
+        passed: true,
+        combo: 400,
+        accuracy: 0.98,
+        hitCounts: { great: 97, ok: 3, meh: 0, miss: 0 },
+        evidence: "Synthetic private score evidence",
+      };
+      const add = () => ({
+        ...base(view),
+        action: "add_draft_score",
+        importId: view.importId,
+        score,
+      });
+      const initial = add();
+      await expect(
+        resultCommand(outsider, "test-cup", fixtureId, initial),
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, {
+          ...add(),
+          score: { ...score, team: "red" },
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, {
+          ...add(),
+          score: { ...score, slot: 0 },
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      const save = await resultCommand(referee, "test-cup", fixtureId, initial);
+      expect(save.publicChanged).toBe(false);
+      view = (await resultCommand(referee, "test-cup", fixtureId, initial))
+        .review;
+      expect(view.current).toBeNull();
+      expect(view.draftScores).toEqual([score]);
+      expect(view.source).toEqual(source);
+      expect(view.preview?.games[1]).toMatchObject({
+        homeScore: 450,
+        awayScore: 400,
+        winnerTeamId: view.context.teams[0].id,
+      });
+      await expect(
+        resultCommand(admin, "test-cup", fixtureId, add()),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        resultCommand(admin, "test-cup", fixtureId, {
+          ...initial,
+          requestKey: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, {
+          ...base(view),
+          action: "submit_referee",
+          refereeRevision: 1,
+          dependencyFingerprint: "a".repeat(64),
+          publicNote: "",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        resultCommand(admin, "test-cup", fixtureId, {
+          ...base(view),
+          action: "auto_approve",
+          progressionAcknowledged: true,
+          match: String(syntheticMatchId),
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      // A refresh of other games retains the draft on the same MP game.
+      vi.mocked(fetchMatchSource).mockResolvedValue(
+        await makeSource(true, 0, true),
+      );
+      view = await imported();
+      expect(view.draftScores).toEqual([score]);
+      vi.mocked(fetchMatchSource).mockResolvedValue(await makeSource());
+      await expect(imported()).rejects.toMatchObject({ status: 409 });
+      view = (
+        await resultCommand(admin, "test-cup", fixtureId, {
+          ...base(view),
+          action: "remove_draft_score",
+          importId: view.importId,
+          gameId: game.id,
+          osuId,
+        })
+      ).review;
+      expect(view.draftScores).toBeUndefined();
+      expect(view.preview?.games[1].homeScore).toBe(100);
+      vi.mocked(fetchMatchSource).mockResolvedValue(source);
+      view = await imported();
+      view = (await resultCommand(referee, "test-cup", fixtureId, add()))
+        .review;
+      const submit = submission(view);
+      submit.decisions[1].included = false;
+      await expect(
+        resultCommand(referee, "test-cup", fixtureId, submit),
+      ).rejects.toMatchObject({ status: 400 });
+      const corrected = submission(view);
+      corrected.decisions[2].included = false;
+      view = (await resultCommand(referee, "test-cup", fixtureId, corrected))
+        .review;
+      expect(view.current?.proposal?.scoreSupplement).toMatchObject({
+        baseRevision: null,
+        scores: [score],
+      });
+      expect(view.draftScores).toBeUndefined();
+      expect(view.current?.proposal?.series).toMatchObject({
+        homeWins: 2,
+        awayWins: 0,
+      });
+      view = await approved(view);
+      expect((await publicFixture("test-cup", fixtureId))?.result).toBeFalsy();
+      await published(view);
+      const released = await publicFixture("test-cup", fixtureId);
+      expect(released?.details?.games[1]).toMatchObject({
+        rawTotals: [450, 400],
+        scores: expect.arrayContaining([
+          expect.objectContaining({ osuId, total: 350, supplemented: true }),
+        ]),
+      });
+      expect(JSON.stringify(released)).not.toContain(score.evidence);
+    });
     it("releases a missing player's score only through a reviewed replacement and keeps the MP import intact", async () => {
       source = await makeSource(false, 0, true);
       vi.mocked(fetchMatchSource).mockResolvedValue(source);

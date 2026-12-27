@@ -306,7 +306,8 @@ export const reviewedResultSchema = z
     sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
     scoreSupplement: z
       .strictObject({
-        baseRevision: id,
+        // Null for scores reviewed together with the original MP proposal.
+        baseRevision: id.nullable(),
         sourceImportId: z.uuid(),
         sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
         scores: z.array(supplementalMatchScoreSchema).min(1).max(3000),

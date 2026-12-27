@@ -21,7 +21,9 @@ import { previewNewMpReview } from "./match-scoring";
 import {
   applyScoreSupplements,
   scoreSupplementGames,
+  withDraftScores,
 } from "./match-score-supplement";
+import { readScoreDraft } from "./result-score-draft";
 import { compareMatchSources } from "./match-source";
 import { approvedResultMpSource } from "./result-mp-evidence";
 import { readLatestIrcConnection, savedIrcRoomId } from "./referee-irc-reads";
@@ -149,6 +151,10 @@ async function databaseMatchReview(
         ? matchSourceSchema.safeParse(reviewImport.source)
         : null;
       const source = parsedSource?.success ? parsedSource.data : null;
+      const draftScores =
+        context.canRecord && source
+          ? await readScoreDraft(tx, fixtureId, context.result)
+          : [];
       const history = await tx
         .select()
         .from(resultRevisions)
@@ -296,7 +302,10 @@ async function databaseMatchReview(
           reviewImport && !source
             ? "The stored source needs a fresh import."
             : null,
-        preview: source ? previewNewMpReview(source, context) : null,
+        ...(draftScores.length ? { draftScores } : {}),
+        preview: source
+          ? previewNewMpReview(withDraftScores(source, draftScores), context)
+          : null,
         imports,
         revisions,
         current,

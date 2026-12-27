@@ -32,6 +32,7 @@ import {
   hasResultCommandReceipt,
   resultRequestHash,
 } from "./result-command-receipts";
+import { readScoreDraft } from "./result-score-draft";
 import { matchReview, type MatchReview } from "./result-review";
 
 /** The caller holds the fixture lock and has checked access and versions. */
@@ -253,6 +254,25 @@ export async function importFixtureMatch(
     const priorParsed = prior
       ? matchSourceSchema.safeParse(prior.source)
       : null;
+    const diff = priorParsed?.success
+      ? compareMatchSources(priorParsed.data, source)
+      : null;
+    const draftScores = didChange
+      ? await readScoreDraft(tx, fixtureId, context.result)
+      : [];
+    if (
+      draftScores.length &&
+      (!diff ||
+        prior?.externalMatchId !== source.match.id ||
+        draftScores.some(
+          (s) =>
+            diff.changed.includes(s.gameId) || diff.removed.includes(s.gameId),
+        ))
+    )
+      throw new HttpError(
+        409,
+        "The MP game changed. Remove its draft scores before refreshing the import.",
+      );
     await tx.insert(resultAuditEvents).values({
       fixtureId,
       actorId: actor.osuId,
@@ -272,9 +292,8 @@ export async function importFixtureMatch(
         observedAt: source.fetchedAt,
         fromVersion: context.result?.version ?? 0,
         toVersion: version,
-        diff: priorParsed?.success
-          ? compareMatchSources(priorParsed.data, source)
-          : null,
+        diff,
+        ...(draftScores.length ? { draftScores } : {}),
       },
     });
   });

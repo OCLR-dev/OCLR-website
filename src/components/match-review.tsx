@@ -27,6 +27,7 @@ import {
   type GameDecision,
   type MatchBan,
 } from "@/lib/match-model";
+import { withDraftScores } from "@/lib/match-score-supplement";
 import { gameReviewBlockers, previewNewMpReview } from "@/lib/match-scoring";
 import {
   buildAutoReviewPlan,
@@ -181,7 +182,8 @@ function SourceReview({
 }) {
   const tr = useAppTranslations();
 
-  const source = data.source!;
+  const source = withDraftScores(data.source!, data.draftScores);
+  const draftGames = new Set(data.draftScores?.map((s) => s.gameId));
   const warnings = hasMatchClosureEvent(source)
     ? source.warnings.filter((warning) => warning !== OPEN_MATCH_WARNING)
     : source.warnings;
@@ -224,6 +226,7 @@ function SourceReview({
     !exhibition && autoPlan.byGame[gameId].action === "manual";
   const gameNeedsReview = (game: (typeof preview.games)[number]) =>
     !game.decision ||
+    (draftGames.has(game.game.id) && !game.decision.included) ||
     gameReviewBlockers(game, exhibition).length > 0 ||
     (game.decision.included &&
       needsExplanation(game.game.id) &&
@@ -790,6 +793,11 @@ function SourceReview({
                               })
                             : tr("Unavailable beatmap"))}
                       </strong>
+                      {draftGames.has(g.game.id) && (
+                        <span className={styles.inlineTag} data-tone="warn">
+                          {tr("score_supplement_badge")}
+                        </span>
+                      )}
                       {g.exMode && (
                         <span className={styles.inlineTag} data-tone="info">
                           {tr("EX mode")}
@@ -1008,12 +1016,26 @@ function SourceReview({
                         <tbody>
                           {g.players.map((p, n) => {
                             const pMod = modCheck.players[n];
+                            const supplemental = data.draftScores?.some(
+                              (s) =>
+                                s.gameId === g.game.id && s.osuId === p.osuId,
+                            );
                             const hasOverride =
                               p.osuId !== null &&
                               gameManualOverrides[p.osuId] !== undefined;
                             return (
                               <tr key={`${p.osuId}-${n}`}>
-                                <td>{resolvePlayerName(p.osuId)}</td>
+                                <td>
+                                  {resolvePlayerName(p.osuId)}{" "}
+                                  {supplemental && (
+                                    <span
+                                      className={styles.inlineTag}
+                                      data-tone="warn"
+                                    >
+                                      {tr("score_supplement_badge")}
+                                    </span>
+                                  )}
+                                </td>
                                 <td>
                                   {p.teamId
                                     ? `${teamName(p.teamId)} (${p.evidence})`
@@ -1037,9 +1059,11 @@ function SourceReview({
                                     ))}
                                     <span
                                       className={styles.modSourceTag}
-                                      data-source={pMod.source}
+                                      data-source={
+                                        supplemental ? "manual" : pMod.source
+                                      }
                                     >
-                                      {pMod.source === "manual"
+                                      {supplemental || pMod.source === "manual"
                                         ? tr("Manual")
                                         : tr("Auto")}
                                     </span>
@@ -1090,6 +1114,28 @@ function SourceReview({
                         </tbody>
                       </table>
                     </div>
+                    {g.game.endTime &&
+                      g.game.beatmapId &&
+                      g.game.scores.length > 0 &&
+                      !data.context.fixture.openExhibition && (
+                        <MatchScoreSupplement
+                          data={data}
+                          game={g.game}
+                          url={`/api/admin/tournaments/${slug}/matches/${data.context.fixture.id}/results`}
+                          onDraftChange={() => {
+                            clearReviewConfirmation();
+                            if (decision?.included)
+                              update(g.game.id, { complianceConfirmed: false });
+                          }}
+                        />
+                      )}
+                    {draftGames.has(g.game.id) &&
+                      decision &&
+                      !decision.included && (
+                        <p className="error-text">
+                          {tr("Include this game or remove its draft scores.")}
+                        </p>
+                      )}
                     {g.exMode && <p className="badge">{tr("EX mode")}</p>}
                     <label className="field">
                       <span>
@@ -2399,7 +2445,7 @@ export function MatchReviewPanel({
     return () => window.removeEventListener("hashchange", syncFromHash);
   }, [hasStreaming]);
 
-  const referee = data.refereeReview;
+  const referee = data.draftScores?.length ? undefined : data.refereeReview;
   const showReferee = Boolean(
     referee && (reviewKind === "referee" || !data.source),
   );

@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
-import { supplementalMatchScoreSchema } from "@/lib/match-model";
+import {
+  supplementalMatchScoreSchema,
+  type MatchGame,
+} from "@/lib/match-model";
 import type { MatchReview } from "@/lib/result-review";
 import { ConfirmMutation } from "./confirm-mutation";
 import { ModPillPicker } from "./mod-pill-picker";
@@ -29,28 +32,44 @@ const optionalNumber = (value: string) => (value === "" ? null : Number(value));
 export function MatchScoreSupplement({
   data,
   url,
+  game,
+  onDraftChange,
 }: {
   data: MatchReview;
   url: string;
+  game?: MatchGame;
+  onDraftChange?: () => void;
 }) {
   const tr = useAppTranslations();
-  const [draft, setDraft] = useState(emptyScore);
+  const initial = game
+    ? { ...emptyScore, gameId: String(game.id) }
+    : emptyScore;
+  const [draft, setDraft] = useState(initial);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const { context, current, published, scoreSupplementGames: games } = data;
-  const active = current?.proposal?.scoreSupplement;
-  const state = context.result;
-  const selectedGame = games?.find(
-    (game) => game.gameId === Number(draft.gameId),
+  const draftRows = data.draftScores?.filter(
+    (score) => score.gameId === game?.id,
   );
+  const active = game
+    ? draftRows?.length
+      ? { scores: draftRows }
+      : null
+    : current?.proposal?.scoreSupplement;
+  const state = context.result;
+  const selectedGame = game
+    ? { scoredOsuIds: game.scores.map((s) => s.osuId) }
+    : games?.find((game) => game.gameId === Number(draft.gameId));
   const roster = published?.proposal?.rosterSnapshot ?? [];
   const availableTeams = context.teams.map((team) => ({
     ...team,
     members: team.members.filter(
       (member) =>
-        roster.some(
-          (group) =>
-            group.teamId === team.id && group.osuIds.includes(member.osuId),
-        ) && !selectedGame?.scoredOsuIds.includes(member.osuId),
+        (!!game ||
+          roster.some(
+            (group) =>
+              group.teamId === team.id && group.osuIds.includes(member.osuId),
+          )) &&
+        !selectedGame?.scoredOsuIds.includes(member.osuId),
     ),
   }));
   const accuracy = optionalNumber(draft.accuracy);
@@ -85,13 +104,24 @@ export function MatchScoreSupplement({
       : {}),
     evidence: draft.evidence,
   });
-  const canPropose =
-    !!games?.length &&
-    context.canRecord &&
-    context.fixture.status !== "cancelled" &&
-    state &&
-    published &&
-    (state.currentRevision === published.revision || state.state === "draft");
+  const canPropose = game
+    ? !!data.importId &&
+      data.context.canRecord &&
+      !data.context.fixture.openExhibition &&
+      data.context.fixture.status !== "cancelled" &&
+      (!state || (state.state === "draft" && state.publishedRevision === null))
+    : !!games?.length &&
+      context.canRecord &&
+      context.fixture.status !== "cancelled" &&
+      state &&
+      published &&
+      (state.currentRevision === published.revision || state.state === "draft");
+  const draftPayload = {
+    expectedVersion: state?.version ?? 0,
+    expectedFixtureVersion: context.fixture.version,
+    importId: data.importId,
+    confirmed: true,
+  };
   const update = (field: keyof typeof emptyScore, value: string) => {
     setDraft((previous) => ({
       ...previous,
@@ -121,10 +151,12 @@ export function MatchScoreSupplement({
   );
   return (
     <>
-      {active && state?.state !== "draft" && (
+      {active && (game || state?.state !== "draft") && (
         <details
           className={styles.supplementDrawer}
-          open={current?.revision !== published?.revision || undefined}
+          open={
+            !!game || current?.revision !== published?.revision || undefined
+          }
         >
           <summary>
             <span className={styles.drawerTitleGroup}>
@@ -205,21 +237,50 @@ export function MatchScoreSupplement({
                     </span>
                   </div>
                   <p className={styles.supplementEvidence}>{score.evidence}</p>
+                  {game && canPropose && (
+                    <ConfirmMutation
+                      className={styles.dangerBtn}
+                      label={tr("Remove draft score")}
+                      title={tr("Remove draft score")}
+                      description={`${player?.username ?? score.osuId} · ${game.beatmap?.title ?? game.id} · ${score.total.toLocaleString(tr.locale)}`}
+                      destructive
+                      url={url}
+                      payload={{
+                        ...draftPayload,
+                        action: "remove_draft_score",
+                        requestKey,
+                        gameId: game.id,
+                        osuId: score.osuId,
+                      }}
+                      onSuccess={() => {
+                        setRequestKey(crypto.randomUUID());
+                        onDraftChange?.();
+                      }}
+                    />
+                  )}
                 </li>
               );
             })}
           </ul>
         </details>
       )}
-      {canPropose && (
+      {canPropose && (!game || availableTeams.some(t => t.members.length)) && (
         <ConfirmMutation
           className={`secondary ${styles.supplementBtn}`}
           label={tr("Supplement player score")}
           title={tr("Supplement player score")}
-          description={tr(
-            "Add a missing score from referee evidence. Review and publish the new revision to show it publicly.",
-          )}
-          confirmLabel={tr("Submit proposed result")}
+          description={
+            game
+              ? tr(
+                  "Save this score for MP review. It stays private until the result is approved and published.",
+                )
+              : tr(
+                  "Add a missing score from referee evidence. Review and publish the new revision to show it publicly.",
+                )
+          }
+          confirmLabel={
+            game ? tr("Save draft score") : tr("Submit proposed result")
+          }
           canConfirm={
             parsed.success &&
             !!draft.mods.trim() &&
@@ -228,37 +289,53 @@ export function MatchScoreSupplement({
             )
           }
           url={url}
-          payload={{
-            action: "submit_score_supplement",
-            requestKey,
-            confirmed: true,
-            expectedVersion: state.version,
-            expectedFixtureVersion: context.fixture.version,
-            publishedRevision: published.revision,
-            score: parsed.data,
-          }}
+          payload={
+            game
+              ? {
+                  ...draftPayload,
+                  action: "add_draft_score",
+                  requestKey,
+                  score: parsed.data,
+                }
+              : {
+                  action: "submit_score_supplement",
+                  requestKey,
+                  confirmed: true,
+                  expectedVersion: state?.version,
+                  expectedFixtureVersion: context.fixture.version,
+                  publishedRevision: published?.revision,
+                  score: parsed.data,
+                }
+          }
           onSuccess={() => {
-            setDraft(emptyScore);
+            setDraft(initial);
+            onDraftChange?.();
             setRequestKey(crypto.randomUUID());
           }}
         >
           <div className="form-stack">
-            <label className="field">
-              {tr("Game")}
-              <select
-                required
-                value={draft.gameId}
-                onChange={(event) => update("gameId", event.target.value)}
-              >
-                <option value="">{tr("Select a game")}</option>
-                {games.map((game) => (
-                  <option key={game.gameId} value={game.gameId}>
-                    {game.title ? `${game.title} · ` : ""}
-                    {game.gameId}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {game ? (
+              <strong>
+                {game.beatmap?.title} · {game.id}
+              </strong>
+            ) : (
+              <label className="field">
+                {tr("Game")}
+                <select
+                  required
+                  value={draft.gameId}
+                  onChange={(event) => update("gameId", event.target.value)}
+                >
+                  <option value="">{tr("Select a game")}</option>
+                  {games?.map((game) => (
+                    <option key={game.gameId} value={game.gameId}>
+                      {game.title ? `${game.title} · ` : ""}
+                      {game.gameId}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="field">
               {tr("Player")}
               <select
