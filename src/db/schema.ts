@@ -4044,7 +4044,8 @@ export const discordMappoolDeliveries = pgTable(
       .references(() => mappools.id, { onDelete: "cascade" }),
     version: integer("version").notNull(),
     destinationId: uuid("destination_id").notNull(),
-    kind: text("kind", { enum: ["published", "changed"] }).notNull(),
+    kind: text("kind", { enum: ["published", "changed", "links"] }).notNull(),
+    messageId: text("message_id"),
     changes: jsonb("changes").$type<DiscordMappoolSlotChange[]>().notNull(),
     lastRecipientUid: text("last_recipient_uid"),
     status: text("status", { enum: discordDeliveryStatuses })

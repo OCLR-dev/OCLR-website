@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  desc,
   eq,
   gt,
   inArray,
@@ -20,6 +21,7 @@ import {
   editionState,
   fixtures,
   mappoolEntries,
+  mappoolShowcaseRecordings,
   mappools,
   teams,
   tournamentRounds,
@@ -45,7 +47,9 @@ type Reader = Pick<ReturnType<typeof db>, "select" | "selectDistinct">;
 type MessagePlan =
   | DiscordDeliveryOutcome
   | {
-      status: "post";
+      status: "deliver";
+      messageId: string | null;
+      changes: Delivery["changes"];
       url: string;
       message: ReturnType<typeof discordMappoolMessage>;
       nextCursor: string | null;
@@ -133,7 +137,31 @@ async function publicPoolSnapshot(tx: Reader, job: Delivery) {
     )
     .sort(compareMappoolSlots);
   const firstCover = covers[0]?.setId ?? null;
-  if (job.kind === "published") return { changes: [], coverSetId: firstCover };
+  if (job.kind === "links") {
+    // Look up the receipt at delivery time. The announcement may still have
+    // been queued when the links were saved. Never edit a slot-only alert.
+    const [announcement] = await tx
+      .select({ messageId: deliveries.messageId, changes: deliveries.changes })
+      .from(deliveries)
+      .where(
+        and(
+          eq(deliveries.poolId, job.poolId),
+          eq(deliveries.destinationId, job.destinationId),
+          lt(deliveries.version, job.version),
+          inArray(deliveries.kind, ["published", "links"]),
+          eq(deliveries.status, "sent"),
+        ),
+      )
+      .orderBy(desc(deliveries.version))
+      .limit(1);
+    return {
+      messageId: announcement?.messageId ?? null,
+      changes: announcement?.changes ?? [],
+      coverSetId: firstCover,
+    };
+  }
+  if (!job.changes.length)
+    return { messageId: null, changes: [], coverSetId: firstCover };
   const later = await tx
     .select({ changes: deliveries.changes })
     .from(deliveries)
@@ -141,6 +169,7 @@ async function publicPoolSnapshot(tx: Reader, job: Delivery) {
       and(
         eq(deliveries.poolId, job.poolId),
         gt(deliveries.version, job.version),
+        inArray(deliveries.kind, ["published", "changed"]),
       ),
     );
   const superseded = new Set(
@@ -154,7 +183,7 @@ async function publicPoolSnapshot(tx: Reader, job: Delivery) {
   const cover = covers.find((entry) =>
     changed.has(slotLabel(entry.category, entry.position)),
   );
-  return { changes, coverSetId: cover?.setId ?? firstCover };
+  return { messageId: null, changes, coverSetId: cover?.setId ?? firstCover };
 }
 
 async function affectedCaptains(tx: Reader, slug: string, job: Delivery) {
@@ -231,6 +260,9 @@ async function prepareMessage(
           poolName: mappools.name,
           roundName: tournamentRounds.name,
           mappackUrl: mappools.mappackUrl,
+          showcaseVodUrl: sql<
+            string | null
+          >`(select ${mappoolShowcaseRecordings.vodUrl} from ${mappoolShowcaseRecordings} where ${mappoolShowcaseRecordings.poolId} = ${mappools.id})`,
           locale: settings.locale,
           sealed: settings.proposalSealedUrl,
         })
@@ -257,18 +289,23 @@ async function prepareMessage(
         `${pool.slug}/proposals/${job.destinationId}`,
       );
       if (!url) return { status: "attention", failure: "credential" } as const;
-      const { changes, coverSetId } = await publicPoolSnapshot(tx, job);
+      const { messageId, changes, coverSetId } = await publicPoolSnapshot(
+        tx,
+        job,
+      );
       if (job.kind === "changed" && !changes.length)
         return { status: "cancelled", failure: null } as const;
       const recipientUids =
-        job.kind === "changed"
+        job.kind !== "links" && changes.length
           ? await affectedCaptains(tx, pool.slug, job)
           : [];
       if (job.lastRecipientUid && !recipientUids.length)
         return { status: "sent" } as const;
       const page = recipientUids.slice(0, recipientsPerMessage);
       return {
-        status: "post" as const,
+        status: "deliver" as const,
+        messageId,
+        changes,
         url,
         nextCursor:
           recipientUids.length > page.length ? page[page.length - 1] : null,
@@ -279,10 +316,11 @@ async function prepareMessage(
           poolName: pool.poolName,
           roundName: pool.roundName,
           poolId: job.poolId,
-          kind: job.kind,
+          kind: job.kind === "links" ? "published" : job.kind,
           changes,
           coverSetId,
           mappackUrl: pool.mappackUrl,
+          showcaseVodUrl: pool.showcaseVodUrl,
           recipientUids: page,
           continuation: !!job.lastRecipientUid,
         }),
@@ -299,19 +337,48 @@ export async function drainDiscordMappools(send: WebhookFetch = discordFetch) {
     const job = await claimNext(new Date());
     if (!job) return;
     // A database failure while reading the public snapshot is safe to retry.
-    const plan = await prepareMessage(job, runtime).catch(() => ({
-      status: "retry" as const,
-      failure: "unavailable" as const,
-      delay: 30_000,
-    }));
-    const outcome: DiscordDeliveryOutcome =
-      plan.status === "post"
-        ? await deliverDiscordWebhook(plan.url, plan.message, null, send)
+    const prepare = () =>
+      prepareMessage(job, runtime).catch(() => ({
+        status: "retry" as const,
+        failure: "unavailable" as const,
+        delay: 30_000,
+      }));
+    let plan = await prepare();
+    let outcome: DiscordDeliveryOutcome & { messageId?: string } =
+      plan.status === "deliver"
+        ? await deliverDiscordWebhook(
+            plan.url,
+            plan.messageId
+              ? { ...plan.message, attachments: [] }
+              : plan.message,
+            plan.messageId,
+            send,
+          )
         : plan;
+    if (
+      outcome.status === "attention" &&
+      outcome.failure === "missing_message"
+    ) {
+      // Recheck visibility and the destination before replacing a deleted post.
+      plan = await prepare();
+      outcome =
+        plan.status === "deliver"
+          ? await deliverDiscordWebhook(plan.url, plan.message, null, send)
+          : plan;
+    }
+    // Keep the first page and its displayed diff for future link edits.
+    const receipt =
+      job.kind !== "changed" &&
+      !job.lastRecipientUid &&
+      plan.status === "deliver" &&
+      outcome.status === "sent" &&
+      outcome.messageId
+        ? { messageId: outcome.messageId, changes: plan.changes }
+        : {};
     const now = new Date();
     if (
       outcome.status === "sent" &&
-      plan.status === "post" &&
+      plan.status === "deliver" &&
       plan.nextCursor
     ) {
       // Advance only on a confirmed POST. A lost receipt goes to attention so
@@ -319,6 +386,7 @@ export async function drainDiscordMappools(send: WebhookFetch = discordFetch) {
       await db()
         .update(deliveries)
         .set({
+          ...receipt,
           lastRecipientUid: plan.nextCursor,
           status: "pending",
           attempts: 0,
@@ -331,7 +399,7 @@ export async function drainDiscordMappools(send: WebhookFetch = discordFetch) {
     }
     await db()
       .update(deliveries)
-      .set(discordDeliveryUpdate(outcome, job.attempts, now))
+      .set({ ...discordDeliveryUpdate(outcome, job.attempts, now), ...receipt })
       .where(claimKey(job));
   }
 }

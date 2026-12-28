@@ -620,14 +620,22 @@ export async function mappoolCommand(
       }
       if (c.action === "pool_mappack") {
         if (pool.mappackUrl === c.mappackUrl) return;
-        await tx
+        const [afterPool] = await tx
           .update(mappools)
           .set({
             mappackUrl: c.mappackUrl,
             version: pool.version + 1,
             updatedAt: new Date(),
           })
-          .where(eq(mappools.id, pool.id));
+          .where(eq(mappools.id, pool.id))
+          .returning();
+        await queueMappoolNotice(
+          tx,
+          pool,
+          afterPool,
+          edition.published,
+          "links",
+        );
         await tx.insert(mappoolEvents).values({
           editionSlug: slug,
           poolId: pool.id,
@@ -662,10 +670,18 @@ export async function mappoolCommand(
           await tx
             .delete(mappoolShowcaseRecordings)
             .where(eq(mappoolShowcaseRecordings.poolId, pool.id));
-        await tx
+        const [afterPool] = await tx
           .update(mappools)
           .set({ version: pool.version + 1, updatedAt: new Date() })
-          .where(eq(mappools.id, pool.id));
+          .where(eq(mappools.id, pool.id))
+          .returning();
+        await queueMappoolNotice(
+          tx,
+          pool,
+          afterPool,
+          edition.published,
+          "links",
+        );
         await tx.insert(mappoolEvents).values({
           editionSlug: slug,
           poolId: pool.id,
@@ -1179,14 +1195,11 @@ export async function mappoolCommand(
           409,
           "A public pool must retain at least one verified map. Unpublish it before removing every map.",
         );
-      await queueMappoolNotice(
-        tx,
-        pool,
-        afterPool,
-        entries,
-        afterEntries,
-        edition.published,
-      );
+      await queueMappoolNotice(tx, pool, afterPool, edition.published, {
+        publish: c.action === "pool_publish",
+        previousEntries: entries,
+        currentEntries: afterEntries,
+      });
       await tx.insert(mappoolEvents).values({
         editionSlug: slug,
         poolId: pool.id,

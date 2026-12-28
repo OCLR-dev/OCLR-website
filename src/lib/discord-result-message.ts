@@ -156,62 +156,65 @@ export function discordMappoolMessage(input: {
   kind: "published" | "changed";
   changes: DiscordMappoolSlotChange[];
   mappackUrl: string | null;
+  showcaseVodUrl?: string | null;
   recipientUids: string[];
   continuation?: boolean;
   coverSetId?: number | null;
 }) {
   const tr = discordTranslator(input.locale);
-  const published = input.kind === "published";
+  const updated = input.changes.length > 0;
   const cover = beatmapListCoverUrl(input.coverSetId);
   const description = [
     `**${plain(input.poolName, 80)}** · ${plain(input.roundName, 80)}`,
   ];
-  let textAttachment: { name: string; text: string } | undefined;
-  if (published) {
-    if (input.mappackUrl) {
-      // Angle brackets delimit the Markdown destination even if its path has parentheses.
-      const url = input.mappackUrl.replace(/[<>\s]/g, encodeURIComponent);
-      const link = `[${tr("Download Mappack")}](<${url}>)`;
-      if (description[0].length + link.length + 2 <= 4096) {
-        description.push(link);
-      } else {
-        textAttachment = { name: "mappack-url.txt", text: input.mappackUrl };
-        description.push(tr("Download Mappack"));
-      }
-    } else {
-      description.push(tr("Mappack not yet available"));
-    }
-  } else if (!input.continuation) {
+  const overflow: string[] = [];
+  const fits = (part: string) =>
+    description.join("\n\n").length + part.length + 2 <= 4096;
+  if (input.kind === "published" && !input.continuation) {
+    const link = (label: string, url: string) => {
+      // Delimit the Markdown destination even if its path has parentheses.
+      const value = `[${label}](<${url.replace(/[<>\s]/g, encodeURIComponent)}>)`;
+      if (fits(value)) description.push(value);
+      else overflow.push(`${label}\n${url}`);
+    };
+    if (input.mappackUrl) link(tr("Download Mappack"), input.mappackUrl);
+    else description.push(tr("Mappack not yet available"));
+    if (input.showcaseVodUrl)
+      link(tr("Watch Showcase recording"), input.showcaseVodUrl);
+  }
+  const linksAttached = overflow.length > 0;
+  if (updated && !input.continuation) {
     const slots = `**${tr("Changed slots")}**\n${changedSlotList(input.changes)}`;
-    if (description[0].length + slots.length + 2 <= 4096) {
+    if (fits(slots)) {
       description.push(slots);
     } else {
-      // A republished pool can contain separate draft reorders in all six mods.
-      // Keep the whole diff in the same delivery even when it exceeds embed limits.
-      description.push(
-        tr("See the attached list of {count} changed slots.", {
-          count: input.changes.length,
-        }),
-      );
-      textAttachment = {
-        name: "changed-slots.txt",
-        text: input.changes
+      const summary = tr("See the attached list of {count} changed slots.", {
+        count: input.changes.length,
+      });
+      if (fits(summary)) description.push(summary);
+      overflow.push(
+        input.changes
           .map(
             ({ slot, before, after }) =>
               `${slot}  ${before ?? "—"} → ${after ?? "—"}`,
           )
           .join("\n"),
-      };
+      );
     }
   }
   return {
-    ...captainMentions(published ? [] : input.recipientUids),
-    ...(textAttachment && { textAttachment }),
+    ...captainMentions(updated ? input.recipientUids : []),
+    ...(overflow.length && {
+      textAttachment: {
+        name: linksAttached ? "mappool.txt" : "changed-slots.txt",
+        text: overflow.join("\n\n"),
+      },
+    }),
     embeds: [
       {
-        color: published ? 0x287969 : proposalColor,
+        color: updated ? proposalColor : 0x287969,
         ...(cover && { thumbnail: { url: cover } }),
-        title: published ? tr("Mappool published") : tr("Mappool updated"),
+        title: updated ? tr("Mappool updated") : tr("Mappool published"),
         url: new URL(
           `/tournaments/${encodeURIComponent(input.slug)}/mappools?pool=${encodeURIComponent(input.poolId)}`,
           input.origin,

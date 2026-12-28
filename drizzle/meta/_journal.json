@@ -1261,6 +1261,13 @@
       "when": 1798033000000,
       "tag": "0179_archive_beatmap_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798468000000,
+      "tag": "0180_discord_mappool_message",
+      "breakpoints": true
     }
   ]
 }

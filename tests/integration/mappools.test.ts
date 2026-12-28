@@ -1519,7 +1519,7 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       })),
     };
   }
-  it("announces the first public pool and its saved mappack once, and withholds hidden revisions", async () => {
+  it("announces each publication with its saved links and only public slot changes", async () => {
     await captainNotifications();
     const send = captureDiscord();
     const pool = await create();
@@ -1564,8 +1564,12 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
     await drainDiscordMappools(send);
     await publishPool(pool.id, 5);
     await drainDiscordMappools(send);
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(2);
 
+    expect(send.mock.calls[1][1]?.method).toBe("POST");
+    expect(JSON.parse(String(send.mock.calls[1][1]?.body)).embeds[0]).toEqual(
+      card.embeds[0],
+    );
     await publishPool(pool.id, 6, false);
     await useLegacyPublicationAudits(pool.id);
     await mappoolCommand(mapper, edition.slug, {
@@ -1577,11 +1581,13 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       entryId: nm.id,
     });
     await drainDiscordMappools(send);
-    expect(send).toHaveBeenCalledTimes(1);
-    await publishPool(pool.id, 9);
-    await drainDiscordMappools(send);
     expect(send).toHaveBeenCalledTimes(2);
-    const delta = JSON.parse(String(send.mock.calls[1][1]?.body));
+    await publishPool(pool.id, 9);
+    const latest = "123456789012345681";
+    send.mockImplementation(async () => Response.json({ id: latest }));
+    await drainDiscordMappools(send);
+    expect(send).toHaveBeenCalledTimes(3);
+    const delta = JSON.parse(String(send.mock.calls[2][1]?.body));
     expect(delta.embeds[0].title).toBe("Mappool updated");
     const text = delta.embeds[0].description;
     expect(text).toContain("NM1");
@@ -1589,6 +1595,84 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
     expect(text).toContain("/beatmaps/654");
     expect(text).not.toContain("998");
     expect(text).not.toContain("HD1");
+    expect(text).toContain(pack);
+    await mappoolCommand(mapper, edition.slug, {
+      ...confirm,
+      action: "pool_showcase_recording",
+      poolId: pool.id,
+      expectedVersion: 10,
+      vodUrl: "https://video.example.test/final",
+    });
+    await drainDiscordMappools(send);
+    const edit = JSON.parse(String(send.mock.calls[3][1]?.body));
+    expect(send.mock.calls[3][1]?.method).toBe("PATCH");
+    expect(send.mock.calls[3][0]).toContain(`/messages/${latest}`);
+    expect(edit.embeds[0].description).toContain("/beatmaps/654");
+    expect(edit.embeds[0].description).toContain(
+      "https://video.example.test/final",
+    );
+    expect(edit.allowed_mentions).toEqual({ parse: [] });
+  });
+  it("edits the latest publication across link changes, replacing a deleted announcement once", async () => {
+    await captainNotifications();
+    const pool = await create();
+    const send = captureDiscord();
+    const pack = "https://files.example.test/final.zip";
+    const video = "https://video.example.test/final";
+    const save = (
+      expectedVersion: number,
+      link: { mappackUrl: string | null } | { vodUrl: string | null },
+    ) =>
+      mappoolCommand(mapper, edition.slug, {
+        ...confirm,
+        poolId: pool.id,
+        expectedVersion,
+        action: "vodUrl" in link ? "pool_showcase_recording" : "pool_mappack",
+        ...link,
+      });
+    await mappoolCommand(mapper, edition.slug, add(pool.id, 0));
+    await publishPool(pool.id, 1);
+    await save(2, { mappackUrl: pack });
+    await drainDiscordMappools(send);
+    expect(send).toHaveBeenCalledTimes(1);
+    const first = "123456789012345679";
+    const replacement = "123456789012345680";
+    expect(send.mock.calls[0][1]?.method).toBe("POST");
+    expect(String(send.mock.calls[0][1]?.body)).toContain(pack);
+    send.mockClear();
+    await save(3, { vodUrl: video });
+    await save(4, { vodUrl: video });
+    await drainDiscordMappools(send);
+    expect(send).toHaveBeenCalledTimes(1);
+    const [url, init] = send.mock.calls[0];
+    expect(url).toMatch(new RegExp("/messages/" + first + "$"));
+    expect(init?.method).toBe("PATCH");
+    const edit = JSON.parse(String(init?.body));
+    expect(edit.embeds[0].description).toContain(pack);
+    expect(edit.embeds[0].description).toContain(video);
+    expect(edit.allowed_mentions).toEqual({ parse: [] });
+    expect(edit.attachments).toEqual([]);
+
+    await save(4, { mappackUrl: null });
+    send
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockImplementation(async () => Response.json({ id: replacement }));
+    await drainDiscordMappools(send);
+    expect(send.mock.calls.map(([, request]) => request?.method)).toEqual([
+      "PATCH",
+      "PATCH",
+      "POST",
+    ]);
+    expect(String(send.mock.calls[2][1]?.body)).not.toContain(pack);
+    expect(String(send.mock.calls[2][1]?.body)).toContain(video);
+    await save(5, { vodUrl: null });
+    await drainDiscordMappools(send);
+    expect(send.mock.calls[3][0]).toBe(String(url).replace(first, replacement));
+    expect(String(send.mock.calls[3][1]?.body)).not.toContain(video);
+    await save(6, { mappackUrl: pack });
+    await publishPool(pool.id, 7, false);
+    await drainDiscordMappools(send);
+    expect(send).toHaveBeenCalledTimes(4);
   });
   it("sends one update per slot edit and mentions only linked captains of imminent confirmed fixtures using the pool", async () => {
     await captainNotifications();

@@ -27,6 +27,21 @@ describe("Discord mappool cards", () => {
     );
   });
 
+  it("keeps both long release links within the embed limit without truncation", () => {
+    const mappackUrl = "https://example.test/" + "a".repeat(2020);
+    const showcaseVodUrl = "https://example.test/" + "b".repeat(2020);
+    const card = discordMappoolMessage({
+      ...pool,
+      kind: "published",
+      changes: [],
+      mappackUrl,
+      showcaseVodUrl,
+    });
+    expect(card.embeds[0].description.length).toBeLessThanOrEqual(4096);
+    expect(card.embeds[0].description).toContain(mappackUrl);
+    expect(card.textAttachment?.text).toContain(showcaseVodUrl);
+  });
+
   it("includes every changed slot in a large discontinuous reorder within Discord's description limit", () => {
     // Swap the first two slots in every group of three in a full 999-slot category.
     const positions = Array.from({ length: 999 }, (_, i) => i + 1).filter(
