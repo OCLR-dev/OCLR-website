@@ -79,11 +79,13 @@ Changing the beatmap in a slot keeps reviews attached to the original
 beatmap. Unpublishing the edition or pool hides its reviews.
 
 Open **Mappack download settings** in the staff pool header to save an HTTPS
-download URL. Set it before the first publication to include the download link
-in the captains’ Discord announcement. The link stays private while the pool
-is a draft. After publication, staff can update or clear it and configure
+download URL. The link stays private while the pool is a draft. After
+publication, staff can update or clear it and configure
 **Showcase recording settings**. The public pool header shows the configured
-links alongside the release date. Unpublishing the pool hides both links.
+links alongside the release date. Unpublishing the pool hides both links on the site.
+When [Discord announcements](discord-result-notifications.md#mappool-announcements)
+are enabled, changing either link updates the latest announcement. Publishing
+the pool again posts a new announcement.
 
 Published maps appear directly at `/tournaments/[edition]/mappools`. Following the approved historical-card design (#794), keyboard-accessible pool tabs show one published pool at a time, ordered by Group Stage, Knockout Stage and Exhibition, with its stage, distinct authored round name and release date. Duplicate pool names include their stage/round context. Selecting a pool adds its stable `#pool-<id>` fragment to the overview URL. Opening an overview link selects that published pool, or defaults to the first pool if the fragment is absent or unavailable. Each pool also has its own detail URL. The card and table controls use `#pool-<id>/cards` and `#pool-<id>/compact` so a shared link restores the view. Search, sorting and view controls share one toolbar, followed by underline Mod tabs. Switching pools resets that pool's browser; it performs no writes or provider requests. Cards use the same MapCardBand styling as S10 (#847), including its full-width star rail, cover proportions, title size and actions. They remain horizontal above 640px; on smaller phones the 16:9 cover sits above the map information. Full titles and further values remain available in Details. Base SR remains separate from saved provider-calculated Mod SR; NM uses Base SR, and unknown FM/TB mods remain variable. Current and historical pools share the compact table, with SR, BPM, length, CS, AR and OD. Long titles scroll on hover or keyboard focus. Historical tables retain the recorded values and source notes.
 

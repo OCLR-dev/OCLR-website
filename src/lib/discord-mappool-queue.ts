@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { db } from "@/db";
 import {
   discordMappoolDeliveries as deliveries,
@@ -99,16 +99,11 @@ function previousRelease(tx: Writer, poolId: string) {
       .select({
         entries: sql<Entry[] | null>`(SELECT jsonb_agg(to_jsonb(slot))
         FROM jsonb_to_recordset(${releases.entries}) AS slot(category text, position integer, "beatmapId" bigint))`,
-        editionPublished: releases.editionPublished,
       })
       .from(releases)
-      // A private publication cannot be a baseline. An unknown legacy visibility
-      // suppresses a first-publication announcement only if there is no verified release.
-      .where(sql`${releases.editionPublished} IS DISTINCT FROM FALSE`)
-      .orderBy(
-        sql`${releases.editionPublished} DESC NULLS LAST`,
-        desc(releases.version),
-      )
+      // Only compare against slots known to have been public.
+      .where(eq(releases.editionPublished, true))
+      .orderBy(desc(releases.version))
       .limit(1)
   );
 }
@@ -118,9 +113,10 @@ export async function queueMappoolNotice(
   tx: Writer,
   before: Pool,
   after: Pool,
-  previousEntries: Entry[],
-  currentEntries: Entry[],
   editionPublished: boolean,
+  event:
+    | "links"
+    | { previousEntries: Entry[]; currentEntries: Entry[]; publish: boolean },
 ) {
   if (!after.publishedAt) {
     if (before.publishedAt) {
@@ -141,12 +137,13 @@ export async function queueMappoolNotice(
     return;
   }
   if (!editionPublished) return;
-  let kind: typeof deliveries.$inferInsert.kind = before.publishedAt
-    ? "changed"
-    : "published";
-  let changes =
-    kind === "changed" ? changedSlots(previousEntries, currentEntries) : [];
-  if (kind === "changed" && changes.length === 0) return;
+  const kind =
+    event === "links" ? "links" : event.publish ? "published" : "changed";
+  let changes: DiscordMappoolSlotChange[] = [];
+  if (event !== "links" && !event.publish) {
+    changes = changedSlots(event.previousEntries, event.currentEntries);
+    if (!changes.length) return;
+  }
   const [target] = await tx
     .select({ id: settings.proposalDestinationId })
     .from(settings)
@@ -157,14 +154,28 @@ export async function queueMappoolNotice(
       ),
     );
   if (!target?.id) return;
-  if (kind === "published") {
+  if (event === "links") {
+    // A queued first page reads both links at send time. Lock it until this
+    // save commits so a worker cannot claim it with the old links.
+    const [pending] = await tx
+      .select({ version: deliveries.version })
+      .from(deliveries)
+      .where(
+        and(
+          eq(deliveries.poolId, after.id),
+          eq(deliveries.destinationId, target.id),
+          inArray(deliveries.kind, ["published", "links"]),
+          eq(deliveries.status, "pending"),
+          isNull(deliveries.lastRecipientUid),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (pending) return;
+  } else if (event.publish && !before.publishedAt) {
     const [last] = await previousRelease(tx, after.id);
-    if (last) {
-      if (!last.editionPublished || !last.entries) return;
-      changes = changedSlots(last.entries, currentEntries);
-      if (!changes.length) return;
-      kind = "changed";
-    }
+    if (last?.entries)
+      changes = changedSlots(last.entries, event.currentEntries);
   }
   await tx
     .insert(deliveries)

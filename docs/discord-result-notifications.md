@@ -74,18 +74,23 @@ schedule request page.
 
 ## Mappool announcements
 
-The same captains’ webhook announces the first publication of a pool in a public
-edition. Its title opens the public pool page. Set **Mappack download settings**
-before publishing to include the download link. If a pack is unavailable, the
-card says so. The card shows artwork from a published map when available. The
-first announcement never mentions captains.
+The captains’ webhook posts a new announcement each time staff publish a pool
+in a public edition, even when the maps are unchanged. The title opens the
+public pool page. The card includes available map artwork, the Mappack download
+(or its availability status) and the Showcase recording when configured.
 
-Editing the beatmaps in a published pool posts the affected slots together.
-Adding, replacing, moving and removing beatmaps can change slots. Edits to
-metadata, comments or the download URL alone do not trigger a notice.
-If a pool is taken down for edits, republishing announces the slots that
-changed since the previous public version. Very large changes include the full
-slot list as a text attachment.
+Adding, replacing or clearing either link updates the latest announcement for
+that pool and webhook without mentioning captains. Migration
+`0180_discord_mappool_message` lets the worker save Discord message IDs. If
+there is no saved ID for this destination or Discord reports the message was
+deleted, the worker posts a replacement. Earlier announcements stay in the channel.
+
+Adding, replacing, moving or removing beatmaps in a published pool posts the
+affected slots together. Metadata and comment edits alone send no notice.
+When staff republish a pool after draft edits, the announcement includes the
+slots that changed since the previous public version. Very large changes and
+links that exceed the card limit appear in a text attachment.
+
 A change mentions the linked captains of confirmed teams whose published match
 uses that pool and starts within 24 hours of the edit. Each account is mentioned
 once per update, even if multiple matches use the pool. Changes further in
