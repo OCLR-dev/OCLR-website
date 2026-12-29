@@ -1589,12 +1589,38 @@ html[data-appearance]
   transform: translate(-50%, 0);
 }
 .map-browse-card--band .map-card-values {
+  align-items: center;
   gap: 0.35rem 0.9rem;
   margin-top: 0;
   padding-top: 0;
   /* Keep the bottom-right corner free for the ruleset label. */
   padding-right: 6rem;
   font-variant-numeric: tabular-nums;
+}
+.map-browse-card--band .map-card-suggester {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.08rem 0.5rem;
+  border: 1px solid var(--site-border);
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.map-browse-card--band .map-card-suggester-label {
+  flex: none;
+  color: var(--site-muted);
+  font-weight: 500;
+}
+.map-browse-card--band .map-card-suggester-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .map-browse-card--band .map-card-copy:has(> .map-card-end) .map-card-values {
   padding-inline-end: 9.5rem;

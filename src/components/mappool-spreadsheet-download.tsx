@@ -40,6 +40,7 @@ export function MappoolSpreadsheetDownload({
         tr("AR"),
         tr("OD"),
         tr("HP"),
+        tr("Suggester"),
       ];
       const rows: SheetData = [
         headers.map((value) => ({ value, fontWeight: "bold" })),
@@ -62,6 +63,7 @@ export function MappoolSpreadsheetDownload({
             ar,
             od,
             hp,
+            entry.suggester ?? "",
           ];
         }),
       ];
@@ -69,7 +71,7 @@ export function MappoolSpreadsheetDownload({
       const file = await writeSpreadsheet(rows, {
         sheet: "Mappool",
         stickyRowsCount: 1,
-        columns: [8, 64, 11, 24, 8, 9, 12, 8, 8, 8, 8].map((width) => ({
+        columns: [8, 64, 11, 24, 8, 9, 12, 8, 8, 8, 8, 18].map((width) => ({
           width,
         })),
       }).toBlob();

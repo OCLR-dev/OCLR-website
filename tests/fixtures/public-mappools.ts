@@ -22,6 +22,7 @@ export const syntheticPublicPools: Pool[] = [0, 1].map((index) => ({
       position: offset === 1 ? 2 : 1,
       beatmapId: 880000 + index * 10 + offset,
       source: null,
+      suggester: offset === 1 ? "Synthetic Suggester" : null,
       metadata: {
         title:
           offset === 0

@@ -4,6 +4,7 @@ import {
   editionState,
   mappoolBeatmapCache,
   mappoolEntries,
+  mappoolEntrySuggesters,
   mappoolReplays,
   mappoolShowcaseAccess,
   mappoolShowcaseRecordings,
@@ -398,8 +399,13 @@ async function databasePublicMappools(
               downloadMirror: mappoolEntries.downloadMirror,
               metadata: mappoolEntries.metadata,
               source: mappoolEntries.source,
+              suggester: mappoolEntrySuggesters.username,
             })
             .from(mappoolEntries)
+            .leftJoin(
+              mappoolEntrySuggesters,
+              eq(mappoolEntrySuggesters.entryId, mappoolEntries.id),
+            )
             .where(
               inArray(
                 mappoolEntries.poolId,
