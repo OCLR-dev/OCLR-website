@@ -467,7 +467,7 @@
 }
 
 .colActions {
-  width: 116px;
+  width: 44px;
 }
 
 /* Unified Single Header (30px tall) */
@@ -853,27 +853,6 @@
   white-space: nowrap;
 }
 
-.suggesterHeader,
-.suggesterCell {
-  text-align: left;
-  white-space: nowrap;
-}
-
-.suggesterValue {
-  display: block;
-  max-width: 10rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-label);
-  font-weight: 500;
-  color: var(--site-secondary-text);
-}
-
-.suggesterValue[data-empty] {
-  color: var(--site-muted);
-}
-
 /* Compact 32x32 Desktop / 44x44 Mobile Action Buttons */
 .sheet.sheet.sheet.sheet :global(.mappool-actions-cell) {
   padding-inline: 0.25rem 0.45rem;
@@ -915,7 +894,7 @@
 .sheet.sheet.sheet.sheet
   :global(.mappool-actions-cell)
   > :global(.beatmap-actions)
-  > :is(a, button):is(:hover, :focus-visible) {
+  > :is(a, button):is(:hover, :focus-visible, [aria-expanded="true"]) {
   border-color: var(--site-accent);
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
@@ -963,7 +942,6 @@
   .colBpm,
   .colLength,
   .colStat,
-  .colSuggester,
   .sheet.sheet.sheet.sheet :global(.mappool-extra) {
     display: none;
   }

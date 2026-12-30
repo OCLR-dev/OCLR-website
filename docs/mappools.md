@@ -128,7 +128,7 @@ attributes inline. Pool editors can assign one Suggester per map. Choose
 an active Mappooler for the edition, inherit the author of a selection workbench
 candidate with the same edition and BID, or enter a name manually. The saved
 name remains available if the candidate is removed and appears on published
-public mappool cards, compact tables and spreadsheet exports, while draft pools
+public mappool cards and spreadsheet exports, while draft pools
 and workbench candidate links remain private. Reordering or refreshing the map
 retains its attribution. Replacing the BID or removing the map clears it. The
 existing pool version, locks and audit apply to attribution changes. Deployments

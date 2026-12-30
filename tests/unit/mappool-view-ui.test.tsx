@@ -58,17 +58,18 @@ describe("MappoolView compact table", () => {
     expect(header).toContain(">Mapper</span>");
     expect(header).not.toMatch(/<th[^>]*>Mapper<\/th>/);
     const columns = [...header.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)];
-    for (const label of ["BID", "CS", "AR", "OD", "Suggester"]) {
+    for (const label of ["BID", "CS", "AR", "OD"]) {
       expect(
         columns.some(([, content]) =>
           new RegExp(`<button\\b[^>]*><span>${label}</span>`).test(content),
         ),
       ).toBe(true);
     }
+    expect(header).not.toContain("Suggester");
     const rows = [...html.matchAll(/<tr id="map-[^"]+">([\s\S]*?)<\/tr>/g)];
     const firstRow = rows[0][1];
     const cells = [...firstRow.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)];
-    expect(cells).toHaveLength(11);
+    expect(cells).toHaveLength(10);
     const fullsize = `https://assets.ppy.sh/beatmaps/${pool.entries[0].metadata.setId}/covers/fullsize.jpg`;
     expect(cells[0][1]).toContain(`href="${fullsize}"`);
     expect(cells[0][1]).toContain('aria-haspopup="dialog"');
@@ -87,12 +88,11 @@ describe("MappoolView compact table", () => {
     expect(cells[1][1]).toMatch(
       /<a class="map-open-button mappool-map-title"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
     );
-    expect(cells[9][1]).toContain("—");
-    expect(cells[10][1]).not.toContain("https://osu.ppy.sh/");
-    const secondRowCells = [
-      ...rows[1][1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g),
-    ];
-    expect(secondRowCells[9][1]).toContain("Synthetic Suggester");
+    expect(cells[9][1]).toContain('aria-label="Map actions for NM1"');
+    expect(cells[9][1]).toContain('aria-haspopup="menu"');
+    expect(cells[9][1]).toContain('role="menu"');
+    expect(cells[9][1]).not.toContain("https://osu.ppy.sh/");
+    expect(rows[1][1]).not.toContain("Synthetic Suggester");
     expect(html).not.toContain("map-dialog");
 
     // Keep Max combo and HP out of both the table and its mobile details.

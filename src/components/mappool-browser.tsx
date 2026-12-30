@@ -326,16 +326,21 @@ export function MappoolBrowser({
             sort={compactSort}
             onSortChange={setCompactSort}
             getDifficulty={difficulty}
-            replayAction={(entry) => (
-              <>
-                {replayAction(entry)}
-                {reviewAction(
-                  entry,
-                  false,
-                  openReviewInitially && focusEntryId === entry.id,
-                )}
-              </>
-            )}
+            replayAction={(entry) => {
+              const replay = replayAction(entry);
+              const review = reviewAction(
+                entry,
+                false,
+                openReviewInitially && focusEntryId === entry.id,
+              );
+              if (!replay && !review) return null;
+              return (
+                <>
+                  {replay}
+                  {review}
+                </>
+              );
+            }}
           />
         )}
         {view === "cards" && (

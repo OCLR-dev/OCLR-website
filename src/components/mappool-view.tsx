@@ -41,7 +41,6 @@ export type CompactMappoolEntry = {
   artist?: string | null;
   difficulty?: string | null;
   mapper?: string | null;
-  suggester?: string | null;
   cover: Omit<ComponentProps<typeof BeatmapCover>, "compact" | "variant">;
   actions: Omit<ComponentProps<typeof BeatmapActions>, "compact" | "name">;
   values: Pick<
@@ -66,7 +65,6 @@ type SortKey =
   | "slot"
   | "title"
   | "mapper"
-  | "suggester"
   | "bid"
   | keyof CompactMappoolEntry["values"]
   | BanPickSortKey;
@@ -155,14 +153,14 @@ function compareEntries(
   }
   const av = banPickSortKeys.has(key)
     ? banPickMetricValue(a, key as BanPickSortKey, banPickStats)
-    : key === "title" || key === "mapper" || key === "suggester"
+    : key === "title" || key === "mapper"
       ? a[key]
       : key === "bid"
         ? a.actions.beatmapId
         : a.values[key as keyof CompactMappoolEntry["values"]];
   const bv = banPickSortKeys.has(key)
     ? banPickMetricValue(b, key as BanPickSortKey, banPickStats)
-    : key === "title" || key === "mapper" || key === "suggester"
+    : key === "title" || key === "mapper"
       ? b[key]
       : key === "bid"
         ? b.actions.beatmapId
@@ -211,13 +209,11 @@ function MappoolRow({
   entry,
   actionsInDetails,
   minimal = false,
-  showSuggester = false,
   banPickStats,
 }: {
   entry: CompactMappoolEntry;
   actionsInDetails: boolean;
   minimal?: boolean;
-  showSuggester?: boolean;
   banPickStats?: BanPickPoolStats;
 }) {
   const tr = useAppTranslations();
@@ -230,7 +226,6 @@ function MappoolRow({
     id,
     mapper,
     slot,
-    suggester,
     title,
     values,
   } = entry;
@@ -269,6 +264,7 @@ function MappoolRow({
       {...actions}
       compact
       directInDownload
+      unifiedMenu={!actionsInDetails}
       name={slot}
       showWeb={false}
     />
@@ -439,12 +435,6 @@ function MappoolRow({
                   )}
                 </dd>
               </div>
-              {showSuggester && (
-                <div>
-                  <dt>{tr("Suggester")}</dt>
-                  <dd>{suggester || "—"}</dd>
-                </div>
-              )}
             </dl>
           </details>
         )}
@@ -611,18 +601,6 @@ function MappoolRow({
             </span>
           </td>
 
-          {showSuggester && (
-            <td className={`mappool-extra ${styles.suggesterCell}`}>
-              <span
-                className={styles.suggesterValue}
-                title={suggester || undefined}
-                data-empty={!suggester || undefined}
-              >
-                {suggester || "—"}
-              </span>
-            </td>
-          )}
-
           {!actionsInDetails && (
             <td className="mappool-actions-cell">{actionButtons}</td>
           )}
@@ -678,7 +656,6 @@ export function MappoolView({
           artist: m.artist,
           difficulty: m.difficulty,
           mapper: m.mapper,
-          suggester: entry.suggester,
           cover: { setId: m.setId },
           actions: {
             beatmapId: entry.beatmapId,
@@ -697,7 +674,6 @@ export function MappoolView({
       sort={sort}
       onSortChange={onSortChange}
       minimal={minimal}
-      showSuggester={!banPickStats && !minimal}
       banPickStats={banPickStats}
     />
   );
@@ -713,7 +689,6 @@ export function CompactMappoolTable({
   sort: controlledSort,
   onSortChange,
   minimal = false,
-  showSuggester = false,
   banPickStats,
 }: {
   poolId: string;
@@ -725,7 +700,6 @@ export function CompactMappoolTable({
   sort?: CompactMappoolSort;
   onSortChange?: (sort: CompactMappoolSort) => void;
   minimal?: boolean;
-  showSuggester?: boolean;
   banPickStats?: BanPickPoolStats;
 }) {
   const tr = useAppTranslations();
@@ -934,9 +908,6 @@ export function CompactMappoolTable({
                   <col className={`mappool-extra ${styles.colStat}`} />
                   <col className={`mappool-extra ${styles.colStat}`} />
                   <col className={`mappool-extra ${styles.colStat}`} />
-                  {showSuggester && (
-                    <col className={`mappool-extra ${styles.colSuggester}`} />
-                  )}
                   <col className={styles.colActions} />
                 </>
               )}
@@ -1079,15 +1050,6 @@ export function CompactMappoolTable({
                     >
                       {sortButton("od", tr("OD"))}
                     </th>
-                    {showSuggester && (
-                      <th
-                        className={`mappool-extra ${styles.suggesterHeader}`}
-                        scope="col"
-                        aria-sort={ariaSort("suggester")}
-                      >
-                        {sortButton("suggester", tr("Suggester"))}
-                      </th>
-                    )}
                     <th
                       ref={observeActions}
                       scope="col"
@@ -1112,7 +1074,6 @@ export function CompactMappoolTable({
                     entry={entry}
                     actionsInDetails={actionsInDetails}
                     minimal={minimal}
-                    showSuggester={showSuggester}
                     banPickStats={banPickStats}
                   />
                 ))}
