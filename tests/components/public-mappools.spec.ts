@@ -255,9 +255,16 @@ test("the review drawer fills its thumbnail and follows the active slot colors",
       .locator("tr#map-entry-0-0")
       .getByRole("menu", { name: "Map actions for NM1" });
     const reviewItem = menu.getByRole("menuitem", { name: "Review map NM1" });
-    await expect(reviewItem.locator(".beatmap-menu-item-badge")).toHaveText(
-      "★ 3.5 · 2",
+    await expect(reviewItem.locator(".mappool-review-count-badge")).toHaveText(
+      "2",
     );
+    await expect(menu.locator(".beatmap-menu-rating")).toContainText("★ 3.5");
+    expect(
+      await reviewItem.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return { width: Math.round(box.width), height: Math.round(box.height) };
+      }),
+    ).toEqual({ width: 32, height: 32 });
     await reviewItem.click();
     await expect(menu).toBeHidden();
   }
@@ -437,12 +444,14 @@ test("the card review panel submits a star rating and signed text", async ({
     await returnTrigger.tap();
   } else {
     await returnTrigger.click();
-    const reviewItem = compactRow.getByRole("menuitem", {
+    const menu = compactRow.getByRole("menu", { name: "Map actions for NM1" });
+    const reviewItem = menu.getByRole("menuitem", {
       name: "Review map NM1",
     });
-    await expect(reviewItem.locator(".beatmap-menu-item-badge")).toHaveText(
-      "★ 3.5 · 2",
+    await expect(reviewItem.locator(".mappool-review-count-badge")).toHaveText(
+      "2",
     );
+    await expect(menu.locator(".beatmap-menu-rating")).toContainText("★ 3.5");
     await reviewItem.click();
   }
   const dialog = page.locator(".map-review-dialog");

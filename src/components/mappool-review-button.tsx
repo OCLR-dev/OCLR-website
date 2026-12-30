@@ -484,9 +484,7 @@ export function MappoolReviewButton({
         )}
       <button
         ref={trigger}
-        className={
-          menu ? "beatmap-menu-item" : "secondary mappool-icon-action"
-        }
+        className="secondary mappool-icon-action mappool-review-trigger"
         type="button"
         role={menu ? "menuitem" : undefined}
         aria-haspopup="dialog"
@@ -509,17 +507,25 @@ export function MappoolReviewButton({
         }}
       >
         <MappoolActionIcon kind="review" />
-        {menu && (
-          <span className="beatmap-menu-item-label">{tr("Map reviews")}</span>
-        )}
-        {menu && summary !== undefined && triggerAverage !== undefined && (
-          <span className="beatmap-menu-item-badge" aria-hidden="true">
-            {"★ "}
-            {triggerAverage}
-            {triggerCountBadge ? ` · ${triggerCountBadge}` : ""}
+        {menu && triggerCountBadge && (
+          <span className="mappool-review-count-badge" aria-hidden="true">
+            {triggerCountBadge}
           </span>
         )}
       </button>
+      {menu && summary !== undefined && triggerAverage !== undefined && (
+        <span
+          className="beatmap-menu-rating"
+          title={triggerAverageLabel}
+          style={reviewRatingVars(summary.average) as CSSProperties}
+        >
+          <span className="sr-only">{triggerAverageLabel}</span>
+          <span aria-hidden="true">
+            {"★ "}
+            {triggerAverage}
+          </span>
+        </span>
+      )}
       {host &&
         createPortal(
           <dialog

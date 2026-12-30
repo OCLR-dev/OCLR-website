@@ -37,11 +37,11 @@ export function PublicMappoolReplayButton({
     assetsUrl && (beatmapMd5 || (autoPreview && beatmapMd5 === null)),
   );
   const label = autoPreview ? tr("Auto preview") : tr("Open replay player");
-  const badge = available
-    ? autoPreview
-      ? "Auto"
-      : playerName?.trim() || undefined
-    : undefined;
+  const tooltip = !available
+    ? tr("No replays attached.")
+    : !autoPreview && playerName?.trim()
+      ? `${label} · ${playerName.trim()}`
+      : label;
 
   const dialog =
     open && assetsUrl && beatmapMd5 !== undefined ? (
@@ -73,11 +73,7 @@ export function PublicMappoolReplayButton({
     <>
       <button
         ref={trigger}
-        className={
-          menu
-            ? "beatmap-menu-item mappool-replay-action"
-            : "button secondary mappool-icon-action mappool-replay-action"
-        }
+        className="button secondary mappool-icon-action mappool-replay-action"
         type="button"
         role={menu ? "menuitem" : undefined}
         disabled={!available}
@@ -85,7 +81,7 @@ export function PublicMappoolReplayButton({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-label={`${label} · ${slot}`}
-        title={available ? label : tr("No replays attached.")}
+        title={tooltip}
         onClick={() => {
           if (!available) return;
           menu?.closeMenu();
@@ -93,12 +89,6 @@ export function PublicMappoolReplayButton({
         }}
       >
         <MappoolActionIcon kind="play" />
-        {menu && <span className="beatmap-menu-item-label">{label}</span>}
-        {menu && badge && (
-          <span className="beatmap-menu-item-badge" aria-hidden="true">
-            {badge}
-          </span>
-        )}
       </button>
       {dialog &&
         (menu ? menu.dialogHost && createPortal(dialog, menu.dialogHost) : dialog)}
