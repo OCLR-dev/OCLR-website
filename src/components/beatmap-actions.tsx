@@ -19,6 +19,7 @@ import {
   type BeatmapMirror,
 } from "@/lib/mappool-download";
 import { BeatmapMirrorIcon } from "./beatmap-mirror-icon";
+import styles from "./beatmap-actions.module.css";
 
 export type BeatmapActionMenuContextValue = {
   closeMenu: () => void;
@@ -273,6 +274,8 @@ function UnifiedActionsMenu({
     if (
       event.key !== "ArrowDown" &&
       event.key !== "ArrowUp" &&
+      event.key !== "ArrowRight" &&
+      event.key !== "ArrowLeft" &&
       event.key !== "Home" &&
       event.key !== "End"
     )
@@ -290,7 +293,7 @@ function UnifiedActionsMenu({
         ? 0
         : event.key === "End"
           ? items.length - 1
-          : event.key === "ArrowDown"
+          : event.key === "ArrowDown" || event.key === "ArrowRight"
             ? index < 0
               ? 0
               : (index + 1) % items.length
@@ -322,7 +325,7 @@ function UnifiedActionsMenu({
         popover="auto"
         role="menu"
         aria-label={triggerLabel}
-        className="beatmap-mirror-menu beatmap-unified-menu"
+        className={`beatmap-mirror-menu ${styles.unifiedMenu}`}
         onToggle={(event) =>
           setOpen(event.currentTarget.matches(":popover-open"))
         }
@@ -331,28 +334,22 @@ function UnifiedActionsMenu({
         {extra != null && (
           <>
             <div
-              className="beatmap-menu-group beatmap-menu-actions"
+              className={styles.iconDock}
               role="group"
               aria-label={actionsLabel}
             >
-              <span className="beatmap-menu-heading" aria-hidden="true">
-                {actionsLabel}
-              </span>
               <BeatmapActionMenuContext.Provider value={menuContext}>
                 {extra}
               </BeatmapActionMenuContext.Provider>
             </div>
-            <div className="beatmap-menu-divider" role="separator" />
+            <div className={styles.dockDivider} role="separator" />
           </>
         )}
         <div
-          className="beatmap-menu-group"
+          className={styles.mirrorList}
           role="group"
           aria-label={downloadLabel}
         >
-          <span className="beatmap-menu-heading" aria-hidden="true">
-            {downloadLabel}
-          </span>
           {mirrors.map((mirror) => (
             <a
               key={mirror.href}
@@ -377,7 +374,7 @@ function UnifiedActionsMenu({
           )}
         </div>
       </div>
-      <div ref={setDialogHost} className="beatmap-menu-dialogs" />
+      <div ref={setDialogHost} className={styles.dialogHost} />
     </>
   );
 }

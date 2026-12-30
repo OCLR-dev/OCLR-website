@@ -439,9 +439,7 @@ export function ArchiveBeatmapCacheButton({
         ref={trigger}
         type="button"
         role={menu ? "menuitem" : undefined}
-        className={
-          menu ? "beatmap-menu-item" : "button secondary mappool-icon-action"
-        }
+        className="button secondary mappool-icon-action"
         aria-label={label}
         title={label}
         aria-haspopup="dialog"
@@ -453,11 +451,6 @@ export function ArchiveBeatmapCacheButton({
         }}
       >
         <MappoolActionIcon kind="cache" />
-        {menu && (
-          <span className="beatmap-menu-item-label">
-            {tr("Server beatmap cache")}
-          </span>
-        )}
       </button>
       {dialogNode &&
         (menu

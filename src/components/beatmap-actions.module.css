@@ -1,0 +1,215 @@
+.unifiedMenu.unifiedMenu.unifiedMenu {
+  min-width: min(12rem, calc(100vw - 1.5rem));
+  width: max-content;
+  max-width: min(15.5rem, calc(100vw - 1.5rem));
+  padding: 0.34rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.iconDock {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.22rem 0.34rem;
+}
+
+.iconDock:not(:has([role="menuitem"])),
+.iconDock:not(:has([role="menuitem"])) + .dockDivider {
+  display: none;
+}
+
+:global(.themed-site) .unifiedMenu.unifiedMenu .iconDock :is(button, a),
+.unifiedMenu.unifiedMenu .iconDock :is(button, a) {
+  position: relative;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  margin: 0;
+  border-radius: 0.42rem;
+  border: 1px solid var(--site-control-border, var(--site-border));
+  background: var(--site-surface);
+  color: var(--site-accent);
+  font-size: 0.875rem;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+  transition:
+    background-color 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease;
+}
+
+:global(.themed-site)
+  .unifiedMenu.unifiedMenu
+  .iconDock
+  :is(button, a):not(:disabled):is(:hover, :focus-visible),
+.unifiedMenu.unifiedMenu
+  .iconDock
+  :is(button, a):not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--site-accent);
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.themed-site)
+  .unifiedMenu.unifiedMenu
+  .iconDock
+  button:disabled,
+.unifiedMenu.unifiedMenu .iconDock button:disabled {
+  background: var(--site-raised);
+  border-color: var(--site-border);
+  color: var(--site-muted);
+  opacity: 0.55;
+  filter: grayscale(1);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.unifiedMenu.unifiedMenu .iconDock :is(button, a) svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.iconDock :global(.mappool-review-count-badge) {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--site-accent);
+  color: var(--site-accent-contrast, #ffffff);
+  font-size: 0.64rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--site-surface);
+  pointer-events: none;
+}
+
+.iconDock :global(.beatmap-menu-rating) {
+  margin-inline-start: auto;
+  padding-inline: 0.25rem 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: light-dark(
+    var(--review-rating-light, var(--site-muted)),
+    var(--review-rating-dark, var(--site-muted))
+  );
+}
+
+.dockDivider {
+  height: 1px;
+  margin: 0.06rem 0.16rem 0.24rem;
+  background: var(--site-border);
+}
+
+.mirrorList {
+  display: grid;
+  gap: 0.06rem;
+}
+
+.unifiedMenu.unifiedMenu .mirrorList a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.52rem;
+  border-radius: 0.42rem;
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 110ms ease,
+    color 110ms ease;
+}
+
+.unifiedMenu.unifiedMenu .mirrorList a:is(:hover, :focus-visible) {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+}
+
+.dialogHost {
+  display: contents;
+}
+
+@media (pointer: coarse) {
+  :global(.themed-site) .unifiedMenu.unifiedMenu .iconDock :is(button, a),
+  .unifiedMenu.unifiedMenu .iconDock :is(button, a) {
+    flex: 0 0 40px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .unifiedMenu.unifiedMenu .mirrorList a {
+    min-height: 44px;
+  }
+}
+
+:global(html[data-appearance="swiss-minimal"]) .unifiedMenu.unifiedMenu,
+:global(html[data-appearance="swiss-minimal"])
+  .unifiedMenu.unifiedMenu
+  .iconDock
+  :is(button, a),
+:global(html[data-appearance="swiss-minimal"])
+  .unifiedMenu.unifiedMenu
+  .mirrorList
+  a {
+  border-radius: 0;
+}
+
+:global(html[data-appearance="manga-halftone"]) .unifiedMenu.unifiedMenu,
+:global(html[data-appearance="manga-halftone"])
+  .unifiedMenu.unifiedMenu
+  .iconDock
+  :is(button, a),
+:global(html[data-appearance="manga-halftone"])
+  .unifiedMenu.unifiedMenu
+  .mirrorList
+  a,
+:global(html[data-appearance="retro-arcade"]) .unifiedMenu.unifiedMenu,
+:global(html[data-appearance="retro-arcade"])
+  .unifiedMenu.unifiedMenu
+  .iconDock
+  :is(button, a),
+:global(html[data-appearance="retro-arcade"])
+  .unifiedMenu.unifiedMenu
+  .mirrorList
+  a {
+  border-radius: 2px;
+}
+
+:global(html[data-appearance="esports-broadcast"]) .unifiedMenu.unifiedMenu,
+:global(html[data-appearance="esports-broadcast"])
+  .unifiedMenu.unifiedMenu
+  .iconDock
+  :is(button, a),
+:global(html[data-appearance="esports-broadcast"])
+  .unifiedMenu.unifiedMenu
+  .mirrorList
+  a {
+  border-radius: 4px;
+}
