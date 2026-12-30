@@ -21,6 +21,7 @@ import { slotModInfo } from "@/lib/mod-colors";
 import { reviewRatingVars } from "@/lib/beatmap-star-color";
 import { mappoolReviewShareHref } from "@/lib/mappool-deep-link";
 import { BeatmapCover } from "./beatmap-cover";
+import { useBeatmapActionMenu } from "./beatmap-actions";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import { SignedMessageBoard, type SignedMessage } from "./player-message-board";
 import { useSlideOverMotion } from "./use-slide-over-motion";
@@ -367,6 +368,7 @@ export function MappoolReviewButton({
   slug: string;
 }) {
   const tr = useAppTranslations();
+  const menu = useBeatmapActionMenu();
   const router = useRouter();
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -459,35 +461,47 @@ export function MappoolReviewButton({
     <ReviewSummaryCard summary={active.summary} rows={activeRows} />
   );
 
+  const triggerCountBadge = formatReviewCount(summary?.count);
+
   return (
     <>
-      {showAverage && summary !== undefined && triggerAverage !== undefined && (
-        <span
-          className="map-card-review-rating"
-          title={triggerAverageLabel}
-          style={reviewRatingVars(summary.average) as CSSProperties}
-        >
-          <span className="sr-only">{triggerAverageLabel}</span>
-          <span aria-hidden="true">
-            {"★ "}
-            {triggerAverage}
-            {" / 5"}
+      {!menu &&
+        showAverage &&
+        summary !== undefined &&
+        triggerAverage !== undefined && (
+          <span
+            className="map-card-review-rating"
+            title={triggerAverageLabel}
+            style={reviewRatingVars(summary.average) as CSSProperties}
+          >
+            <span className="sr-only">{triggerAverageLabel}</span>
+            <span aria-hidden="true">
+              {"★ "}
+              {triggerAverage}
+              {" / 5"}
+            </span>
           </span>
-        </span>
-      )}
+        )}
       <button
         ref={trigger}
-        className="secondary mappool-icon-action"
+        className={
+          menu ? "beatmap-menu-item" : "secondary mappool-icon-action"
+        }
         type="button"
+        role={menu ? "menuitem" : undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-label={tr("Review map {value0}", { value0: slot })}
         title={tr("Map reviews")}
         onClick={(event) => {
-          // Touch activation may leave focus on the details header. Give the
-          // native dialog a return target without scrolling the map details.
-          event.currentTarget.focus({ preventScroll: true });
+          if (menu) {
+            menu.closeMenu();
+          } else {
+            // Touch activation may leave focus on the details header. Give the
+            // native dialog a return target without scrolling the map details.
+            event.currentTarget.focus({ preventScroll: true });
+          }
           setAutoFocusComposer(true);
           setActiveEndpoint(endpoint);
           setLoadedReviews(null);
@@ -495,6 +509,16 @@ export function MappoolReviewButton({
         }}
       >
         <MappoolActionIcon kind="review" />
+        {menu && (
+          <span className="beatmap-menu-item-label">{tr("Map reviews")}</span>
+        )}
+        {menu && summary !== undefined && triggerAverage !== undefined && (
+          <span className="beatmap-menu-item-badge" aria-hidden="true">
+            {"★ "}
+            {triggerAverage}
+            {triggerCountBadge ? ` · ${triggerCountBadge}` : ""}
+          </span>
+        )}
       </button>
       {host &&
         createPortal(
@@ -521,7 +545,8 @@ export function MappoolReviewButton({
             onClose={() => {
               setHost(null);
               setAutoFocusComposer(false);
-              trigger.current?.focus({ preventScroll: true });
+              if (menu) menu.returnFocus();
+              else trigger.current?.focus({ preventScroll: true });
             }}
           >
             <div className="map-review-shell">

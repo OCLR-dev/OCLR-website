@@ -78,17 +78,15 @@ test("the published replay fits the card and compact table and requests public a
 
   await page.getByRole("button", { name: "Compact table" }).click();
   const row = page.locator("tr#map-entry-0-0");
+  const cell = row.locator(".mappool-actions-cell");
   if (mobile) {
     await expandActions(row);
     await expect(unavailable).toBeHidden();
     await expandActions(page.locator("tr#map-entry-0-1"));
-  }
-  await expect(unavailable).toBeVisible();
-  await expect(unavailable).toBeDisabled();
-  const cell = row.locator(".mappool-actions-cell");
-  const actions = cell.getByRole("button").or(cell.getByRole("link"));
-  await expect(actions).toHaveCount(3);
-  if (mobile) {
+    await expect(unavailable).toBeVisible();
+    await expect(unavailable).toBeDisabled();
+    const actions = cell.getByRole("button").or(cell.getByRole("link"));
+    await expect(actions).toHaveCount(3);
     expect(
       await actions.evaluateAll(
         (nodes) =>
@@ -100,38 +98,84 @@ test("the published replay fits the card and compact table and requests public a
         (n) => n.scrollWidth <= n.clientWidth,
       ),
     ).toBe(true);
-  }
-  expect(
-    await actions.evaluateAll(
-      (nodes, size) =>
+    expect(
+      await actions.evaluateAll((nodes) =>
         nodes.every((node) => {
           const action = node.getBoundingClientRect();
-          const cell = node.closest("td")!.getBoundingClientRect();
+          const td = node.closest("td")!.getBoundingClientRect();
           const scroll = node.closest(".table-scroll")!.getBoundingClientRect();
           return (
-            action.width === size &&
-            action.height === size &&
-            action.left >= cell.left &&
-            action.right <= Math.min(cell.right, scroll.right)
+            action.width === 44 &&
+            action.height === 44 &&
+            action.left >= td.left &&
+            action.right <= Math.min(td.right, scroll.right)
           );
         }),
-      mobile ? 44 : 32,
-    ),
-  ).toBe(true);
-  const download = cell.getByRole("button", { name: "Download mirror · NM1" });
-  await download.click();
-  await expect(
-    cell.getByRole("link", { name: "osu!direct", exact: true }),
-  ).toHaveAttribute("href", "osu://b/880000");
-  await page.keyboard.press("Escape");
-  const tableButton = cell.getByRole("button", {
-    name: "Open replay player · NM1",
-  });
-  await tableButton.click();
-  await expect(dialog).toBeVisible();
-  expect(await titleOffset()).toBeCloseTo(0);
-  await page.keyboard.press("Escape");
-  await expect(tableButton).toBeFocused();
+      ),
+    ).toBe(true);
+    const download = cell.getByRole("button", { name: "Download mirror · NM1" });
+    await download.click();
+    await expect(
+      cell.getByRole("link", { name: "osu!direct", exact: true }),
+    ).toHaveAttribute("href", "osu://b/880000");
+    await page.keyboard.press("Escape");
+    const tableButton = cell.getByRole("button", {
+      name: "Open replay player · NM1",
+    });
+    await tableButton.click();
+    await expect(dialog).toBeVisible();
+    expect(await titleOffset()).toBeCloseTo(0);
+    await page.keyboard.press("Escape");
+    await expect(tableButton).toBeFocused();
+  } else {
+    const actions = cell.getByRole("button").or(cell.getByRole("link"));
+    await expect(actions).toHaveCount(1);
+    const menuTrigger = cell.getByRole("button", {
+      name: "Map actions for NM1",
+    });
+    expect(
+      await menuTrigger.evaluate((node) => {
+        const action = node.getBoundingClientRect();
+        const td = node.closest("td")!.getBoundingClientRect();
+        const scroll = node.closest(".table-scroll")!.getBoundingClientRect();
+        return (
+          action.width === 32 &&
+          action.height === 32 &&
+          action.left >= td.left &&
+          action.right <= Math.min(td.right, scroll.right)
+        );
+      }),
+    ).toBe(true);
+    await menuTrigger.click();
+    const menu = row.getByRole("menu", { name: "Map actions for NM1" });
+    await expect(menu).toBeVisible();
+    await expect(
+      menu.getByRole("menuitem", { name: "osu!direct", exact: true }),
+    ).toHaveAttribute("href", "osu://b/880000");
+    await expect(
+      menu.getByRole("menuitem", { name: "Review map NM1" }),
+    ).toBeVisible();
+    await menu
+      .getByRole("menuitem", { name: "Open replay player · NM1" })
+      .click();
+    await expect(menu).toBeHidden();
+    await expect(dialog).toBeVisible();
+    expect(await titleOffset()).toBeCloseTo(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(menuTrigger).toBeFocused();
+
+    const secondTrigger = page
+      .locator("tr#map-entry-0-1")
+      .getByRole("button", { name: "Map actions for NM2" });
+    await secondTrigger.click();
+    const unavailableItem = page
+      .locator("tr#map-entry-0-1")
+      .getByRole("menuitem", { name: "Open replay player · NM2" });
+    await expect(unavailableItem).toBeVisible();
+    await expect(unavailableItem).toBeDisabled();
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("archive maps keep an unavailable replay action in cards and compact tables", async ({
@@ -146,15 +190,27 @@ test("archive maps keep an unavailable replay action in cards and compact tables
   await expect(replay).toHaveCSS("filter", "grayscale(1)");
 
   await page.getByRole("button", { name: "Compact table" }).click();
-  if (isMobile)
+  if (isMobile) {
     await expandActions(page.locator(".mappool-sheet tbody tr").first());
-  await expect(
-    page.locator(".mappool-actions-cell").getByRole("button", {
+    await expect(
+      page.locator(".mappool-actions-cell").getByRole("button", {
+        name: "Open replay player · NM1",
+      }),
+    ).toBeVisible();
+    await expect(replay).toBeDisabled();
+    await expect(replay).toHaveCSS("filter", "grayscale(1)");
+  } else {
+    const firstRow = page.locator(".mappool-sheet tbody tr").first();
+    await firstRow
+      .getByRole("button", { name: "Map actions for NM1" })
+      .click();
+    const replayItem = firstRow.getByRole("menuitem", {
       name: "Open replay player · NM1",
-    }),
-  ).toBeVisible();
-  await expect(replay).toBeDisabled();
-  await expect(replay).toHaveCSS("filter", "grayscale(1)");
+    });
+    await expect(replayItem).toBeVisible();
+    await expect(replayItem).toBeDisabled();
+    await expect(replayItem).toHaveCSS("filter", "grayscale(1)");
+  }
 });
 
 test("the review drawer fills its thumbnail and follows the active slot colors", async ({
@@ -184,11 +240,27 @@ test("the review drawer fills its thumbnail and follows the active slot colors",
     "TB",
   ]);
 
-  if (isMobile) await expandActions(page.locator("tr#map-entry-0-0"));
-  await page
-    .locator("tr#map-entry-0-0")
-    .getByRole("button", { name: "Review map NM1" })
-    .click();
+  if (isMobile) {
+    await expandActions(page.locator("tr#map-entry-0-0"));
+    await page
+      .locator("tr#map-entry-0-0")
+      .getByRole("button", { name: "Review map NM1" })
+      .click();
+  } else {
+    const trigger = page
+      .locator("tr#map-entry-0-0")
+      .getByRole("button", { name: "Map actions for NM1" });
+    await trigger.click();
+    const menu = page
+      .locator("tr#map-entry-0-0")
+      .getByRole("menu", { name: "Map actions for NM1" });
+    const reviewItem = menu.getByRole("menuitem", { name: "Review map NM1" });
+    await expect(reviewItem.locator(".beatmap-menu-item-badge")).toHaveText(
+      "★ 3.5 · 2",
+    );
+    await reviewItem.click();
+    await expect(menu).toBeHidden();
+  }
   const drawer = page.locator(".map-review-dialog");
   const thumb = drawer.locator(".map-review-thumb");
   const image = thumb.locator("img");
@@ -223,6 +295,15 @@ test("the review drawer fills its thumbnail and follows the active slot colors",
     );
   }
   expect(modAccents.size).toBe(slots.length - 1);
+  if (!isMobile) {
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(
+      page
+        .locator("tr#map-entry-0-0")
+        .getByRole("button", { name: "Map actions for NM1" }),
+    ).toBeFocused();
+  }
 });
 
 test("the card review panel submits a star rating and signed text", async ({
@@ -340,21 +421,29 @@ test("the card review panel submits a star rating and signed text", async ({
   await expect(opener).toHaveClass(/secondary/);
 
   await page.getByRole("button", { name: "Compact table" }).click();
-  if (isMobile) await expandActions(page.locator("tr#map-entry-0-0"));
-  const reviewTrigger = page
-    .locator("tr#map-entry-0-0")
-    .getByRole("button", { name: "Review map NM1" });
-  await expect(
-    reviewTrigger.locator(".mappool-review-count-badge"),
-  ).toHaveCount(0);
-  await reviewTrigger.scrollIntoViewIfNeeded();
+  const compactRow = page.locator("tr#map-entry-0-0");
+  const returnTrigger = isMobile
+    ? compactRow.getByRole("button", { name: "Review map NM1" })
+    : compactRow.getByRole("button", { name: "Map actions for NM1" });
+  if (isMobile) await expandActions(compactRow);
+  await returnTrigger.scrollIntoViewIfNeeded();
   const pageScroll = () => page.evaluate(() => window.scrollY);
   const before = await pageScroll();
   if (isMobile) {
+    await expect(
+      returnTrigger.locator(".mappool-review-count-badge"),
+    ).toHaveCount(0);
     expect(before).toBeGreaterThan(0);
-    await reviewTrigger.tap();
+    await returnTrigger.tap();
   } else {
-    await reviewTrigger.click();
+    await returnTrigger.click();
+    const reviewItem = compactRow.getByRole("menuitem", {
+      name: "Review map NM1",
+    });
+    await expect(reviewItem.locator(".beatmap-menu-item-badge")).toHaveText(
+      "★ 3.5 · 2",
+    );
+    await reviewItem.click();
   }
   const dialog = page.locator(".map-review-dialog");
   await expect(dialog).toBeVisible();
@@ -370,7 +459,7 @@ test("the card review panel submits a star rating and signed text", async ({
     await page.keyboard.press("Escape");
   }
   await expect(dialog).toHaveCount(0);
-  await expect(reviewTrigger).toBeFocused();
+  await expect(returnTrigger).toBeFocused();
   await expect.poll(pageScroll).toEqual(before);
 });
 
@@ -577,10 +666,14 @@ test("mirror dropdown fits the compact list and Escape returns focus to its trig
   );
   await page.reload();
   await expect(page.locator(".mappool-sheet tbody tr#map-NM2")).toBeVisible();
+  const compactTrigger = mobile
+    ? row.getByRole("button", { name: "Download mirror · NM2" })
+    : row.getByRole("button", { name: "Map actions for NM2" });
+  const itemRole = mobile ? "link" : "menuitem";
   if (mobile) await expandActions(row);
-  await mirror.click();
+  await compactTrigger.click();
   const menu = row.locator(".beatmap-mirror-menu");
-  await expect(menu.getByRole("link", { name: "GitHub" })).toBeVisible();
+  await expect(menu.getByRole(itemRole, { name: "GitHub" })).toBeVisible();
   await expect
     .poll(async () => (await menu.boundingBox())?.x)
     .toBeGreaterThan(0);
@@ -589,18 +682,18 @@ test("mirror dropdown fits the compact list and Escape returns focus to its trig
   await page.getByRole("searchbox").click();
   await expect(menu).toBeHidden();
 
-  await mirror.focus();
+  await compactTrigger.focus();
   await page.keyboard.press("Enter");
-  const savedLink = menu.getByRole("link", { name: "GitHub" });
+  const savedLink = menu.getByRole(itemRole, { name: "GitHub" });
   await expect(savedLink).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(savedLink).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(savedLink).toBeHidden();
-  await expect(mirror).toBeFocused();
+  await expect(compactTrigger).toBeFocused();
   if (mobile) {
     await row.locator("summary").click();
-    await expect(mirror).toBeHidden();
+    await expect(compactTrigger).toBeHidden();
   }
 });
 
@@ -745,10 +838,10 @@ test("single pool and duplicate authored names retain context", async ({
     page.locator("#map-entry-0-0").locator(".map-card-suggester"),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Compact table" }).click();
-  await expect(page.locator(".mappool-sheet thead").first()).toContainText(
+  await expect(page.locator(".mappool-sheet thead").first()).not.toContainText(
     "Suggester",
   );
-  await expect(page.locator("tr#map-entry-0-1")).toContainText(
+  await expect(page.locator("tr#map-entry-0-1")).not.toContainText(
     "Synthetic Suggester",
   );
   await page.goto("/public-mappools?duplicates");

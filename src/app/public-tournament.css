@@ -2900,8 +2900,109 @@ dialog.map-review-dialog {
   background: var(--site-tint);
   color: var(--site-accent-strong, var(--site-accent));
 }
+.beatmap-unified-menu {
+  min-width: min(14.5rem, calc(100vw - 1.5rem));
+  padding: 0.34rem;
+}
+.beatmap-menu-group {
+  display: grid;
+  gap: 0.1rem;
+}
+.beatmap-menu-heading {
+  padding: 0.24rem 0.62rem 0.14rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--site-muted);
+}
+.beatmap-menu-divider {
+  height: 1px;
+  margin: 0.28rem 0.25rem;
+  background: var(--site-border);
+}
+.beatmap-menu-actions:not(:has([role="menuitem"])),
+.beatmap-menu-actions:not(:has([role="menuitem"])) + .beatmap-menu-divider {
+  display: none;
+}
+.themed-site .beatmap-unified-menu button.beatmap-menu-item,
+.beatmap-unified-menu button.beatmap-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  height: auto;
+  padding: 0.38rem 0.62rem;
+  margin: 0;
+  border: 0;
+  border-radius: 0.42rem;
+  background: transparent;
+  color: var(--site-secondary-text, var(--site-foreground));
+  font-size: var(--text-small);
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: start;
+  box-shadow: none;
+  transform: none;
+  transition:
+    background-color 110ms ease,
+    color 110ms ease;
+}
+@media (pointer: coarse) {
+  .themed-site .beatmap-unified-menu button.beatmap-menu-item,
+  .beatmap-unified-menu button.beatmap-menu-item {
+    min-height: 44px;
+  }
+}
+.themed-site .beatmap-unified-menu button.beatmap-menu-item:not(:disabled):is(:hover, :focus-visible),
+.beatmap-unified-menu button.beatmap-menu-item:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--site-tint);
+  color: var(--site-accent-strong, var(--site-accent));
+  box-shadow: none;
+  transform: none;
+}
+.themed-site .beatmap-unified-menu button.beatmap-menu-item:disabled,
+.beatmap-unified-menu button.beatmap-menu-item:disabled {
+  background: transparent;
+  border: 0;
+  color: var(--site-muted);
+  opacity: 0.55;
+  filter: grayscale(1);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.beatmap-unified-menu button.beatmap-menu-item svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--site-accent);
+}
+.beatmap-unified-menu button.beatmap-menu-item:disabled svg {
+  color: var(--site-muted);
+}
+.beatmap-menu-item-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.beatmap-menu-item-badge {
+  margin-inline-start: auto;
+  padding: 0.06rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid var(--site-border);
+  background: var(--site-raised);
+  color: var(--site-secondary-text, var(--site-muted));
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.beatmap-menu-dialogs {
+  display: contents;
+}
 html[data-appearance="swiss-minimal"] .beatmap-mirror-menu,
-html[data-appearance="swiss-minimal"] .beatmap-mirror-menu a {
+html[data-appearance="swiss-minimal"] .beatmap-mirror-menu a,
+html[data-appearance="swiss-minimal"] .beatmap-unified-menu button.beatmap-menu-item {
   border-radius: 0;
 }
 html[data-appearance="swiss-minimal"] .beatmap-mirror-menu {
@@ -2909,8 +3010,10 @@ html[data-appearance="swiss-minimal"] .beatmap-mirror-menu {
 }
 html[data-appearance="manga-halftone"] .beatmap-mirror-menu,
 html[data-appearance="manga-halftone"] .beatmap-mirror-menu a,
+html[data-appearance="manga-halftone"] .beatmap-unified-menu button.beatmap-menu-item,
 html[data-appearance="retro-arcade"] .beatmap-mirror-menu,
-html[data-appearance="retro-arcade"] .beatmap-mirror-menu a {
+html[data-appearance="retro-arcade"] .beatmap-mirror-menu a,
+html[data-appearance="retro-arcade"] .beatmap-unified-menu button.beatmap-menu-item {
   border-radius: 2px;
 }
 html[data-appearance="manga-halftone"] .beatmap-mirror-menu {
@@ -2922,7 +3025,8 @@ html[data-appearance="retro-arcade"] .beatmap-mirror-menu {
   box-shadow: 4px 4px 0 var(--arcade-magenta, #ff2e97);
 }
 html[data-appearance="esports-broadcast"] .beatmap-mirror-menu,
-html[data-appearance="esports-broadcast"] .beatmap-mirror-menu a {
+html[data-appearance="esports-broadcast"] .beatmap-mirror-menu a,
+html[data-appearance="esports-broadcast"] .beatmap-unified-menu button.beatmap-menu-item {
   border-radius: 4px;
 }
 .beatmap-mirror-initial {

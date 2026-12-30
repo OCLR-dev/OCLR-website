@@ -166,4 +166,45 @@ describe("archive edit destinations", () => {
     expect(html.match(/osu:\/\/b\//g)).toHaveLength(1);
     expect(html).toContain("osu!direct (original map)");
   });
+
+  it("groups extra actions and download mirrors into one popover menu in unifiedMenu mode", () => {
+    vi.stubGlobal("React", React);
+    const html = renderToStaticMarkup(
+      <BeatmapActions
+        beatmapId={123}
+        setId={789}
+        name="NM1"
+        compact
+        directInDownload
+        unifiedMenu
+        showWeb={false}
+        extra={
+          <button type="button" role="menuitem">
+            Custom action
+          </button>
+        }
+      />,
+    );
+    expect(html).toContain('aria-label="Map actions for NM1"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('role="menu"');
+    expect(html).toContain('role="separator"');
+    expect(html).toContain("Custom action");
+    expect(html).toContain('href="osu://b/123"');
+    expect(html).not.toContain("https://osu.ppy.sh/");
+
+    const mirrorsOnly = renderToStaticMarkup(
+      <BeatmapActions
+        beatmapId={123}
+        setId={789}
+        name="NM2"
+        compact
+        directInDownload
+        unifiedMenu
+        showWeb={false}
+      />,
+    );
+    expect(mirrorsOnly).toContain('aria-label="Map actions for NM2"');
+    expect(mirrorsOnly).not.toContain('role="separator"');
+  });
 });

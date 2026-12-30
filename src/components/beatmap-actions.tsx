@@ -1,10 +1,15 @@
 "use client";
 
 import {
+  createContext,
+  useCallback,
+  useContext,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { useAppTranslations } from "@/i18n/shared";
@@ -15,7 +20,39 @@ import {
 } from "@/lib/mappool-download";
 import { BeatmapMirrorIcon } from "./beatmap-mirror-icon";
 
-function ActionIcon({ kind }: { kind: "download" | "direct" | "web" }) {
+export type BeatmapActionMenuContextValue = {
+  closeMenu: () => void;
+  returnFocus: () => void;
+  dialogHost: HTMLDivElement | null;
+};
+
+const BeatmapActionMenuContext =
+  createContext<BeatmapActionMenuContextValue | null>(null);
+
+export function useBeatmapActionMenu() {
+  return useContext(BeatmapActionMenuContext);
+}
+
+function ActionIcon({
+  kind,
+}: {
+  kind: "download" | "direct" | "web" | "more";
+}) {
+  if (kind === "more")
+    return (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="5" cy="12" r="2" />
+        <circle cx="12" cy="12" r="2" />
+        <circle cx="19" cy="12" r="2" />
+      </svg>
+    );
   if (kind === "direct")
     return (
       // Preserve the official single-colour osu! cookie outlines.
@@ -160,6 +197,191 @@ function MirrorMenu({
   );
 }
 
+function UnifiedActionsMenu({
+  mirrors,
+  direct,
+  actionsLabel,
+  downloadLabel,
+  triggerLabel,
+  searchLabel,
+  extra,
+}: {
+  mirrors: BeatmapMirror[];
+  direct?: { href: string; label: string };
+  actionsLabel: string;
+  downloadLabel: string;
+  triggerLabel: string;
+  searchLabel: string;
+  extra?: ReactNode;
+}) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [dialogHost, setDialogHost] = useState<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    function position() {
+      if (!trigger.current || !menu.current) return;
+      const rect = trigger.current.getBoundingClientRect();
+      const { offsetWidth, offsetHeight } = menu.current;
+      const { clientWidth, clientHeight } = document.documentElement;
+      const left = Math.max(
+        12,
+        Math.min(rect.right - offsetWidth, clientWidth - offsetWidth - 12),
+      );
+      const below = rect.bottom + 4;
+      const above = rect.top - offsetHeight - 4;
+      const top = below + offsetHeight <= clientHeight - 12 ? below : above;
+      menu.current.style.left = `${left}px`;
+      menu.current.style.top = `${Math.max(12, Math.min(top, clientHeight - offsetHeight - 12))}px`;
+    }
+
+    position();
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+    };
+  }, [open]);
+
+  const closeMenu = useCallback(() => {
+    if (menu.current?.matches(":popover-open")) menu.current.hidePopover();
+  }, []);
+
+  const returnFocus = useCallback(() => {
+    trigger.current?.focus({ preventScroll: true });
+  }, []);
+
+  const menuContext = useMemo<BeatmapActionMenuContextValue>(
+    () => ({ closeMenu, returnFocus, dialogHost }),
+    [closeMenu, returnFocus, dialogHost],
+  );
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!menu.current?.matches(":popover-open")) return;
+    if (!menu.current.contains(event.target as Node)) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu();
+      returnFocus();
+      return;
+    }
+    if (
+      event.key !== "ArrowDown" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    )
+      return;
+    const items = [
+      ...(menu.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not(:disabled)',
+      ) ?? []),
+    ];
+    if (!items.length) return;
+    event.preventDefault();
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : event.key === "ArrowDown"
+            ? index < 0
+              ? 0
+              : (index + 1) % items.length
+            : index < 0
+              ? items.length - 1
+              : (index - 1 + items.length) % items.length;
+    items[next]?.focus();
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        popoverTarget={id}
+        className="button secondary beatmap-mirror-trigger beatmap-unified-trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={triggerLabel}
+        title={triggerLabel}
+      >
+        <ActionIcon kind="more" />
+        <span className="sr-only">{triggerLabel}</span>
+      </button>
+      <div
+        ref={menu}
+        id={id}
+        popover="auto"
+        role="menu"
+        aria-label={triggerLabel}
+        className="beatmap-mirror-menu beatmap-unified-menu"
+        onToggle={(event) =>
+          setOpen(event.currentTarget.matches(":popover-open"))
+        }
+        onKeyDown={handleKeyDown}
+      >
+        {extra != null && (
+          <>
+            <div
+              className="beatmap-menu-group beatmap-menu-actions"
+              role="group"
+              aria-label={actionsLabel}
+            >
+              <span className="beatmap-menu-heading" aria-hidden="true">
+                {actionsLabel}
+              </span>
+              <BeatmapActionMenuContext.Provider value={menuContext}>
+                {extra}
+              </BeatmapActionMenuContext.Provider>
+            </div>
+            <div className="beatmap-menu-divider" role="separator" />
+          </>
+        )}
+        <div
+          className="beatmap-menu-group"
+          role="group"
+          aria-label={downloadLabel}
+        >
+          <span className="beatmap-menu-heading" aria-hidden="true">
+            {downloadLabel}
+          </span>
+          {mirrors.map((mirror) => (
+            <a
+              key={mirror.href}
+              role="menuitem"
+              href={mirror.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={closeMenu}
+            >
+              <BeatmapMirrorIcon mirror={mirror} />
+              <span>{mirror.name}</span>
+              {mirror.search && (
+                <span className="beatmap-mirror-search">{searchLabel}</span>
+              )}
+            </a>
+          ))}
+          {direct && (
+            <a role="menuitem" href={direct.href} onClick={closeMenu}>
+              <ActionIcon kind="direct" />
+              <span>{direct.label}</span>
+            </a>
+          )}
+        </div>
+      </div>
+      <div ref={setDialogHost} className="beatmap-menu-dialogs" />
+    </>
+  );
+}
+
 export function BeatmapActions({
   beatmapId,
   setId,
@@ -171,6 +393,7 @@ export function BeatmapActions({
   preferOriginal = false,
   compact = false,
   directInDownload = false,
+  unifiedMenu = false,
   showWeb = true,
   name,
   extra,
@@ -185,6 +408,7 @@ export function BeatmapActions({
   preferOriginal?: boolean;
   compact?: boolean;
   directInDownload?: boolean;
+  unifiedMenu?: boolean;
   showWeb?: boolean;
   name?: string;
   extra?: ReactNode;
@@ -213,6 +437,28 @@ export function BeatmapActions({
         web: tr("Open on osu!"),
         direct: tr("osu!direct"),
       };
+  if (unifiedMenu) {
+    const triggerLabel = name
+      ? tr("Map actions for {value0}", { value0: name })
+      : tr("Actions");
+    return (
+      <div className="beatmap-actions beatmap-actions-compact beatmap-actions-unified">
+        <UnifiedActionsMenu
+          mirrors={mirrors}
+          direct={
+            directInDownload && links.direct
+              ? { href: links.direct, label: labels.direct }
+              : undefined
+          }
+          actionsLabel={tr("Actions")}
+          downloadLabel={tr("Download mirror")}
+          triggerLabel={triggerLabel}
+          searchLabel={tr("Search")}
+          extra={extra}
+        />
+      </div>
+    );
+  }
   return (
     <div
       className={`beatmap-actions${compact ? " beatmap-actions-compact" : ""}`}

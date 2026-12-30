@@ -129,11 +129,11 @@ test.describe("anonymous inline mappool browser", () => {
       );
       await expect(title).toHaveAttribute("target", "_blank");
       const opener = page.getByRole("button", {
-        name: `Download mirror · NM${position}`,
+        name: `Map actions for NM${position}`,
         exact: true,
       });
       await opener.press("Enter");
-      const direct = page.getByRole("link", {
+      const direct = page.getByRole("menuitem", {
         name: "osu!direct",
         exact: true,
       });

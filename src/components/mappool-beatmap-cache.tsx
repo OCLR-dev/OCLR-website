@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
+import { useBeatmapActionMenu } from "./beatmap-actions";
 import { MappoolActionIcon } from "./mappool-action-icon";
-import { useId, useEffect, useRef, useState } from "react";
+import { useId, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAppTranslations } from "@/i18n/shared";
 import {
   archiveBeatmapCacheWrite,
@@ -352,88 +354,115 @@ export function ArchiveBeatmapCacheButton({
   slot: string;
 }) {
   const tr = useAppTranslations();
+  const menu = useBeatmapActionMenu();
   const router = useRouter();
   const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const category = slotCategory(slot) ?? undefined;
   const label = tr("Server beatmap cache") + " · " + slot;
+
+  useLayoutEffect(() => {
+    if (open && dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+    }
+  }, [open]);
+
+  const dialogNode = open ? (
+    <dialog
+      ref={dialog}
+      id={id}
+      className="mappool-cache-dialog"
+      aria-labelledby={id + "-title"}
+      onCancel={(event) => {
+        if (saving) event.preventDefault();
+      }}
+      onClose={() => {
+        setOpen(false);
+        if (menu) menu.returnFocus();
+        else trigger.current?.focus({ preventScroll: true });
+      }}
+    >
+      <header className="replay-dialog-heading">
+        <div className="replay-dialog-title-wrap">
+          <span
+            className="mappool-slot-badge"
+            data-category={category}
+            aria-hidden="true"
+          >
+            {slot}
+          </span>
+          <div className="replay-dialog-title-stack">
+            <div className="replay-dialog-title-row">
+              <h3 id={id + "-title"}>{tr("Server beatmap cache")}</h3>
+              <span className="replay-meta-pill">
+                {tr("BID")} {beatmapId}
+              </span>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="secondary mappool-icon-action replay-dialog-icon-btn"
+          aria-label={tr("Close")}
+          title={tr("Close")}
+          disabled={saving}
+          onClick={() => dialog.current?.close()}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+      <div className="mappool-cache-body">
+        <MappoolBeatmapCache
+          historical
+          url={archiveBeatmapCacheWrite.path
+            .replace("{edition}", encodeURIComponent(edition))
+            .replace("{beatmapId}", String(beatmapId))}
+          version={0}
+          officialUrl={null}
+          disabled={saving}
+          onSavingChange={setSaving}
+          onChanged={() => {
+            dialog.current?.close();
+            router.refresh();
+          }}
+        />
+      </div>
+    </dialog>
+  ) : null;
+
   return (
     <>
       <button
+        ref={trigger}
         type="button"
-        className="button secondary mappool-icon-action"
+        role={menu ? "menuitem" : undefined}
+        className={
+          menu ? "beatmap-menu-item" : "button secondary mappool-icon-action"
+        }
         aria-label={label}
         title={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         onClick={() => {
+          menu?.closeMenu();
           setOpen(true);
-          dialog.current?.showModal();
         }}
       >
         <MappoolActionIcon kind="cache" />
+        {menu && (
+          <span className="beatmap-menu-item-label">
+            {tr("Server beatmap cache")}
+          </span>
+        )}
       </button>
-      <dialog
-        ref={dialog}
-        id={id}
-        className="mappool-cache-dialog"
-        aria-labelledby={id + "-title"}
-        onCancel={(event) => {
-          if (saving) event.preventDefault();
-        }}
-        onClose={() => setOpen(false)}
-      >
-        <header className="replay-dialog-heading">
-          <div className="replay-dialog-title-wrap">
-            <span
-              className="mappool-slot-badge"
-              data-category={category}
-              aria-hidden="true"
-            >
-              {slot}
-            </span>
-            <div className="replay-dialog-title-stack">
-              <div className="replay-dialog-title-row">
-                <h3 id={id + "-title"}>{tr("Server beatmap cache")}</h3>
-                <span className="replay-meta-pill">
-                  {tr("BID")} {beatmapId}
-                </span>
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="secondary mappool-icon-action replay-dialog-icon-btn"
-            aria-label={tr("Close")}
-            title={tr("Close")}
-            disabled={saving}
-            onClick={() => dialog.current?.close()}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-        </header>
-        <div className="mappool-cache-body">
-          {open && (
-            <MappoolBeatmapCache
-              historical
-              url={archiveBeatmapCacheWrite.path
-                .replace("{edition}", encodeURIComponent(edition))
-                .replace("{beatmapId}", String(beatmapId))}
-              version={0}
-              officialUrl={null}
-              disabled={saving}
-              onSavingChange={setSaving}
-              onChanged={() => {
-                dialog.current?.close();
-                router.refresh();
-              }}
-            />
-          )}
-        </div>
-      </dialog>
+      {dialogNode &&
+        (menu
+          ? menu.dialogHost && createPortal(dialogNode, menu.dialogHost)
+          : dialogNode)}
     </>
   );
 }
