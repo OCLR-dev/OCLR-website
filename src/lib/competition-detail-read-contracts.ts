@@ -29,6 +29,7 @@ type PublicMapEntry = {
   metadata: BeatmapMetadata;
   source?: HistoricalMapSource | null;
   downloadMirror?: string | null;
+  suggester?: string | null;
 };
 
 export type ArchiveStatisticsSummary = {

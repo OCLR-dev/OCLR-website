@@ -124,13 +124,16 @@ the verified fingerprint and visible lookup errors/retry. New-map forms retain
 their metadata preview.
 
 Map cards show the BID beside the mapper and display saved official ruleset
-attributes inline. Pool editors can assign one private Suggester per map. Choose
-an active Mappooler for the edition or inherit the author of a selection workbench
-candidate with the same edition and BID. The saved name remains available if the
-candidate is removed. Reordering or refreshing the map retains its attribution.
-Replacing the BID or removing the map clears it. The existing pool version, locks
-and audit apply to attribution changes. Deployments apply migration
-`0111_mappool_entry_suggesters` before serving the updated editor.
+attributes inline. Pool editors can assign one Suggester per map. Choose
+an active Mappooler for the edition, inherit the author of a selection workbench
+candidate with the same edition and BID, or enter a name manually. The saved
+name remains available if the candidate is removed and appears on published
+public mappool cards, compact tables and spreadsheet exports, while draft pools
+and workbench candidate links remain private. Reordering or refreshing the map
+retains its attribution. Replacing the BID or removing the map clears it. The
+existing pool version, locks and audit apply to attribution changes. Deployments
+apply migration `0111_mappool_entry_suggesters` before serving the updated
+editor.
 
 Bulk import accepts 1–50 BIDs or canonical difficulty URLs. With a category selected, plain rows append after its highest saved slot. Explicit rows such as `NM1 4184799` can be mixed in and reserve their positions before automatic assignment. Choose **No category specified** when every beatmap row has its own slot. Blank lines and slot-only rows are skipped. **Import beatmaps** validates the input, loads official metadata through the shared snapshot cache, and saves the batch, pool version and audit together. HD, HR and DT slots store official attributes for the matching mod, and FM slots store separate HD, HR and EZ presets. NM uses base metadata and TB uses variable mods. Failed imports keep the pasted text. The API also accepts verified preview rows from existing clients and checks their fingerprints before saving. In Maps, drag handles work with mouse/touch; keyboard arrows/Home/End, up/down buttons and a position picker provide alternatives. Moves stay local until **Save order**; that single mutation normalizes only the selected category. Batch edit can explicitly insert selected maps into an occupied destination, shifting/renumbering that category; choose an insertion position within the resulting list. Removal remains confirmed and metadata refresh is all-or-nothing. Completed-fixture locks and stale revisions remain protected; valid edits to unlocked public pools remain public.
 

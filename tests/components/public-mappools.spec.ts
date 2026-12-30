@@ -737,6 +737,20 @@ test("single pool and duplicate authored names retain context", async ({
   await expect(
     singlePool.getByRole("tab", { name: "Exhibition 1", exact: true }),
   ).toBeVisible();
+  const attributedCard = page.locator("#map-entry-0-1");
+  await expect(attributedCard.locator(".map-card-suggester")).toContainText(
+    "Synthetic Suggester",
+  );
+  await expect(
+    page.locator("#map-entry-0-0").locator(".map-card-suggester"),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Compact table" }).click();
+  await expect(page.locator(".mappool-sheet thead").first()).toContainText(
+    "Suggester",
+  );
+  await expect(page.locator("tr#map-entry-0-1")).toContainText(
+    "Synthetic Suggester",
+  );
   await page.goto("/public-mappools?duplicates");
   const pools = page.getByRole("tablist").first();
   await expect(pools.getByRole("tab").first()).toContainText("Group round");

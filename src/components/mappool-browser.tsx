@@ -384,6 +384,18 @@ export function MappoolBrowser({
                         value0: slot,
                         value1: e.metadata.title,
                       })}
+                      chips={
+                        e.suggester ? (
+                          <span className="map-card-suggester">
+                            <span className="map-card-suggester-label">
+                              {tr("Suggester")}
+                            </span>
+                            <span className="map-card-suggester-name">
+                              {e.suggester}
+                            </span>
+                          </span>
+                        ) : undefined
+                      }
                       actions={replay}
                       bottomAction={
                         reviewViewer && pool.publishedAt ? (

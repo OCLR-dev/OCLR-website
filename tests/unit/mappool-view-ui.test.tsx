@@ -58,16 +58,17 @@ describe("MappoolView compact table", () => {
     expect(header).toContain(">Mapper</span>");
     expect(header).not.toMatch(/<th[^>]*>Mapper<\/th>/);
     const columns = [...header.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)];
-    for (const label of ["BID", "CS", "AR", "OD"]) {
+    for (const label of ["BID", "CS", "AR", "OD", "Suggester"]) {
       expect(
         columns.some(([, content]) =>
           new RegExp(`<button\\b[^>]*><span>${label}</span>`).test(content),
         ),
       ).toBe(true);
     }
-    const firstRow = html.match(/<tr id="map-[^"]+">([\s\S]*?)<\/tr>/)![1];
+    const rows = [...html.matchAll(/<tr id="map-[^"]+">([\s\S]*?)<\/tr>/g)];
+    const firstRow = rows[0][1];
     const cells = [...firstRow.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)];
-    expect(cells).toHaveLength(10);
+    expect(cells).toHaveLength(11);
     const fullsize = `https://assets.ppy.sh/beatmaps/${pool.entries[0].metadata.setId}/covers/fullsize.jpg`;
     expect(cells[0][1]).toContain(`href="${fullsize}"`);
     expect(cells[0][1]).toContain('aria-haspopup="dialog"');
@@ -86,7 +87,12 @@ describe("MappoolView compact table", () => {
     expect(cells[1][1]).toMatch(
       /<a class="map-open-button mappool-map-title"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
     );
-    expect(cells[9][1]).not.toContain("https://osu.ppy.sh/");
+    expect(cells[9][1]).toContain("—");
+    expect(cells[10][1]).not.toContain("https://osu.ppy.sh/");
+    const secondRowCells = [
+      ...rows[1][1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g),
+    ];
+    expect(secondRowCells[9][1]).toContain("Synthetic Suggester");
     expect(html).not.toContain("map-dialog");
 
     // Keep Max combo and HP out of both the table and its mobile details.
@@ -192,6 +198,8 @@ describe("MappoolView compact table", () => {
       /Enable modded difficulty[\s\S]*?<input[^>]*role="switch"[^>]*checked=""/,
     );
     expect(currentHtml).toContain("average modded SR");
+    expect(currentHtml).toContain("map-card-suggester");
+    expect(currentHtml).toContain("Synthetic Suggester");
 
     const renderArchive = (manageCacheFor?: string) =>
       renderToStaticMarkup(

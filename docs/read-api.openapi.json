@@ -22363,6 +22363,10 @@
           { "$ref": "#/components/schemas/Readb5e2c5e7d797" }
         ]
       },
+      "Read0ecfa002021e": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Readaf56600bcf7f" }
+      },
       "Read0f4271cdcfd8": {
         "type": "object",
         "properties": {
@@ -22773,76 +22777,6 @@
           { "type": "null", "x-oclr-undefined": true },
           { "$ref": "#/components/schemas/Read4c0a952e974c" }
         ]
-      },
-      "Read1ad3823424ce": {
-        "type": "object",
-        "properties": {
-          "entries": { "$ref": "#/components/schemas/Reada2c924f26fb3" },
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "roundId": { "type": "string" },
-          "fmMode": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "const": "free_mod" },
-              { "type": "string", "const": "force_mod" }
-            ]
-          },
-          "fmRestrictions": { "type": "string" },
-          "showcaseVodUrl": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "string" }
-            ]
-          },
-          "mappackUrl": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "string" }
-            ]
-          },
-          "publishedAt": {
-            "anyOf": [
-              { "type": "null" },
-              { "type": "string", "format": "date-time", "x-oclr-date": true }
-            ]
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "x-oclr-date": true
-          },
-          "roundName": { "type": "string" },
-          "roundPosition": { "type": "number" },
-          "playersPerTeam": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "number" }
-            ]
-          },
-          "stage": {
-            "anyOf": [
-              { "type": "string", "const": "group" },
-              { "type": "string", "const": "knockout" },
-              { "type": "string", "const": "exhibition" }
-            ]
-          }
-        },
-        "required": [
-          "entries",
-          "id",
-          "name",
-          "roundId",
-          "fmMode",
-          "fmRestrictions",
-          "publishedAt",
-          "updatedAt",
-          "roundName",
-          "roundPosition",
-          "stage"
-        ],
-        "additionalProperties": false
       },
       "Read1c2a15b000ac": {
         "type": "object",
@@ -24341,10 +24275,6 @@
         ],
         "additionalProperties": false
       },
-      "Read6c6c70099a05": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Read1ad3823424ce" }
-      },
       "Read6cac440a6cdd": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read86f6cce8378d" }
@@ -24629,6 +24559,50 @@
         "required": ["teamId", "label", "sourceMatchId", "kind"],
         "additionalProperties": false
       },
+      "Read773234e673ee": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "position": { "type": "number" },
+          "poolId": { "type": "string" },
+          "category": {
+            "anyOf": [
+              { "type": "string", "const": "NM" },
+              { "type": "string", "const": "HD" },
+              { "type": "string", "const": "DT" },
+              { "type": "string", "const": "HR" },
+              { "type": "string", "const": "FM" },
+              { "type": "string", "const": "TB" }
+            ]
+          },
+          "beatmapId": { "type": "number" },
+          "metadata": { "$ref": "#/components/schemas/Read730987e4e34a" },
+          "source": { "$ref": "#/components/schemas/Readf43873178edf" },
+          "downloadMirror": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          },
+          "suggester": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "string" }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "poolId",
+          "category",
+          "beatmapId",
+          "metadata"
+        ],
+        "additionalProperties": false
+      },
       "Read78cc12124f27": {
         "anyOf": [
           { "type": "null", "x-oclr-undefined": true },
@@ -24760,6 +24734,10 @@
       "Read830209cb7c31": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/Read31678959f126" }
+      },
+      "Read8347ca8991c4": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Read773234e673ee" }
       },
       "Read8403b8fab385": {
         "anyOf": [
@@ -25281,10 +25259,6 @@
           { "$ref": "#/components/schemas/Readb8922fa1da53" }
         ]
       },
-      "Reada2c924f26fb3": {
-        "type": "array",
-        "items": { "$ref": "#/components/schemas/Readc17950a64bb7" }
-      },
       "Reada3168d882b46": {
         "anyOf": [
           { "type": "null" },
@@ -25532,6 +25506,76 @@
           { "type": "null" },
           { "$ref": "#/components/schemas/Read33bacf57509f" }
         ]
+      },
+      "Readaf56600bcf7f": {
+        "type": "object",
+        "properties": {
+          "entries": { "$ref": "#/components/schemas/Read8347ca8991c4" },
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "roundId": { "type": "string" },
+          "fmMode": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "const": "free_mod" },
+              { "type": "string", "const": "force_mod" }
+            ]
+          },
+          "fmRestrictions": { "type": "string" },
+          "showcaseVodUrl": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "string" }
+            ]
+          },
+          "mappackUrl": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "string" }
+            ]
+          },
+          "publishedAt": {
+            "anyOf": [
+              { "type": "null" },
+              { "type": "string", "format": "date-time", "x-oclr-date": true }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "x-oclr-date": true
+          },
+          "roundName": { "type": "string" },
+          "roundPosition": { "type": "number" },
+          "playersPerTeam": {
+            "anyOf": [
+              { "type": "null", "x-oclr-undefined": true },
+              { "type": "null" },
+              { "type": "number" }
+            ]
+          },
+          "stage": {
+            "anyOf": [
+              { "type": "string", "const": "group" },
+              { "type": "string", "const": "knockout" },
+              { "type": "string", "const": "exhibition" }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "id",
+          "name",
+          "roundId",
+          "fmMode",
+          "fmRestrictions",
+          "publishedAt",
+          "updatedAt",
+          "roundName",
+          "roundPosition",
+          "stage"
+        ],
+        "additionalProperties": false
       },
       "Readb03e849d2d11": {
         "type": "object",
@@ -25840,43 +25884,6 @@
           { "type": "null", "x-oclr-undefined": true },
           { "$ref": "#/components/schemas/Read29fb55ebfded" }
         ]
-      },
-      "Readc17950a64bb7": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "position": { "type": "number" },
-          "poolId": { "type": "string" },
-          "category": {
-            "anyOf": [
-              { "type": "string", "const": "NM" },
-              { "type": "string", "const": "HD" },
-              { "type": "string", "const": "DT" },
-              { "type": "string", "const": "HR" },
-              { "type": "string", "const": "FM" },
-              { "type": "string", "const": "TB" }
-            ]
-          },
-          "beatmapId": { "type": "number" },
-          "metadata": { "$ref": "#/components/schemas/Read730987e4e34a" },
-          "source": { "$ref": "#/components/schemas/Readf43873178edf" },
-          "downloadMirror": {
-            "anyOf": [
-              { "type": "null", "x-oclr-undefined": true },
-              { "type": "null" },
-              { "type": "string" }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "position",
-          "poolId",
-          "category",
-          "beatmapId",
-          "metadata"
-        ],
-        "additionalProperties": false
       },
       "Readc19c7482b9cd": {
         "type": "object",
@@ -27770,7 +27777,7 @@
           }
         ]
       },
-      "publicMappools": { "$ref": "#/components/schemas/Read6c6c70099a05" },
+      "publicMappools": { "$ref": "#/components/schemas/Read0ecfa002021e" },
       "publishedTeams": {
         "type": "array",
         "items": {
@@ -29924,6 +29931,13 @@
                 "metadata": { "$ref": "#/components/schemas/Read730987e4e34a" },
                 "source": { "$ref": "#/components/schemas/Readf43873178edf" },
                 "downloadMirror": {
+                  "anyOf": [
+                    { "type": "null", "x-oclr-undefined": true },
+                    { "type": "null" },
+                    { "type": "string" }
+                  ]
+                },
+                "suggester": {
                   "anyOf": [
                     { "type": "null", "x-oclr-undefined": true },
                     { "type": "null" },
@@ -33842,7 +33856,7 @@
               }
             ]
           },
-          "mappools": { "$ref": "#/components/schemas/Read6c6c70099a05" }
+          "mappools": { "$ref": "#/components/schemas/Read0ecfa002021e" }
         },
         "required": ["nextFixture", "stage", "mappools"],
         "additionalProperties": false

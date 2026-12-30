@@ -369,7 +369,7 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       published,
     });
   }
-  it("saves private suggester attribution from scoped staff or a matching candidate and clears it on map replacement", async () => {
+  it("saves suggester attribution from scoped staff, a matching candidate or manual input, exposes only the name on published pools, and clears it on map replacement", async () => {
     const pool = await create();
     const initial = await mappoolCommand(mapper, edition.slug, add(pool.id, 0));
     const [entry] = initial.entries;
@@ -466,6 +466,7 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
         suggester: { osuId: null, username: "Guest Mapper", candidateId: null },
       },
     });
+    expect(await publicMappools(edition.slug)).toEqual([]);
     await mappoolCommand(mapper, edition.slug, {
       ...confirm,
       action: "pool_publish",
@@ -473,9 +474,11 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
       expectedVersion: 4,
       published: true,
     });
-    const publicJson = JSON.stringify(await publicMappools(edition.slug));
+    const [publishedPool] = await publicMappools(edition.slug);
+    expect(publishedPool.entries[0].suggester).toBe("Guest Mapper");
+    const publicJson = JSON.stringify(publishedPool);
     expect(publicJson).not.toContain(player.username);
-    expect(publicJson).not.toContain("Guest Mapper");
+    expect(publicJson).not.toContain(candidate.id);
     expect(
       await mappoolSuggesterEditorData(referee, edition.slug, [entry]),
     ).toBeNull();
@@ -492,6 +495,9 @@ describe.skipIf(!url)("edition mappool integrity and publication", () => {
         )
       )?.saved,
     ).toEqual([]);
+    expect(
+      (await publicMappools(edition.slug))[0].entries[0].suggester,
+    ).toBeNull();
   });
   it("persists and audits a mirror, serves it publicly, retains it on refresh and clears it when replacing the map", async () => {
     const pool = await create();
