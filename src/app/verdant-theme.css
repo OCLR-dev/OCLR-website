@@ -281,16 +281,6 @@ html[data-appearance="verdant-prelude"]
   a[aria-current]::before {
   content: none;
 }
-html[data-appearance="verdant-prelude"] .themed-site .map-view-control {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-html[data-appearance="verdant-prelude"] .themed-site .map-view-control button {
-  border-color: var(--site-control-border);
-}
 html[data-appearance="verdant-prelude"] .themed-site button.map-open-button {
   width: 100%;
   min-width: 0;
@@ -439,28 +429,19 @@ html[data-appearance="verdant-prelude"]
     :is(
       .main-nav > a[aria-current],
       .sidebar a[aria-current],
-      .tournament-navigation a[aria-current],
-      .map-view-control [aria-pressed="true"]
+      .tournament-navigation a[aria-current]
     ),
   html[data-appearance="verdant-prelude"]
     .themed-site
     :is(
       .main-nav > .nav-item > a[aria-current],
       .sidebar a[aria-current],
-      .tournament-navigation a[aria-current],
-      .map-view-control [aria-pressed="true"]
+      .tournament-navigation a[aria-current]
     ) {
     outline: 2px solid Highlight;
     outline-offset: -3px;
     box-shadow: none;
   }
-}
-
-html[data-appearance="verdant-prelude"] .themed-site .map-view-control {
-  border-radius: var(--button-radius);
-}
-html[data-appearance="verdant-prelude"] .themed-site .map-view-control button {
-  border-radius: max(0px, calc(var(--button-radius) - 1px));
 }
 
 html[data-appearance="verdant-prelude"] {

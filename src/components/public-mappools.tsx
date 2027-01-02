@@ -140,7 +140,6 @@ export function PublicMappools({
           title={tr("Mappools")}
           info={
             <MappoolViewToggle
-              plain
               highlightActive
               className={styles.headingView}
               poolReference={activeReference}
