@@ -345,18 +345,20 @@ export function ArchiveMappools({
           </select>
         </label>
       </div>
-      <div className="map-browse-settings">
-        <WorkspaceTabs
-          id={tabId}
-          label={tr("Mod filter")}
-          appearance="line"
-          value={mod}
-          onChange={setMod}
-          items={[
-            { value: "all", label: tr("All mods") },
-            ...mods.map((value) => ({ value, label: value })),
-          ]}
-        />
+      <div className={`map-browse-settings ${styles.settings}`}>
+        <div className={styles.modTabs}>
+          <WorkspaceTabs
+            id={tabId}
+            label={tr("Mod filter")}
+            appearance="line"
+            value={mod}
+            onChange={setMod}
+            items={[
+              { value: "all", label: tr("All mods") },
+              ...mods.map((value) => ({ value, label: value })),
+            ]}
+          />
+        </div>
         <DifficultyControls
           choice={choice}
           onChange={setChoice}

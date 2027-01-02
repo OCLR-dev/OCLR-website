@@ -114,7 +114,6 @@ html[data-appearance="esports-broadcast"]
 .themed-site.private-site
   :is(
     .mappool-context,
-    .mappool-mods,
     .mappool-setup,
     .mappool-entry-controls
   ) {
@@ -137,7 +136,7 @@ html[data-appearance="esports-broadcast"]
   border-radius: 1rem;
   box-shadow: 0 0.2rem 0.65rem var(--site-soft-shadow);
 }
-.themed-site.private-site :is(.workspace-tabs, .mappool-mods) {
+.themed-site.private-site .workspace-tabs {
   border-color: var(--site-border);
   border-radius: 0.68rem;
   background: var(--site-tint);
@@ -145,7 +144,7 @@ html[data-appearance="esports-broadcast"]
   gap: 0.22rem;
 }
 .themed-site.private-site
-  :is(.workspace-tabs, .mappool-rounds, .mappool-pools, .mappool-mods)
+  :is(.workspace-tabs, .mappool-rounds, .mappool-pools)
   button {
   min-height: 2.05rem;
   padding: 0.28rem 0.78rem;
@@ -160,13 +159,13 @@ html[data-appearance="esports-broadcast"]
 }
 @media (pointer: coarse) {
   .themed-site.private-site
-    :is(.workspace-tabs, .mappool-rounds, .mappool-pools, .mappool-mods)
+    :is(.workspace-tabs, .mappool-rounds, .mappool-pools)
     button {
     min-height: 44px;
   }
 }
 .themed-site.private-site
-  :is(.workspace-tabs, .mappool-rounds, .mappool-pools, .mappool-mods)
+  :is(.workspace-tabs, .mappool-rounds, .mappool-pools)
   button:hover {
   color: var(--site-accent-strong, var(--site-accent));
   background: color-mix(in srgb, var(--site-surface) 60%, transparent);
@@ -184,26 +183,26 @@ html[data-appearance="esports-broadcast"]
 }
 html[data-appearance="manga-halftone"]
   .themed-site.private-site
-  :is(.workspace-tabs, .mappool-mods),
+  .workspace-tabs,
 html[data-appearance="manga-halftone"]
   .themed-site.private-site
-  :is(.workspace-tabs, .mappool-rounds, .mappool-pools, .mappool-mods)
+  :is(.workspace-tabs, .mappool-rounds, .mappool-pools)
   button,
 html[data-appearance="retro-arcade"]
   .themed-site.private-site
-  :is(.workspace-tabs, .mappool-mods),
+  .workspace-tabs,
 html[data-appearance="retro-arcade"]
   .themed-site.private-site
-  :is(.workspace-tabs, .mappool-rounds, .mappool-pools, .mappool-mods)
+  :is(.workspace-tabs, .mappool-rounds, .mappool-pools)
   button {
   border-radius: 2px;
 }
 html[data-appearance="esports-broadcast"]
   .themed-site.private-site
-  :is(.workspace-tabs, .mappool-mods),
+  .workspace-tabs,
 html[data-appearance="esports-broadcast"]
   .themed-site.private-site
-  :is(.workspace-tabs, .mappool-rounds, .mappool-pools, .mappool-mods)
+  :is(.workspace-tabs, .mappool-rounds, .mappool-pools)
   button {
   border-radius: 4px;
 }

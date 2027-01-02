@@ -19,28 +19,87 @@
 .fm {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
   font-weight: 600;
+  color: var(--site-muted);
 }
+
+@media (min-width: 641px) {
+  .fm {
+    padding-inline-start: 0.75rem;
+    border-inline-start: 1px solid var(--site-border);
+  }
+}
+
 .fmOptions {
-  display: flex;
-  gap: 0.25rem;
-}
-.controls .fmOptions button,
-:global(.themed-site) .controls .fmOptions button {
-  min-width: 2.2rem;
-  min-height: 2rem;
-  padding: 0.2rem 0.62rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--site-border);
   border-radius: 0.52rem;
+  background: var(--site-raised);
+}
+
+.controls .fmOptions button,
+:global(.themed-site) .controls.controls .fmOptions button {
+  min-width: 2rem;
+  height: 1.55rem;
+  min-height: 1.55rem;
+  padding: 0 0.52rem;
+  border: 0;
+  border-radius: 0.38rem;
+  background: transparent;
+  color: var(--site-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+  transform: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.controls .fmOptions button:hover:not([aria-pressed="true"]),
+:global(.themed-site)
+  .controls.controls
+  .fmOptions
+  button:hover:not([aria-pressed="true"]) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--site-surface) 75%, transparent);
+  color: var(--site-foreground);
   box-shadow: none;
   transform: none;
 }
+
 .controls .fmOptions button[aria-pressed="true"],
-:global(.themed-site) .controls .fmOptions button[aria-pressed="true"] {
-  border-color: var(--site-primary);
+:global(.themed-site)
+  .controls.controls
+  .fmOptions
+  button[aria-pressed="true"] {
+  border-color: transparent;
   color: var(--site-on-primary);
   background: var(--site-primary);
+  box-shadow: none;
+  transform: none;
+}
+
+@media (pointer: coarse) {
+  .controls .fmOptions button,
+  :global(.themed-site) .controls.controls .fmOptions button {
+    min-width: 2.5rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobileToggleChevron,
+  .controls .fmOptions button {
+    transition: none;
+  }
 }
 @media (max-width: 640px) {
   .controls {
@@ -101,9 +160,32 @@
   }
 }
 
+:global(html[data-appearance="swiss-minimal"]) .fmOptions,
+:global(html[data-appearance="swiss-minimal"]) .controls .fmOptions button,
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .controls.controls
+  .fmOptions
+  button,
+:global(html[data-appearance="swiss-minimal"]) .controls button.mobileToggle,
+:global(html[data-appearance="swiss-minimal"] .themed-site)
+  .controls
+  button.mobileToggle,
+:global(html[data-appearance="swiss-minimal"])
+  .controls[data-mobile-open="true"]
+  .body {
+  border-radius: 0;
+}
+
+:global([data-appearance="manga-halftone"]) .fmOptions,
+:global([data-appearance="manga-halftone"]) .controls .fmOptions button,
+:global([data-appearance="manga-halftone"] .themed-site)
+  .controls.controls
+  .fmOptions
+  button,
+:global([data-appearance="retro-arcade"]) .fmOptions,
 :global([data-appearance="retro-arcade"]) .controls .fmOptions button,
 :global([data-appearance="retro-arcade"] .themed-site)
-  .controls
+  .controls.controls
   .fmOptions
   button,
 :global([data-appearance="retro-arcade"]) .controls button.mobileToggle,

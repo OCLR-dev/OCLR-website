@@ -736,55 +736,6 @@ html[data-appearance="esports-broadcast"] .public-tournament .workspace-tabs but
   color: var(--site-on-primary);
 }
 
-/* Released map browsing, with the compact mainsheet retained as an alternate view. */
-.mappool-browse {
-  padding: 1rem 0;
-}
-.pool-summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-bottom: 0.65rem;
-  font-size: var(--text-support);
-  color: var(--site-muted);
-}
-.pool-summary strong {
-  color: var(--site-foreground);
-  font-size: inherit;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.map-browse-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.65rem;
-}
-.map-browse-toolbar .map-search {
-  flex: 1 1 220px;
-}
-.map-browse-toolbar .map-sort {
-  flex: 0 1 170px;
-}
-.map-browse-settings {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  min-width: 0;
-  margin-bottom: 0.75rem;
-}
-.map-browse-settings > :first-child {
-  flex: 1 1 26rem;
-  min-width: 0;
-}
-.map-browse-settings > :last-child {
-  flex: 0 1 auto;
-}
 .map-dialog {
   width: min(620px, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
@@ -1586,9 +1537,6 @@ html[data-theme="dark"] .themed-site {
   margin-bottom: 0.65rem;
 }
 
-.mappool-round-group + .mappool-round-group {
-  margin-top: 1.5rem;
-}
 .question-controls {
   display: flex;
   flex-wrap: wrap;

@@ -538,16 +538,14 @@ html[data-appearance="graphite-arena"]
     :is(
       .main-nav > a[aria-current],
       .sidebar nav a[aria-current],
-      .tournament-navigation a[aria-current],
-      .map-browse-toolbar button[aria-pressed="true"]
+      .tournament-navigation a[aria-current]
     ),
   html[data-appearance="graphite-arena"]
     .themed-site
     :is(
       .main-nav > .nav-item > a[aria-current],
       .sidebar nav a[aria-current],
-      .tournament-navigation a[aria-current],
-      .map-browse-toolbar button[aria-pressed="true"]
+      .tournament-navigation a[aria-current]
     ) {
     outline: 2px solid Highlight;
     outline-offset: -3px;

@@ -4547,8 +4547,7 @@ html[data-appearance="esports-broadcast"] .admin-breadcrumbs {
   padding-block: 0.75rem;
 }
 .mappool-rounds,
-.mappool-pools,
-.mappool-mods {
+.mappool-pools {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -4556,9 +4555,6 @@ html[data-appearance="esports-broadcast"] .admin-breadcrumbs {
 }
 .mappool-rounds {
   flex: 1 1 16rem;
-}
-.mappool-mods {
-  margin-bottom: 0.75rem;
 }
 .mappool-workbench .beatmap-row {
   align-items: start;
@@ -4570,8 +4566,7 @@ html[data-appearance="esports-broadcast"] .admin-breadcrumbs {
 }
 
 .mappool-rounds button,
-.mappool-pools button,
-.mappool-mods button {
+.mappool-pools button {
   background: transparent;
   box-shadow: none;
   color: var(--color-muted);
@@ -5867,19 +5862,6 @@ html[data-appearance="esports-broadcast"] .time-zone-options [role="option"] {
   border-color: var(--site-border, var(--color-border));
   background: var(--site-raised, var(--color-surface));
 }
-.mappool-workbench .mappool-mods {
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.6rem;
-  background: var(--color-surface);
-}
-.mappool-workbench .mappool-mods button {
-  flex: 1 0 auto;
-}
-.mappool-workbench .mappool-mods button[data-empty] {
-  border-style: dashed;
-  border-color: var(--site-border, var(--color-border));
-}
 
 .mappool-workbench .mappool-policy {
   margin: 0.4rem 0 0;
@@ -6950,72 +6932,8 @@ html:not(
 .archive-pool-stages {
   min-width: 0;
 }
-.archive-pool-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.archive-pool-toolbar p {
-  margin: 0;
-}
-.archive-pool-toolbar .field {
-  width: min(100%, 25rem);
-}
-.themed-site .historical-archive .archive-pools .workspace-tabs {
-  display: flex;
-  width: 100%;
-  gap: 0.25rem;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--site-border);
-  border-radius: 0;
-  background: transparent;
-  overflow-x: auto;
-}
-.themed-site .historical-archive .archive-pools .workspace-tabs button {
-  min-height: 44px;
-  padding: 0.6rem 0.9rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--site-muted);
-  box-shadow: none;
-  transform: none;
-  transition:
-    color 120ms,
-    background 120ms;
-}
-.themed-site
-  .historical-archive
-  .archive-pools
-  .workspace-tabs
-  button[aria-selected="true"] {
-  border-bottom-color: var(--site-accent);
-  color: var(--site-foreground);
-}
-.themed-site .historical-archive .archive-pools .workspace-tabs button:hover {
-  color: var(--site-foreground);
-  background: var(--site-raised);
-}
 .archive-map-credits {
   flex: none;
-}
-@media (max-width: 480px) {
-  .archive-pool-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0.65rem;
-  }
-  .archive-pool-toolbar .field {
-    width: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .themed-site .historical-archive .archive-pools .workspace-tabs button {
-    transition: none;
-  }
 }
 
 .historical-archive.archive-pool-page {

@@ -193,7 +193,6 @@ html[data-appearance="claymorphism"]
     [role="tablist"],
     [role="listbox"],
     .workspace-tabs,
-    .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
     .event-pills,
@@ -403,7 +402,6 @@ html[data-appearance="claymorphism"]
   :is(
     .tournament-navigation nav,
     .workspace-tabs:where(:not([data-appearance="line"])),
-    .mappool-mods,
     .event-pills,
     .bracket-tabs,
     .event-tabs
@@ -418,7 +416,6 @@ html[data-appearance="claymorphism"]
   :is(
     .tournament-navigation nav a,
     .workspace-tabs:where(:not([data-appearance="line"])) button,
-    .mappool-mods button,
     .event-pills button,
     .bracket-tabs button,
     .event-tabs button
@@ -434,7 +431,6 @@ html[data-appearance="claymorphism"]
   :is(
     .tournament-navigation nav a,
     .workspace-tabs:where(:not([data-appearance="line"])) button,
-    .mappool-mods button,
     .event-pills button,
     .bracket-tabs button,
     .event-tabs button
@@ -448,7 +444,6 @@ html[data-appearance="claymorphism"]
     .tournament-navigation nav a[aria-current],
     .workspace-tabs:where(:not([data-appearance="line"]))
       button[aria-selected="true"],
-    .mappool-mods button[aria-pressed="true"],
     .event-pills button[aria-pressed="true"],
     .bracket-tabs button[aria-pressed="true"],
     .event-tabs button[aria-pressed="true"]

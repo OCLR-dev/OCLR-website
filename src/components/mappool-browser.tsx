@@ -290,7 +290,7 @@ export function MappoolBrowser({
           </select>
         </label>
       </div>
-      <div className="map-browse-settings">
+      <div className={`map-browse-settings ${styles.settings}`}>
         <div className={styles.modTabs}>
           <WorkspaceTabs
             id={tabId}
