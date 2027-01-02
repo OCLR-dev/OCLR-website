@@ -905,15 +905,9 @@ html[data-appearance="manga-halftone"] .themed-site .badge {
   color: var(--site-foreground);
   font-weight: 700;
 }
-/* Slot labels are solid ink plates lettered in Bangers, like the source's map tags. */
+/* Slot labels keep the Bangers display typeface; MapCardBand owns pill geometry and mod fill. */
 html[data-appearance="manga-halftone"] .themed-site .map-slot-badge {
-  border: 0;
-  border-radius: 0;
-  background: var(--site-primary);
-  color: var(--site-on-primary);
   font-family: var(--manga-display);
-  font-size: var(--text-body);
-  font-weight: 400;
   letter-spacing: 0.06em;
 }
 /* Missing covers stay neutral paper, not a large pink block. */

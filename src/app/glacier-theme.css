@@ -416,11 +416,6 @@ html[data-appearance="glacier-blue"]
   background: var(--site-tint);
   box-shadow: none;
 }
-html[data-appearance="glacier-blue"] .themed-site .map-slot-badge {
-  border: 1px solid var(--ice-cut);
-  border-radius: 2px;
-  box-shadow: 0 1px 2px var(--ice-contact);
-}
 html[data-appearance="glacier-blue"]
   .themed-site
   .public-tournament

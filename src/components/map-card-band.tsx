@@ -55,7 +55,6 @@ export function MapCardBand({
   mode,
   headingLevel = 3,
   openLabel,
-  onOpen,
   openHref,
   showMode = true,
   showStats = true,
@@ -113,11 +112,8 @@ export function MapCardBand({
   actions?: ReactNode;
   bottomAction?: ReactNode;
   actionContext?: ReactNode;
-} & (
-  | { onOpen: () => void; openHref?: never }
-  | { onOpen?: never; openHref: string }
-  | { onOpen?: never; openHref?: never }
-)) {
+  openHref?: string;
+}) {
   const tr = useAppTranslations();
   const Heading = `h${headingLevel}` as "h3";
   const titleLinks = beatmapActionLinks({
@@ -128,7 +124,7 @@ export function MapCardBand({
     beatmapMissing,
     preferOriginal,
   });
-  const titleHref = openHref ?? (!onOpen ? titleLinks.web : null);
+  const titleHref = openHref ?? titleLinks.web;
   const art = beatmapCoverSources({
     setId,
     coverPath,
@@ -328,15 +324,6 @@ export function MapCardBand({
               >
                 <span className="map-card-title">{title}</span>
               </a>
-            ) : onOpen ? (
-              <button
-                className="map-open-button"
-                type="button"
-                aria-label={openLabel}
-                onClick={onOpen}
-              >
-                <span className="map-card-title">{title}</span>
-              </button>
             ) : (
               <span className="map-card-title">{title}</span>
             )}

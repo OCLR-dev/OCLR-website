@@ -208,6 +208,23 @@
   }
 }
 
+.menuShell :global(.beatmap-mirror-initial) {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  border-radius: 0.25rem;
+  background: var(--site-tint);
+  font-weight: 700;
+}
+
+.menuShell :global(.beatmap-mirror-search) {
+  margin-inline-start: auto;
+  color: var(--site-muted);
+  font-size: var(--text-label);
+}
+
 /* Appearance geometry & border treatments */
 :global(html[data-appearance="swiss-minimal"]) .menuShell.menuShell,
 :global(html[data-appearance="swiss-minimal"]) .menuShell.menuShell .iconDock,

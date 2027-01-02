@@ -258,10 +258,6 @@ html[data-appearance="skyline-pop"]
     inset 0 1px 0 #ffffff55,
     0 2px 0 var(--pop-rule);
 }
-html[data-appearance="skyline-pop"] .themed-site .map-slot-badge {
-  border: 1px solid var(--pop-rule);
-  border-radius: 2px;
-}
 html[data-appearance="skyline-pop"] .themed-site .sidebar {
   background: var(--site-header);
 }

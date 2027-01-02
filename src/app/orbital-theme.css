@@ -253,7 +253,6 @@ html[data-appearance="orbital-pulse"]
     select,
     textarea,
     .badge,
-    .map-slot-badge,
     .account-dropdown
   ) {
   border-radius: 6px;
@@ -294,30 +293,6 @@ html[data-appearance="orbital-pulse"]
   .tournament-navigation
   a[aria-current]::before {
   content: none;
-}
-html[data-appearance="orbital-pulse"] .themed-site button.map-open-button {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.15rem 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--site-foreground);
-  font: inherit;
-  line-height: 1.5;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  transform: none;
-}
-html[data-appearance="orbital-pulse"]
-  .themed-site
-  button.map-open-button:hover {
-  color: var(--site-accent-strong);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 html[data-appearance="orbital-pulse"] .themed-site .sidebar {
   background: transparent;
@@ -373,8 +348,7 @@ html[data-appearance="orbital-pulse"]
     :is(button, .button):not(
       [disabled],
       [role="tab"],
-      [role="menuitemradio"],
-      .map-open-button
+      [role="menuitemradio"]
     ):active {
     transform: translateY(1px);
   }

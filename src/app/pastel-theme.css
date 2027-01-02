@@ -693,62 +693,6 @@ html[data-appearance="cute-pastel"]
 html[data-appearance="cute-pastel"]
   .themed-site
   .public-tournament
-  .map-slot-badge {
-  background: var(--site-primary);
-  color: var(--site-on-primary);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .map-browse-card[data-category="NM"]
-  .map-slot-badge {
-  background: var(--site-mod-nm-background);
-  color: var(--site-mod-nm-foreground);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .map-browse-card[data-category="HD"]
-  .map-slot-badge {
-  background: var(--site-mod-hd-background);
-  color: var(--site-mod-hd-foreground);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .map-browse-card[data-category="HR"]
-  .map-slot-badge {
-  background: var(--site-mod-hr-background);
-  color: var(--site-mod-hr-foreground);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .map-browse-card[data-category="FM"]
-  .map-slot-badge {
-  background: var(--site-mod-fm-background);
-  color: var(--site-mod-fm-foreground);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .map-browse-card[data-category="DT"]
-  .map-slot-badge {
-  background: var(--site-mod-dt-background);
-  color: var(--site-mod-dt-foreground);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .map-browse-card[data-category="TB"]
-  .map-slot-badge {
-  background: var(--site-mod-tb-background);
-  color: var(--site-mod-tb-foreground);
-}
-
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .public-tournament
   .workspace-tabs:not([data-appearance="line"]) {
   padding: 0.24rem;
   gap: 0.22rem;
