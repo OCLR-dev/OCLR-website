@@ -267,10 +267,7 @@ html[data-appearance="retro-arcade"]
     .pool-summary,
     .rules-desktop-contents a,
     .rules-mobile-contents a
-  ):not(
-    .map-open-button,
-    .map-card-copy .eyebrow
-  ),
+  ):not(.map-open-button),
 html[data-appearance="retro-arcade"]
   .themed-site
   :is(
@@ -290,10 +287,7 @@ html[data-appearance="retro-arcade"]
     .pool-summary,
     .rules-desktop-contents a,
     .rules-mobile-contents a
-  ):not(
-    .map-open-button,
-    .map-card-copy .eyebrow
-  ) {
+  ):not(.map-open-button) {
   font-family: var(--arcade-label-font);
   font-weight: 400;
   font-synthesis: none;

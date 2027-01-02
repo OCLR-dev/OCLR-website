@@ -332,6 +332,16 @@
   }
 }
 
+.browse :global(.map-values-note) {
+  margin: 0.5rem 0;
+}
+
+.browse :global(.map-card-grid) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
 @media (pointer: coarse) and (min-width: 641px) {
   .withReplay :global(.map-card-title-row) {
     padding-inline-end: 10rem;
