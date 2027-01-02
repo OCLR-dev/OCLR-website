@@ -566,6 +566,13 @@
   background: color-mix(in srgb, var(--site-raised) 70%, var(--site-surface));
 }
 
+.sheet.sheet.sheet.sheet
+  table:global(.mappool-sheet)
+  tbody
+  tr:has(button[aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--site-tint) 60%, var(--site-surface));
+}
+
 /* Reserve enough height for the inset thumbnail and row actions. */
 .sheet.sheet.sheet.sheet table:global(.mappool-sheet) tbody :is(th, td) {
   height: var(--mappool-row-height);
@@ -714,7 +721,8 @@
 }
 
 .sheet.sheet.sheet.sheet button:global(.mappool-map-title),
-.sheet.sheet.sheet.sheet a:global(.mappool-map-title) {
+.sheet.sheet.sheet.sheet a:global(.mappool-map-title),
+.sheet.sheet.sheet.sheet span:global(.mappool-map-title) {
   display: block;
   min-width: 0;
   max-width: 100%;

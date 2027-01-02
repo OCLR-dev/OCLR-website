@@ -691,7 +691,7 @@ html[data-appearance="glassmorphism"]
 }
 html[data-appearance="glassmorphism"]
   .themed-site
-  :is(.mappool-public-round, .captain-player-card, .captain-order > li, table) {
+  :is(.captain-player-card, .captain-order > li, table) {
   border-color: var(--site-border);
   box-shadow: none;
 }

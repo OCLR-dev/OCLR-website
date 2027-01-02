@@ -892,7 +892,6 @@ html[data-appearance="manga-halftone"]
   :is(
     .match-card,
     .map-browse-card,
-    .mappool-public-round,
     .player-card,
     .captain-player-card,
     .captain-order > li,
