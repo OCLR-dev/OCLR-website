@@ -262,9 +262,6 @@ html[data-appearance="sakura-circuit"] .themed-site .rules-article {
 html[data-appearance="sakura-circuit"] .themed-site .rules-article h2 {
   border-bottom: 0;
 }
-html[data-appearance="sakura-circuit"] .themed-site .map-slot-badge {
-  border-radius: 4px;
-}
 html[data-appearance="sakura-circuit"] .themed-site .sidebar {
   background: transparent;
 }

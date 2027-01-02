@@ -660,12 +660,6 @@ html[data-appearance="retro-arcade"] .themed-site .badge {
   color: var(--site-foreground);
   font-weight: 700;
 }
-/* Slot codes (NM1, HD2…): a cyan counter in the 12px pixel face. */
-html[data-appearance="retro-arcade"] .themed-site .map-slot-badge {
-  border: 2px solid var(--site-accent);
-  background: var(--site-surface);
-  color: var(--site-accent);
-}
 html[data-appearance="retro-arcade"] .themed-site .notice {
   border-left-width: 4px;
 }

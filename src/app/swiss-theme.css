@@ -113,7 +113,6 @@ html[data-appearance="swiss-minimal"]
     .time-zone-search,
     .tournament-menu,
     .rules-handbook nav a,
-    .map-slot-badge,
     .badge,
     dialog,
     button,
@@ -318,10 +317,6 @@ html[data-appearance="swiss-minimal"]
 }
 html[data-appearance="swiss-minimal"] .themed-site .map-browse-card {
   border-inline: 0;
-}
-html[data-appearance="swiss-minimal"] .themed-site .map-slot-badge {
-  border-left: 3px solid var(--site-accent);
-  color: var(--site-accent);
 }
 html[data-appearance="swiss-minimal"] .themed-site :is(th, td) {
   border-color: var(--site-border);

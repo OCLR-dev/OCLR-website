@@ -883,25 +883,6 @@ html[data-appearance="esports-broadcast"]
   :is(.map-card-cover, .beatmap-cover) {
   background: var(--site-raised);
 }
-/* Map slots: a cyan plate with a slanted tail on a decorative pseudo-element. */
-html[data-appearance="esports-broadcast"] .themed-site .map-slot-badge {
-  border-radius: 2px 0 0 2px;
-  background: var(--esports-cyan);
-  color: var(--esports-on-cyan);
-  font-variant-numeric: tabular-nums;
-}
-html[data-appearance="esports-broadcast"] .themed-site .map-slot-badge::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(100% - 0.3rem);
-  width: 0.7rem;
-  background: var(--esports-cyan);
-  transform: skewX(-20deg);
-  transform-origin: bottom left;
-  pointer-events: none;
-}
 html[data-appearance="esports-broadcast"] .themed-site dialog {
   border: 1px solid var(--site-border);
   border-top: 3px solid var(--site-primary);
@@ -980,7 +961,6 @@ html[data-appearance="esports-broadcast"]
       .information-banner,
       .stage-scroll-row.is-current .stage-scroll-status
     )::before,
-  html[data-appearance="esports-broadcast"] .themed-site .map-slot-badge::after,
   html[data-appearance="esports-broadcast"]
     .themed-site
     :is(

@@ -149,7 +149,7 @@ export function MappoolViewToggle({
 
   return (
     <div
-      className={`event-pills ${controls.segments} mappool-view-toggle${className ? ` ${className}` : ""}`}
+      className={`${controls.segments} mappool-view-toggle${className ? ` ${className}` : ""}`}
       role="group"
       aria-label={tr("{value0}: map view", { value0: name })}
     >

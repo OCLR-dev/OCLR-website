@@ -267,33 +267,6 @@
   min-width: 0;
 }
 
-:global(.themed-site) .bandCard button:global(.map-open-button) {
-  display: block;
-  text-align: left;
-  vertical-align: top;
-  color: var(--site-foreground);
-  border: 0;
-  border-radius: 0.25rem;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  padding: 0;
-  font-size: var(--text-heading);
-  min-height: 44px;
-}
-
-:global(.themed-site)
-  .bandCard
-  button:global(.map-open-button):is(:hover, :focus-visible, :active) {
-  background: transparent;
-  box-shadow: none;
-  color: var(--site-accent);
-  transform: none;
-  text-decoration: underline;
-}
-
 .bandCard a:global(.map-open-button) {
   color: inherit;
   text-decoration: none;

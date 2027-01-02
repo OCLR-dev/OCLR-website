@@ -190,17 +190,15 @@ export function PublicMappools({
       </nav>
       <div className={styles.collection}>
         <header className={styles.context}>
-          <div>
+          <div className={styles.contextIdentity}>
             <span className={styles.stage}>
               {tr(competitionStageLabel(active.stage))}
             </span>
             {active.roundName !== active.name && (
               <span className={styles.round}>{active.roundName}</span>
             )}
-          </div>
-          <div className={styles.poolMeta}>
             {active.publishedAt && (
-              <p>
+              <p className={styles.published}>
                 {tr("Released")} ·{" "}
                 <time dateTime={active.publishedAt.toISOString()}>
                   {new Intl.DateTimeFormat(tr.locale, {
@@ -212,15 +210,19 @@ export function PublicMappools({
                 </time>
               </p>
             )}
-            <PublicMappoolLinks
-              showcaseVodUrl={active.showcaseVodUrl}
-              mappackUrl={active.mappackUrl}
-            />
-            <MappoolSpreadsheetDownload
-              key={active.id}
-              slug={slug}
-              pool={active}
-            />
+          </div>
+          <div className={styles.poolMeta}>
+            <div className={styles.resourceGroup}>
+              <PublicMappoolLinks
+                showcaseVodUrl={active.showcaseVodUrl}
+                mappackUrl={active.mappackUrl}
+              />
+              <MappoolSpreadsheetDownload
+                key={active.id}
+                slug={slug}
+                pool={active}
+              />
+            </div>
             <Link
               className={styles.poolLink}
               href={mappoolViewHref(
