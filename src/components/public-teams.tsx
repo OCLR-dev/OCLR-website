@@ -210,7 +210,7 @@ export function PublicTeams({
           ? `${filtered.length} / ${teams.length}${tr(" teams")}`
           : null}
       </p>
-      <div className="public-team-workspace stack">
+      <div className={`public-team-workspace stack ${teamToolbarStyles.workspace}`}>
         {filtered.map(({ team, position }) => {
           const teamGroup = groupByTeam.get(team.id);
           return (

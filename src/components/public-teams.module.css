@@ -132,6 +132,57 @@
   font-variant-numeric: tabular-nums;
 }
 
+.toolbar :global(.team-group-buttons button[data-group-tone]) :global(.team-group-count) {
+  background: var(--group-tint);
+  color: var(--group-ink);
+}
+
+.toolbar
+  :global(.team-group-buttons button[data-group-tone][aria-pressed="true"])
+  :global(.team-group-count) {
+  background: var(--site-surface);
+  color: var(--group-ink);
+}
+
+.workspace :global(.team-directory-heading) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.workspace :global(.team-roster-pending) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px dashed var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-raised);
+  overflow-wrap: anywhere;
+}
+
+.workspace :global(.team-roster-pending-icon) {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  color: var(--site-accent);
+  background: color-mix(in srgb, var(--site-accent) 12%, var(--site-surface));
+}
+
+.workspace :global(.team-roster-pending) strong {
+  display: block;
+}
+
+.workspace :global(.team-roster-pending) p {
+  margin: 0.25rem 0 0;
+}
+
 .searchField {
   flex: 1 1 13.5rem;
   max-width: 20rem;
@@ -180,13 +231,35 @@
   }
 }
 
+@media (pointer: coarse) {
+  .toolbar :global(.team-group-buttons button),
+  :global(.themed-site) .toolbar :global(.team-group-buttons button),
+  .searchField input,
+  :global(.themed-site) .toolbar .searchField input {
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toolbar :global(.team-group-buttons button) {
     transition: none;
   }
 }
 
+:global(html[data-appearance="swiss-minimal"]) .toolbar,
+:global(html[data-appearance="swiss-minimal"]) .searchField input,
+:global(html[data-appearance="swiss-minimal"]) .workspace :global(.team-roster-pending) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:global(html[data-appearance="manga-halftone"]) .toolbar,
+:global(html[data-appearance="manga-halftone"]) .searchField input,
+:global(html[data-appearance="manga-halftone"]) .workspace :global(.team-roster-pending),
+:global([data-appearance="retro-arcade"]) .toolbar,
 :global([data-appearance="retro-arcade"]) .toolbar :global(.team-group-buttons),
-:global([data-appearance="retro-arcade"]) .searchField input {
+:global([data-appearance="retro-arcade"]) .searchField input,
+:global([data-appearance="retro-arcade"]) .workspace :global(.team-roster-pending) {
   border-radius: 2px;
 }
