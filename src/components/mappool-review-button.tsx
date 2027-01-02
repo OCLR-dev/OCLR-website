@@ -25,6 +25,7 @@ import { useBeatmapActionMenu } from "./beatmap-actions";
 import { MappoolActionIcon } from "./mappool-action-icon";
 import { SignedMessageBoard, type SignedMessage } from "./player-message-board";
 import { useSlideOverMotion } from "./use-slide-over-motion";
+import styles from "./mappool-review.module.css";
 
 export type MappoolReviewViewer = { id?: number };
 
@@ -225,7 +226,7 @@ export function MappoolReviewPanel({
   const mod = slotModInfo(slot);
   return (
     <div
-      className="map-review-body map-review-inline"
+      className={`map-review-body map-review-inline ${styles.reviewBody} ${styles.reviewInline}`}
       style={
         {
           "--review-mod-bg": mod.bg,
@@ -283,7 +284,7 @@ export function MappoolReviewTrigger({
     <>
       {rating !== undefined && (
         <span
-          className="map-card-review-rating"
+          className={`map-card-review-rating ${styles.cardRating}`}
           title={averageLabel}
           style={reviewRatingVars(rating) as CSSProperties}
         >
@@ -307,7 +308,7 @@ export function MappoolReviewTrigger({
       )}
       <button
         id={triggerId}
-        className={`${expanded ? "primary" : "secondary"} mappool-icon-action mappool-review-trigger`}
+        className={`${expanded ? "primary" : "secondary"} mappool-icon-action mappool-review-trigger ${styles.reviewTrigger}`}
         type="button"
         aria-expanded={expanded}
         aria-controls={controls}
@@ -470,7 +471,7 @@ export function MappoolReviewButton({
         summary !== undefined &&
         triggerAverage !== undefined && (
           <span
-            className="map-card-review-rating"
+            className={`map-card-review-rating ${styles.cardRating}`}
             title={triggerAverageLabel}
             style={reviewRatingVars(summary.average) as CSSProperties}
           >
@@ -484,7 +485,7 @@ export function MappoolReviewButton({
         )}
       <button
         ref={trigger}
-        className="secondary mappool-icon-action mappool-review-trigger"
+        className={`secondary mappool-icon-action mappool-review-trigger ${styles.reviewTrigger}`}
         type="button"
         role={menu ? "menuitem" : undefined}
         aria-haspopup="dialog"
@@ -531,7 +532,7 @@ export function MappoolReviewButton({
           <dialog
             ref={dialog}
             id={id}
-            className="map-review-dialog"
+            className={`map-review-dialog ${styles.reviewDialog}`}
             style={
               {
                 "--review-mod-bg": activeMod.bg,
@@ -672,7 +673,7 @@ export function MappoolReviewButton({
                   </div>
                 </div>
               </header>
-              <div className="map-review-body">
+              <div className={`map-review-body ${styles.reviewBody}`}>
                 <SignedMessageBoard
                   key={active.endpoint}
                   endpoint={active.endpoint}

@@ -29,6 +29,7 @@ import {
 import { PublicMappoolReplayButton } from "./public-mappool-replay-button";
 import { WorkspaceTabs } from "./workspace-tabs";
 import styles from "./public-mappools.module.css";
+import reviewStyles from "./mappool-review.module.css";
 import {
   baseDifficulty,
   displayMappoolDifficulty,
@@ -362,7 +363,10 @@ export function MappoolBrowser({
                 const isReviewOpen = openReview === e.id;
                 const summary = reviewSummary(e);
                 return (
-                  <div className="map-card-review-stack" key={e.id}>
+                  <div
+                    className={`map-card-review-stack ${reviewStyles.reviewStack}`}
+                    key={e.id}
+                  >
                     <MapCardBand
                       className={replay ? styles.withReplay : undefined}
                       id={`map-${e.id}`}
@@ -428,7 +432,10 @@ export function MappoolBrowser({
                       }
                     />
                     {reviewViewer && pool.publishedAt && isReviewOpen ? (
-                      <div className="map-card-review-dropdown" id={panelId}>
+                      <div
+                        className={`map-card-review-dropdown ${reviewStyles.reviewDropdown}`}
+                        id={panelId}
+                      >
                         <MappoolReviewPanel
                           endpoint={`/api/tournaments/${encodeURIComponent(slug)}/mappools/entries/${e.id}/beatmaps/${e.beatmapId}/reviews`}
                           title={e.metadata.title}

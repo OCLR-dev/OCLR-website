@@ -1,0 +1,719 @@
+/* Wide beatmap card band: star-coloured rail, flush 16:9 cover and compact
+   copy block over a dimmed artwork wash. Keep root specificity at (0,1,0) so
+   appearance stylesheets and embedded containers (match-details, statistics)
+   continue to override outer card geometry cleanly. */
+.bandCard {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: clamp(200px, 24%, 300px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  min-height: 9.75rem;
+  /* Reserve a full-height star rail before the artwork and the text block. */
+  padding: 0 0 0 var(--map-card-rail-width, 20px);
+  border: 1px solid var(--site-border);
+  border-radius: 1.15rem;
+  background: var(--site-surface);
+  overflow: clip;
+}
+
+.bandCard::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  width: var(--map-card-rail-width, 20px);
+  background: var(--map-star, var(--site-accent));
+}
+
+.bandCard :global(.map-card-art) {
+  position: absolute;
+  /* Start after the star rail: the artwork is one rail narrower than the card,
+     with both right edges aligned. */
+  inset: 0 0 0 var(--map-card-rail-width, 20px);
+  z-index: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.14;
+  -webkit-mask-image: linear-gradient(100deg, transparent 26%, #000 78%);
+  mask-image: linear-gradient(100deg, transparent 26%, #000 78%);
+  pointer-events: none;
+}
+
+.bandCard :global(.map-card-cover) {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  align-self: center;
+  background: var(--site-tint);
+  overflow: visible;
+  /* Take the radius from the outer card so themed radii stay in sync. */
+  border-radius: inherit;
+}
+
+/* Independent star-coloured plate behind the artwork: the rail underlays the
+   cover, so the image's rounded left corners reveal colour instead of the
+   card surface. */
+.bandCard :global(.map-card-cover)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Square against the rail, rounded on the copy side with the outer card. */
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-top-right-radius: inherit;
+  border-bottom-right-radius: inherit;
+  background: var(--map-star, var(--site-accent));
+}
+
+.bandCard :global(.map-card-cover) :global(.beatmap-cover) {
+  width: 100%;
+  height: auto;
+  /* Left corners stay rounded so the star plate shows through them. */
+  border-radius: inherit;
+  aspect-ratio: 16 / 9;
+  max-height: none;
+  min-height: 0;
+  background: var(--site-tint);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.bandCard :global(.map-card-cover) :global(.beatmap-cover) img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bandCard :global(.map-slot-badge),
+.bandCard :global(.map-card-id) {
+  position: absolute;
+  z-index: 2;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  background: var(--map-star, var(--site-muted));
+  color: var(--map-star-ink, #ffffff);
+  font-size: var(--text-support);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.bandCard :global(.map-slot-badge) {
+  top: 0.5rem;
+  left: 10px;
+}
+
+.bandCard :global(.map-card-id) {
+  left: 10px;
+  bottom: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 0;
+  border: 0;
+  box-shadow: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+/* Let the localized clipboard error wrap inside narrow cover artwork. */
+.bandCard
+  :global(.map-card-cover)
+  button:global(.map-card-id):has(:global(.map-card-id-error)) {
+  max-width: calc(100% - 20px);
+  white-space: normal;
+  text-align: start;
+}
+
+.bandCard :global(.map-card-id):is(:hover, :focus-visible) {
+  filter: brightness(1.12);
+  transform: none;
+}
+
+.bandCard :global(.map-card-id):focus-visible {
+  outline: 2px solid var(--map-star-ink, #ffffff);
+  outline-offset: 2px;
+}
+
+.bandCard :global(.map-card-id-icon) {
+  flex: none;
+  opacity: 0.7;
+}
+
+.bandCard :global(.map-card-id--copied) :global(.map-card-id-icon) {
+  opacity: 1;
+}
+
+/* Slot and beatmap ids are the same pill in every appearance; some themes
+   draw extra borders, tails or square corners on the slot badge only. */
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-cover)
+  :global(.map-slot-badge) {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: calc(100% - 1.25rem);
+  padding: 0.1rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--map-star, var(--site-muted));
+  box-shadow: none;
+  color: var(--map-star-ink, #ffffff);
+  font-size: var(--text-body);
+  font-weight: 800;
+  line-height: 1.35;
+  text-shadow: none;
+}
+
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-cover)
+  :global(.map-slot-badge)::after {
+  content: none;
+}
+
+/* The beatmap id is a copy button but must keep the same pill as the slot
+   badge, so neutralise the themed button material and hover lift. */
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-cover)
+  button:global(.map-card-id) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: calc(100% - 1.25rem);
+  padding: 0.1rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--map-star, var(--site-muted));
+  box-shadow: none;
+  color: var(--map-star-ink, #ffffff);
+  font-family: inherit;
+  font-size: var(--text-support);
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 1.35;
+  text-shadow: none;
+  text-transform: none;
+  transform: none;
+}
+
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-cover)
+  button:global(.map-card-id):is(:hover, :focus-visible, :active) {
+  border: 0;
+  background: var(--map-star, var(--site-muted));
+  color: var(--map-star-ink, #ffffff);
+  box-shadow: none;
+  transform: none;
+}
+
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-cover)
+  button:global(.map-card-id):focus-visible {
+  outline: 2px solid var(--map-star-ink, #ffffff);
+  outline-offset: 2px;
+}
+
+.bandCard :global(.map-card-copy) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.85rem 1.1rem;
+}
+
+.bandCard :global(.map-card-copy) :is(h2, h3, h4, h5) {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-body);
+}
+
+.bandCard :global(.map-card-copy) p {
+  margin-bottom: 0.35rem;
+}
+
+/* Keep specificity at (0,1,0) so public-mappools .withReplay overrides cleanly. */
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  /* Leave the top-right corner to the download and link buttons. */
+  padding-right: 5rem;
+}
+
+.titleRow :is(h2, h3, h4, h5) {
+  margin: 0;
+  min-width: 0;
+}
+
+:global(.themed-site) .bandCard button:global(.map-open-button) {
+  display: block;
+  text-align: left;
+  vertical-align: top;
+  color: var(--site-foreground);
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0;
+  font-size: var(--text-heading);
+  min-height: 44px;
+}
+
+:global(.themed-site)
+  .bandCard
+  button:global(.map-open-button):is(:hover, :focus-visible, :active) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-accent);
+  transform: none;
+  text-decoration: underline;
+}
+
+.bandCard a:global(.map-open-button) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bandCard :global(.map-open-button) {
+  display: flex;
+  align-items: flex-start;
+  /* Buttons shrink-wrap by default, which would let a long title run under the
+     action buttons instead of ellipsizing. */
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  padding-block: 0;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Keep the title pinned to the copy block's top-left corner and sized to its
+   own line box; the base/themed button rules outrank the band selector above
+   and would otherwise leave a 44px hit area pushing the artist down. */
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-open-button) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0;
+  line-height: 1.3;
+  text-align: left;
+}
+
+/* The title declares its own size so a themed `font: inherit` on the button
+   cannot shrink it back to the copy block's 1rem heading size. */
+.bandCard :global(.map-card-title) {
+  display: block;
+  min-width: 0;
+  font-size: var(--text-heading);
+  line-height: 1.3;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bandCard :global(.map-card-meta) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-width: 0;
+  color: var(--site-muted);
+  font-size: var(--text-support);
+}
+
+.bandCard :global(.map-card-artist),
+.bandCard :global(.map-card-mapper),
+.bandCard :global(.map-card-difficulty) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bandCard :global(.map-card-star) {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+  background: var(--map-star, var(--site-muted));
+  color: var(--map-star-ink, #ffffff);
+  font-size: var(--text-support);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bandCard :global(.map-card-difficulty) {
+  flex-shrink: 1;
+  color: var(--site-foreground);
+  font-weight: 600;
+}
+
+.bandCard :global(.map-card-footer) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  /* Anchor the credits and stats to the copy block's bottom-left corner. */
+  margin-top: auto;
+}
+
+.bandCard :global(.map-card-stats-row) {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.bandCard :global(.map-card-stats-row) :global(.map-card-meta) {
+  width: auto;
+  flex: 0 1 auto;
+}
+
+.bandCard :global(.map-card-note) {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+/* The trigger is a status icon, not a themed button: strip the shared compact
+   button material so it stays a bare 1.5rem glyph in every appearance. */
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-footer)
+  :global(.map-card-stats-row)
+  button:global(.map-card-note-trigger) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--site-muted);
+  font-size: 0;
+  line-height: 0;
+  transform: none;
+  cursor: help;
+}
+
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-footer)
+  :global(.map-card-stats-row)
+  button:global(.map-card-note-trigger):is(:hover, :focus-visible, :active) {
+  border: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--site-foreground);
+  transform: none;
+  text-decoration: none;
+}
+
+:global(html[data-appearance])
+  :global(.themed-site)
+  .bandCard
+  :global(.map-card-footer)
+  :global(.map-card-stats-row)
+  button:global(.map-card-note-trigger):focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 2px;
+}
+
+.bandCard :global(.map-card-note-icon) {
+  display: block;
+}
+
+.bandCard :global(.map-card-note-panel) {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: 6;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 4rem));
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--site-border);
+  border-radius: 0.65rem;
+  background: var(--site-surface);
+  box-shadow: 0 12px 30px var(--site-dialog-shadow);
+  color: var(--site-muted);
+  font-size: var(--text-label);
+  line-height: 1.45;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 3px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 120ms;
+}
+
+.bandCard :global(.map-card-note-panel) :is(p, span) {
+  margin: 0;
+  font-size: inherit;
+}
+
+.bandCard
+  :global(.map-card-note):is(:hover, :focus-within)
+  :global(.map-card-note-panel) {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.bandCard :global(.map-card-values) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  margin-top: 0;
+  padding-top: 0;
+  /* Keep the bottom-right corner free for the ruleset label. */
+  padding-right: 6rem;
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.bandCard :global(.map-card-suggester) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.08rem 0.5rem;
+  border: 1px solid var(--site-border);
+  border-radius: 999px;
+  background: var(--site-tint);
+  color: var(--site-foreground);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.bandCard :global(.map-card-suggester-label) {
+  flex: none;
+  color: var(--site-muted);
+  font-weight: 500;
+}
+
+.bandCard :global(.map-card-suggester-name) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bandCard
+  :global(.map-card-copy):has(> :global(.map-card-end))
+  :global(.map-card-values) {
+  padding-inline-end: 8.25rem;
+}
+
+.bandCard :global(.map-card-mode) {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0.85rem;
+  color: var(--site-muted);
+  font-size: var(--text-support);
+  line-height: 1.2;
+}
+
+.bandCard :global(.map-card-end) {
+  position: absolute;
+  inset-inline-end: 0.8rem;
+  bottom: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.bandCard :global(.map-card-end) > :global(.map-card-mode) {
+  position: static;
+}
+
+.bandCard :global(.map-card-end) > :global(.mappool-icon-action) {
+  align-self: flex-end;
+}
+
+.bandCard :global(.map-card-copy) > :global(.beatmap-actions) {
+  position: absolute;
+  top: 0.8rem;
+  inset-inline-end: 0.8rem;
+  z-index: 4;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  :global(.themed-site)
+    .bandCard.bandCard
+    :global(.beatmap-actions-compact)
+    > :is(
+      :global(a.button),
+      :global(.beatmap-mirror-trigger),
+      :global(.mappool-icon-action)
+    ),
+  :global(.themed-site)
+    .bandCard.bandCard
+    :global(.map-card-end)
+    > :global(.mappool-icon-action) {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    flex: 0 0 34px;
+    padding: 0;
+    border-radius: 0.48rem;
+  }
+
+  .bandCard
+    :is(:global(.beatmap-actions-compact), :global(.map-card-end))
+    svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 641px) {
+  .titleRow {
+    padding-right: 6.5rem;
+  }
+
+  .bandCard :global(.map-card-copy) > :global(.beatmap-actions) {
+    gap: 0.45rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .bandCard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+  }
+
+  .bandCard :global(.map-card-cover) {
+    min-height: 0;
+  }
+
+  .bandCard :global(.map-card-copy) {
+    padding: 0.85rem 0.9rem 1rem;
+  }
+
+  .titleRow {
+    padding-right: 0;
+  }
+
+  .bandCard :global(.map-card-values) {
+    padding-right: 0;
+  }
+
+  .bandCard
+    :global(.map-card-copy):has(> :global(.map-card-end))
+    :global(.map-card-values) {
+    padding-inline-end: 0;
+  }
+
+  .bandCard :global(.map-card-end) {
+    position: static;
+  }
+
+  .bandCard :global(.map-card-mode) {
+    right: 0.9rem;
+    bottom: 1rem;
+  }
+
+  /* The bubble is centred on its trigger, which sits right of the stats text;
+     keep it inside the narrow card instead of letting the card clip it. */
+  .bandCard :global(.map-card-note-panel) {
+    max-width: min(22rem, calc(100vw - 10.5rem));
+  }
+
+  .bandCard :global(.map-card-copy) > :global(.beatmap-actions) {
+    position: static;
+    margin-top: 0.6rem;
+  }
+
+  /* Keep the review trigger and its rating at the card's bottom-right; the
+     beatmap actions move to the bottom-left on narrow screens. */
+  .bandCard :global(.map-card-copy):has(> :global(.map-card-end)) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+
+  .bandCard
+    :global(.map-card-copy):has(> :global(.map-card-end))
+    > :not(:global(.beatmap-actions)):not(:global(.map-card-end)) {
+    flex: 0 0 100%;
+  }
+
+  .bandCard
+    :global(.map-card-copy):has(> :global(.map-card-end))
+    > :global(.beatmap-actions) {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin-top: 0.75rem;
+    margin-inline-start: 0;
+  }
+
+  .bandCard
+    :global(.map-card-copy):has(> :global(.map-card-end))
+    > :global(.map-card-end) {
+    flex: 0 0 auto;
+    margin-top: 0.75rem;
+    margin-inline-start: auto;
+  }
+
+  .bandCard :global(.map-card-art) {
+    -webkit-mask-image: linear-gradient(180deg, transparent 20%, #000 100%);
+    mask-image: linear-gradient(180deg, transparent 20%, #000 100%);
+  }
+}

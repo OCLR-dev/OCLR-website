@@ -18,6 +18,7 @@ import {
 } from "@/lib/mappool-model";
 import { BeatmapActions } from "./beatmap-actions";
 import { ArchiveBeatmapCoverImage, BeatmapCover } from "./beatmap-cover";
+import styles from "./map-card-band.module.css";
 
 /**
  * Wide beatmap card: mod-coloured rail, flush cover, then title, credits and
@@ -270,7 +271,12 @@ export function MapCardBand({
   );
   return (
     <Tag
-      className={["map-browse-card", "map-browse-card--band", className]
+      className={[
+        "map-browse-card",
+        "map-browse-card--band",
+        styles.bandCard,
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
       id={id}
@@ -305,7 +311,7 @@ export function MapCardBand({
       </div>
       {variant === "band" ? identity : null}
       <div className="map-card-copy">
-        <div className="map-card-title-row">
+        <div className={`map-card-title-row ${styles.titleRow}`}>
           {variant === "workbench" ? identity : null}
           <Heading>
             {titleHref ? (
