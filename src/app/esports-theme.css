@@ -323,8 +323,7 @@ html[data-appearance="esports-broadcast"]
     .bracket-tabs,
     .event-tabs,
     .tournament-navigation,
-    .stage-scroll-controls,
-    .archive-status-tabs
+    .stage-scroll-controls
   ) {
   --site-button-shadow: none;
 }
@@ -797,8 +796,6 @@ html[data-appearance="esports-broadcast"]
   :is(
     .panel,
     .edition-card,
-    .directory-details,
-    .about-aside,
     .settings-card,
     .registration-card,
     .rules-desktop-contents,

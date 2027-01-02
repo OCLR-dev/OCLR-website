@@ -542,7 +542,7 @@ html[data-appearance="esports-broadcast"] .public-tournament .empty-state {
   min-height: 44px;
   border-radius: 0.75rem;
 }
-.public-tournament :is(.detail-list > div, .schedule-list li, th, td) {
+.public-tournament :is(.detail-list > div, th, td) {
   border-color: var(--site-border);
 }
 .public-tournament :is(.detail-list dt, .small.muted) {
@@ -1028,15 +1028,6 @@ body:has(dialog[open].map-dialog) {
 .public-player-identity > div > a:first-child {
   font-weight: 700;
 }
-.public-tournament .directory-details {
-  border-color: var(--site-border);
-}
-.public-tournament .directory-details dt {
-  color: var(--site-muted);
-}
-.public-tournament .directory-details dd {
-  color: var(--site-foreground);
-}
 .public-tournament .player-directory {
   gap: 1rem;
 }
@@ -1318,7 +1309,7 @@ html[data-theme="dark"] .themed-site {
 }
 
 /* Shared surfaces across public pages and authenticated workspaces. */
-.themed-site :is(.panel, .edition-card, .directory-details, .about-aside) {
+.themed-site :is(.panel, .edition-card) {
   background: var(--site-surface);
   border-color: var(--site-border);
 }
@@ -1348,8 +1339,7 @@ html[data-theme="dark"] .themed-site {
   border-color: var(--site-highlight);
   color: var(--site-secondary-text);
 }
-.themed-site
-  :is(.home-news li, .detail-list > div, .public-staff-list > li) {
+.themed-site :is(.detail-list > div, .public-staff-list > li) {
   border-color: var(--site-border);
 }
 .themed-site .profile-statistics dt {
@@ -1357,30 +1347,6 @@ html[data-theme="dark"] .themed-site {
 }
 .themed-site .site-footer {
   background: transparent;
-}
-.themed-site .hero {
-  color: #f4f3fc;
-}
-.themed-site .hero h1 {
-  letter-spacing: -0.035em;
-  line-height: 1.08;
-}
-.themed-site .hero .eyebrow {
-  color: #ecc2f9;
-}
-.themed-site .hero .badge {
-  color: #f4e7ff;
-  background: #2e2549;
-  border-color: #87769d;
-}
-.themed-site .hero-shade {
-  background: linear-gradient(
-    90deg,
-    #090d19 4%,
-    #090d19eb 25%,
-    #090d1970 53%,
-    #090d1900 82%
-  );
 }
 .themed-site .context-link:hover {
   color: var(--site-accent-strong);
@@ -1462,44 +1428,6 @@ html[data-theme="dark"] .themed-site {
 .application-answer {
   min-width: 0;
 }
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
-.hero-meta .hero-kicker {
-  margin: 0;
-}
-.hero-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border-inline-start: 1px solid #ffffff50;
-  padding-inline-start: 1rem;
-  color: #eeebf6;
-  font-size: var(--text-support);
-  font-weight: 500;
-}
-.hero-status::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #dab2ed;
-}
-.hero-status[data-state="live"]::before {
-  background: #a1e7cc;
-}
-.hero-status[data-state="completed"]::before {
-  background: #c5c0cd;
-}
-.hero .hero-enrollment {
-  margin: 0;
-  font-size: var(--text-support);
-  color: #e0d9ea;
-  max-width: 42rem;
-}
 .brand .oclr-wordmark {
   display: block;
   width: 132px;
@@ -1543,14 +1471,6 @@ html[data-theme="dark"] .brand .oclr-wordmark {
 
 .public-staff-list h3 .country-flag {
   margin-inline-start: 0.15rem;
-}
-
-.themed-site .main-nav > .nav-unavailable,
-.themed-site .main-nav > .nav-unavailable:hover {
-  color: var(--site-muted);
-  cursor: default;
-  border-color: transparent;
-  transform: none;
 }
 
 /* Native menu arrows sit on the border. Draw one chevron inset to match the

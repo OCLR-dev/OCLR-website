@@ -206,12 +206,7 @@ html[data-appearance="esports-broadcast"]
   button {
   border-radius: 4px;
 }
-.themed-site.private-site
-  :is(
-    .mappool-order-controls strong,
-    .mappool-edit-action,
-    .time-zone-options [aria-selected="true"]
-  ) {
+.themed-site.private-site .time-zone-options [aria-selected="true"] {
   color: var(--site-accent);
 }
 .themed-site.private-site :is(.mappool-feedback, .connection-state) {
@@ -240,8 +235,7 @@ html[data-appearance="esports-broadcast"]
   color: var(--site-secondary-text);
   background: var(--site-raised);
 }
-.themed-site.private-site
-  :is(tbody tr:hover, .audit-event-summary:hover, .audit-event[open]) {
+.themed-site.private-site :is(tbody tr:hover, .audit-event[open]) {
   background: var(--site-raised);
 }
 .themed-site.private-site :is(.audit-json, pre, .bracket-scroll) {
@@ -280,9 +274,6 @@ html[data-appearance="esports-broadcast"]
 }
 .player-page-heading .page-heading {
   margin: 0;
-}
-.themed-site .registration-cover {
-  border-radius: 1rem;
 }
 .themed-site .player-workspace .registration-card {
   border-radius: var(--radius-panel);
@@ -366,9 +357,6 @@ html[data-appearance="esports-broadcast"]
 .themed-site .avatar {
   color: var(--site-foreground);
   background: var(--site-tint);
-}
-.themed-site .registration-cover {
-  color: var(--site-on-primary);
 }
 .themed-site.private-site :is(.match-slot + .match-slot, .match-note) {
   border-color: var(--site-border);
@@ -560,20 +548,6 @@ html[data-appearance="esports-broadcast"]
 }
 .themed-site.private-site .fixture-editor-dialog {
   width: min(54rem, calc(100vw - 2rem));
-}
-.fixture-form-section {
-  border: 0;
-  padding: 1rem 0 0;
-  border-top: 1px solid var(--site-border);
-  min-width: 0;
-}
-.fixture-form-section legend {
-  padding-inline-end: 0.5rem;
-  font-weight: 650;
-}
-.fixture-form-section .form-grid > .small,
-.fixture-form-section .form-grid > fieldset {
-  grid-column: 1 / -1;
 }
 .source-match-facts {
   display: grid;
@@ -795,20 +769,7 @@ html[data-appearance="esports-broadcast"] .registration-export-options a {
   }
 }
 
-/* Group assignment: count, unassigned pool, then independent drop destinations. */
-.group-assignment .group-count-controls {
-  display: flex;
-  align-items: end;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-}
-.group-count-controls > .field {
-  width: 9rem;
-}
-.group-count-controls > .small {
-  align-self: center;
-  margin-left: auto;
-}
+/* Group assignment: unassigned pool and independent drop destinations. */
 .group-assignment-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -1125,13 +1086,6 @@ html[data-appearance="retro-arcade"] .group-schedule-preview li {
   border-radius: 2px;
 }
 @media (max-width: 600px) {
-  .group-assignment .group-count-controls {
-    align-items: end;
-  }
-  .group-count-controls > .small {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
   .group-save-controls {
     align-items: stretch;
     flex-direction: column;

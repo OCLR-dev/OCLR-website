@@ -452,9 +452,7 @@ html[data-appearance="cute-pastel"]
 }
 
 /* Shared surfaces, tables and forms. */
-html[data-appearance="cute-pastel"]
-  .themed-site
-  :is(.panel, .directory-details, .about-aside) {
+html[data-appearance="cute-pastel"] .themed-site .panel {
   border: 1.5px solid var(--site-border);
   border-radius: 1.5rem;
   background: var(--site-surface);
@@ -897,8 +895,6 @@ html[data-appearance="cute-pastel"] .themed-site .site-footer .footer-credit {
       .site-header,
       .page-heading,
       .panel,
-      .directory-details,
-      .about-aside,
       .empty-state,
       dialog,
       button,
