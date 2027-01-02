@@ -328,7 +328,13 @@
 
 @media (min-width: 641px) {
   .withReplay :global(.map-card-title-row) {
-    padding-inline-end: 13.5rem;
+    padding-inline-end: 7.4rem;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 641px) {
+  .withReplay :global(.map-card-title-row) {
+    padding-inline-end: 10rem;
   }
 }
 

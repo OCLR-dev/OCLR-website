@@ -104,10 +104,6 @@ html[data-appearance="glacier-blue"] .themed-site .settings-card {
 :where(html[data-appearance="glacier-blue"] .themed-site) :is(button, .button) {
   border-radius: var(--button-radius);
 }
-/* Match the button corners plus the control's 4px inset and 1px border. */
-html[data-appearance="glacier-blue"] .themed-site .map-view-control {
-  border-radius: calc(var(--button-radius) + 0.25rem + 1px);
-}
 html[data-appearance="glacier-blue"]
   .themed-site
   .public-tournament
@@ -384,8 +380,7 @@ html[data-appearance="glacier-blue"]
   .themed-site
   :is(
     .nav-login,
-    .settings-card button[type="submit"],
-    .map-view-control button[aria-pressed="true"]
+    .settings-card button[type="submit"]
   ) {
   background-image: linear-gradient(
     115deg,

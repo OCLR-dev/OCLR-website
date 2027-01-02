@@ -335,17 +335,6 @@ html[data-appearance="graphite-arena"]
     inset 0 1px var(--graphite-edge-light),
     inset 0 -1px var(--graphite-edge-dark);
 }
-/* View buttons stand on their own, without a second capsule around them. */
-html[data-appearance="graphite-arena"] .themed-site .map-view-control {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-html[data-appearance="graphite-arena"] .themed-site .map-view-control button {
-  border-color: var(--site-control-border);
-}
 /* Map titles are text actions. Keep a consistent hit area and literal wrapping. */
 html[data-appearance="graphite-arena"] .themed-site button.map-open-button {
   width: 100%;

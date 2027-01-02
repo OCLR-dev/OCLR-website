@@ -226,7 +226,6 @@ html[data-appearance="retro-arcade"]
 html[data-appearance="retro-arcade"]
   .themed-site
   :is(h1:not(.home-wordmark), h2):not(
-    .map-detail-identity h2,
     .news-list h2,
     .prose h1
   ) {
@@ -270,8 +269,7 @@ html[data-appearance="retro-arcade"]
     .rules-mobile-contents a
   ):not(
     .map-open-button,
-    .map-card-copy .eyebrow,
-    .map-detail-identity .eyebrow
+    .map-card-copy .eyebrow
   ),
 html[data-appearance="retro-arcade"]
   .themed-site
@@ -294,8 +292,7 @@ html[data-appearance="retro-arcade"]
     .rules-mobile-contents a
   ):not(
     .map-open-button,
-    .map-card-copy .eyebrow,
-    .map-detail-identity .eyebrow
+    .map-card-copy .eyebrow
   ) {
   font-family: var(--arcade-label-font);
   font-weight: 400;

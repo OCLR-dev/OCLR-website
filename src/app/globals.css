@@ -7087,8 +7087,7 @@ html:not(
   }
 }
 @media (max-width: 480px) {
-  .archive-map-cards .archive-map-stats,
-  .map-dialog .archive-map-stats {
+  .archive-map-cards .archive-map-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

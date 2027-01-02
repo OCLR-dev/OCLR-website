@@ -136,15 +136,12 @@ export function MappoolViewToggle({
   name,
   view,
   className,
-  plain = false,
   highlightActive = false,
 }: {
   poolReference?: string;
   name: string;
   view: View;
   className?: string;
-  /** Skip the map-specific theme scope so the control matches the leaderboard. */
-  plain?: boolean;
   /** Use the primary button material for the selected view. */
   highlightActive?: boolean;
 }) {
@@ -152,7 +149,7 @@ export function MappoolViewToggle({
 
   return (
     <div
-      className={`event-pills ${controls.segments} mappool-view-toggle${plain ? "" : " map-view-control"} ${styles.viewControl} ${className ?? ""}`}
+      className={`event-pills ${controls.segments} mappool-view-toggle${className ? ` ${className}` : ""}`}
       role="group"
       aria-label={tr("{value0}: map view", { value0: name })}
     >
@@ -200,7 +197,6 @@ export function MappoolPageViewToggle() {
   const view = useMappoolView("");
   return (
     <MappoolViewToggle
-      plain
       highlightActive
       className={styles.headingView}
       name={tr("Mappools")}

@@ -1085,7 +1085,7 @@ html[data-appearance]
   width: 100%;
   min-width: 0;
   /* Leave the top-right corner to the download and link buttons. */
-  padding-right: 7rem;
+  padding-right: 5rem;
 }
 .map-card-title-row :is(h2, h3, h4, h5) {
   margin: 0;
@@ -1554,7 +1554,7 @@ html[data-appearance]
   text-overflow: ellipsis;
 }
 .map-browse-card--band .map-card-copy:has(> .map-card-end) .map-card-values {
-  padding-inline-end: 9.5rem;
+  padding-inline-end: 8.25rem;
 }
 .map-mod-note {
   color: var(--site-muted);
@@ -1575,8 +1575,40 @@ html[data-appearance]
   z-index: 4;
   flex-wrap: nowrap;
   justify-content: flex-end;
-  gap: 0.5rem;
+  gap: 0.3rem;
   margin: 0;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .themed-site
+    .map-browse-card--band
+    .beatmap-actions-compact
+    > :is(a.button, .beatmap-mirror-trigger, .mappool-icon-action),
+  .themed-site
+    .map-browse-card--band
+    .map-card-end
+    > .mappool-icon-action {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    flex: 0 0 34px;
+    padding: 0;
+    border-radius: 0.48rem;
+  }
+  .map-browse-card--band
+    :is(.beatmap-actions-compact, .map-card-end)
+    svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (pointer: coarse) and (min-width: 641px) {
+  .map-card-title-row {
+    padding-right: 6.5rem;
+  }
+  .map-browse-card--band .map-card-copy > .beatmap-actions {
+    gap: 0.45rem;
+  }
 }
 .map-dialog {
   width: min(620px, calc(100% - 2rem));
@@ -2673,50 +2705,19 @@ dialog.map-review-dialog {
   }
 }
 .map-dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--site-border);
+  background: var(--site-surface);
 }
 .map-dialog-body {
   padding: 1.25rem;
-}
-.map-detail-identity {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.map-detail-identity .beatmap-cover {
-  width: 96px;
-  height: 72px;
-  border-radius: 0.5rem;
-  background: var(--site-tint);
-}
-.map-detail-identity .beatmap-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.map-detail-identity h2 {
-  margin: 0;
-  font-size: var(--text-heading);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.map-detail-identity p {
-  margin: 0.25rem 0;
-  font-size: var(--text-support);
-  overflow-wrap: anywhere;
-}
-.map-dialog > header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--site-surface);
 }
 .map-dialog > header .eyebrow {
   overflow-wrap: anywhere;
@@ -2737,14 +2738,6 @@ dialog.map-review-dialog {
   .themed-site .map-dialog > header button {
     min-height: 44px;
   }
-}
-.map-dialog .archive-map-stats {
-  margin: 1rem 0;
-  padding-block: 1rem;
-  border-block: 1px solid var(--site-border);
-}
-.map-dialog .archive-map-stats dd {
-  font-size: var(--text-body);
 }
 .beatmap-actions {
   display: flex;
@@ -2805,61 +2798,9 @@ dialog.map-review-dialog {
   font-size: var(--text-label);
 }
 @media (max-width: 480px) {
-  .map-detail-identity {
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-  .map-detail-identity .beatmap-cover {
-    width: 64px;
-    height: 64px;
-  }
-  .map-detail-identity h2 {
-    font-size: var(--text-heading);
-  }
   .map-dialog-body {
     padding: 1rem;
   }
-}
-.map-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--site-border);
-  border-radius: 0.75rem;
-  margin: 1.25rem 0;
-  overflow: clip;
-}
-.map-detail-grid > div {
-  padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid var(--site-border);
-}
-.map-detail-grid dt {
-  font-size: var(--text-label);
-  color: var(--site-muted);
-}
-.map-detail-grid dd {
-  margin: 0.15rem 0 0;
-  overflow-wrap: anywhere;
-  font-size: var(--text-support);
-}
-.map-dialog-navigation {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
-}
-.map-dialog[open]:has(> .map-dialog-navigation) {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  overflow: hidden;
-}
-.map-dialog:has(> .map-dialog-navigation) > .map-dialog-body {
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-}
-.map-dialog > .map-dialog-navigation {
-  margin-top: 0;
-  padding: 0.75rem 1.25rem;
-  border-top: 1px solid var(--site-border);
 }
 body:has(dialog[open].map-dialog) {
   overflow: hidden;
