@@ -346,15 +346,6 @@ html[data-appearance="graphite-arena"] .themed-site .map-view-control {
 html[data-appearance="graphite-arena"] .themed-site .map-view-control button {
   border-color: var(--site-control-border);
 }
-/* Read-only pool metadata and mod filters do not need another metal enclosure. */
-html[data-appearance="graphite-arena"] .themed-site .pool-summary {
-  padding: 0 0 12px;
-  margin-bottom: 16px;
-  border: 0;
-  border-bottom: 1px solid var(--site-border);
-  border-radius: 0;
-  background: transparent;
-}
 /* Map titles are text actions. Keep a consistent hit area and literal wrapping. */
 html[data-appearance="graphite-arena"] .themed-site button.map-open-button {
   width: 100%;

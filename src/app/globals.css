@@ -2733,34 +2733,8 @@ html:is([data-theme="dark"], [data-appearance="retro-arcade"])
   margin-left: 1.5rem;
 }
 
-/* Public releases: stage tabs, round disclosures, then one dense map surface. */
-.mappool-browser {
-  min-width: 0;
-}
 .mappool-public {
   container-type: inline-size;
-}
-.mappool-browser > .workspace-tabs {
-  display: inline-flex;
-  border: 1px solid var(--color-border);
-  border-radius: 0.6rem;
-  padding: 0.25rem;
-  background: #101321;
-}
-.mappool-browser > .workspace-tabs button {
-  border: 0;
-  border-radius: 0.35rem;
-}
-.mappool-browser > .workspace-tabs button[aria-selected="true"] {
-  background: #b666df24;
-  color: #efc3ff;
-}
-.mappool-stage-title {
-  font-size: var(--text-heading);
-  margin: 0 0 1rem;
-}
-.mappool-round-list {
-  margin-top: 1rem;
 }
 .beatmap-row {
   display: grid;

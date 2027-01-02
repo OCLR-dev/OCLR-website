@@ -291,13 +291,6 @@ html[data-appearance="verdant-prelude"] .themed-site .map-view-control {
 html[data-appearance="verdant-prelude"] .themed-site .map-view-control button {
   border-color: var(--site-control-border);
 }
-html[data-appearance="verdant-prelude"] .themed-site .pool-summary {
-  padding: 0 0 12px;
-  border: 0;
-  border-bottom: 1px solid var(--site-border);
-  border-radius: 0;
-  background: transparent;
-}
 html[data-appearance="verdant-prelude"] .themed-site button.map-open-button {
   width: 100%;
   min-width: 0;
