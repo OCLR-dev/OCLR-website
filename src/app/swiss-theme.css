@@ -85,8 +85,6 @@ html[data-appearance="swiss-minimal"]
   :is(
     .panel.panel,
     .edition-card,
-    .directory-details,
-    .about-aside,
     .public-staff-list > li,
     .settings-card,
     .mappool-inline-editor,
@@ -98,7 +96,6 @@ html[data-appearance="swiss-minimal"]
     .captain-player-card,
     .captain-order > li,
     .registration-card,
-    .registration-cover,
     .table-scroll,
     .notice,
     .empty-state,
@@ -129,8 +126,6 @@ html[data-appearance="swiss-minimal"]
   :is(
     .panel,
     .edition-card,
-    .directory-details,
-    .about-aside,
     .public-staff-list > li,
     .empty-state,
     .settings-card,
@@ -269,52 +264,6 @@ html[data-appearance="swiss-minimal"]
   box-shadow: 0 8px 0 -7px var(--site-foreground);
 }
 
-/* Keep tournament artwork literal; the typography supplies the visual weight. */
-html[data-appearance="swiss-minimal"] .themed-site .hero {
-  color: var(--site-foreground);
-  background: var(--site-background);
-  border-bottom: 1px solid var(--site-foreground);
-}
-html[data-appearance="swiss-minimal"] .themed-site .hero-art {
-  left: 48%;
-  opacity: 0.35;
-  filter: grayscale(1);
-}
-html[data-appearance="swiss-minimal"] .themed-site .hero-shade {
-  background: linear-gradient(90deg, var(--site-background) 40%, transparent);
-}
-html[data-appearance="swiss-minimal"] .themed-site .hero h1 {
-  max-width: 13ch;
-  font-size: clamp(3.25rem, 8vw, 7rem);
-  line-height: 0.98;
-  letter-spacing: -0.06em;
-}
-html[data-appearance="swiss-minimal"]
-  .themed-site
-  .hero
-  :is(.hero-copy, .hero-enrollment) {
-  color: var(--site-secondary-text);
-}
-html[data-appearance="swiss-minimal"] .themed-site .hero .eyebrow {
-  color: var(--site-accent);
-}
-html[data-appearance="swiss-minimal"] .themed-site .hero-status {
-  color: var(--site-secondary-text);
-  border-color: var(--site-control-border);
-}
-html[data-appearance="swiss-minimal"] .themed-site .hero-status::before {
-  background: var(--site-accent);
-}
-html[data-appearance="swiss-minimal"]
-  .themed-site
-  .hero-status[data-state="live"]::before {
-  background: var(--site-success);
-}
-html[data-appearance="swiss-minimal"]
-  .themed-site
-  .hero-status[data-state="completed"]::before {
-  background: var(--site-muted);
-}
 html[data-appearance="swiss-minimal"] .themed-site .map-browse-card {
   border-inline: 0;
 }
@@ -325,16 +274,6 @@ html[data-appearance="swiss-minimal"] .themed-site :is(th, td) {
 html[data-appearance="swiss-minimal"] .themed-site thead th {
   background: var(--site-raised);
   color: var(--site-foreground);
-}
-
-@media (max-width: 640px) {
-  html[data-appearance="swiss-minimal"] .themed-site .hero-art {
-    left: 0;
-    opacity: 0.12;
-  }
-  html[data-appearance="swiss-minimal"] .themed-site .hero-shade {
-    background: linear-gradient(0deg, var(--site-background), transparent);
-  }
 }
 
 html[data-appearance="swiss-minimal"] {

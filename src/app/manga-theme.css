@@ -478,7 +478,6 @@ html[data-appearance="manga-halftone"]
     .event-pills,
     .bracket-tabs,
     .event-tabs,
-    .archive-status-tabs,
     .main-nav,
     .site-preferences,
     .stage-scroll-controls
@@ -840,8 +839,6 @@ html[data-appearance="manga-halftone"]
   :is(
     .panel,
     .edition-card,
-    .directory-details,
-    .about-aside,
     .settings-card,
     .registration-card,
     .rules-desktop-contents,
