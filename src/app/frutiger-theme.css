@@ -640,7 +640,6 @@ html[data-appearance="frutiger-aero"]
   :is(
     .tournament-navigation nav,
     .workspace-tabs:where(:not([data-appearance="line"])),
-    .mappool-mods,
     .event-pills,
     .bracket-tabs,
     .event-tabs
@@ -655,7 +654,6 @@ html[data-appearance="frutiger-aero"]
   :is(
     .tournament-navigation nav a,
     .workspace-tabs:where(:not([data-appearance="line"])) :is(button, .button),
-    .mappool-mods :is(button, .button),
     .event-pills :is(button, .button),
     .bracket-tabs :is(button, .button),
     .event-tabs :is(button, .button)
@@ -672,7 +670,6 @@ html[data-appearance="frutiger-aero"]
   :is(
     .tournament-navigation nav a,
     .workspace-tabs:where(:not([data-appearance="line"])) :is(button, .button),
-    .mappool-mods :is(button, .button),
     .event-pills :is(button, .button),
     .bracket-tabs :is(button, .button),
     .event-tabs :is(button, .button)
@@ -686,7 +683,6 @@ html[data-appearance="frutiger-aero"]
     .tournament-navigation nav a[aria-current],
     .workspace-tabs:where(:not([data-appearance="line"]))
       :is(button, .button)[aria-selected="true"],
-    .mappool-mods :is(button, .button)[aria-pressed="true"],
     .event-pills :is(button, .button)[aria-pressed="true"],
     .bracket-tabs :is(button, .button)[aria-pressed="true"],
     .event-tabs :is(button, .button)[aria-pressed="true"]

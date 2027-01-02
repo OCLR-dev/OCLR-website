@@ -473,7 +473,6 @@ html[data-appearance="manga-halftone"]
     [role="tablist"],
     [role="listbox"],
     .workspace-tabs,
-    .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
     .event-pills,
@@ -713,28 +712,11 @@ html[data-appearance="manga-halftone"]
   color: var(--site-secondary-text);
   box-shadow: none;
 }
-/* Mod filters in private tools are separate ink chips, like the source's tabs. */
-html[data-appearance="manga-halftone"] .themed-site .mappool-mods {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-html[data-appearance="manga-halftone"] .themed-site .mappool-mods button {
-  min-height: 2.05rem;
-  padding: 0.24rem 0.68rem;
-  border: 2px solid var(--manga-ink);
-  border-radius: var(--button-radius);
-  background: var(--site-surface);
-  color: var(--site-foreground);
-  box-shadow: none;
-}
 html[data-appearance="manga-halftone"]
   .themed-site
   :is(
     .tournament-navigation nav a,
     .workspace-tabs:where(:not([data-appearance="line"])) button,
-    .mappool-mods button,
     .event-pills button,
     .bracket-tabs button,
     .event-tabs button
@@ -748,7 +730,6 @@ html[data-appearance="manga-halftone"]
     .tournament-navigation nav a[aria-current],
     .workspace-tabs:where(:not([data-appearance="line"]))
       button[aria-selected="true"],
-    .mappool-mods button[aria-pressed="true"],
     .event-pills button[aria-pressed="true"],
     .bracket-tabs button[aria-pressed="true"],
     .event-tabs button[aria-pressed="true"]
@@ -757,12 +738,6 @@ html[data-appearance="manga-halftone"]
   color: var(--site-on-primary);
   font-weight: 700;
   box-shadow: none;
-}
-html[data-appearance="manga-halftone"]
-  .themed-site
-  .mappool-mods
-  button[aria-pressed="true"] {
-  border-color: var(--site-primary);
 }
 html[data-appearance="manga-halftone"]
   .themed-site
@@ -787,7 +762,7 @@ html[data-appearance="manga-halftone"] .themed-site .bracket-tabs button {
 @media (pointer: coarse) {
   html[data-appearance="manga-halftone"]
     .themed-site
-    :is(.bracket-tabs, .mappool-mods)
+    .bracket-tabs
     button {
     min-height: 44px;
   }
@@ -1239,7 +1214,6 @@ html[data-appearance="manga-halftone"]
       .main-nav > a[aria-current],
       .tournament-navigation nav a[aria-current],
       .workspace-tabs button[aria-selected="true"],
-      .mappool-mods button[aria-pressed="true"],
       .event-pills button[aria-pressed="true"],
       .bracket-tabs button[aria-pressed="true"],
       .event-tabs button[aria-pressed="true"],
@@ -1252,7 +1226,6 @@ html[data-appearance="manga-halftone"]
       .main-nav > .nav-item > a[aria-current],
       .tournament-navigation nav a[aria-current],
       .workspace-tabs button[aria-selected="true"],
-      .mappool-mods button[aria-pressed="true"],
       .event-pills button[aria-pressed="true"],
       .bracket-tabs button[aria-pressed="true"],
       .event-tabs button[aria-pressed="true"],

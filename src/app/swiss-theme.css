@@ -91,7 +91,6 @@ html[data-appearance="swiss-minimal"]
     .settings-card,
     .mappool-inline-editor,
     .mappool-context,
-    .mappool-mods,
     .mappool-setup,
     .mappool-entry-controls,
     .match-card,
@@ -211,7 +210,6 @@ html[data-appearance="swiss-minimal"]
     .workspace-tabs,
     .event-tabs,
     .bracket-tabs,
-    .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
     .tournament-navigation nav
@@ -229,7 +227,6 @@ html[data-appearance="swiss-minimal"]
     .workspace-tabs,
     .event-tabs,
     .bracket-tabs,
-    .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
     .tournament-navigation nav
@@ -248,7 +245,6 @@ html[data-appearance="swiss-minimal"]
     .workspace-tabs,
     .event-tabs,
     .bracket-tabs,
-    .mappool-mods,
     .mappool-rounds,
     .mappool-pools,
     .tournament-navigation nav
