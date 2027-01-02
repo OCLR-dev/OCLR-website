@@ -883,28 +883,6 @@ html[data-appearance="esports-broadcast"] .themed-site .badge {
   border-color: var(--site-border);
   border-radius: 2px;
 }
-/* Scoreboard strip: pool totals read in cyan on the bar's black. */
-html[data-appearance="esports-broadcast"] .themed-site .pool-summary {
-  --site-foreground: #eef2f7;
-  --site-secondary-text: #c6cfdb;
-  --site-muted: #9ca7b8;
-  --site-border: #2a3342;
-  --esports-cyan-ink: #19e3ff;
-  border: 0;
-  border-left: 5px solid var(--esports-rule);
-  border-radius: var(--radius-panel);
-  background-color: var(--esports-bar);
-  background-image: repeating-linear-gradient(
-    115deg,
-    #ffffff08 0 1px,
-    transparent 1px 7px
-  );
-  color: #eef2f7;
-}
-html[data-appearance="esports-broadcast"] .themed-site .pool-summary strong {
-  color: var(--esports-cyan-ink);
-  font-variant-numeric: tabular-nums;
-}
 html[data-appearance="esports-broadcast"]
   .themed-site
   :is(.map-card-cover, .beatmap-cover) {

@@ -742,59 +742,33 @@ html[data-appearance="esports-broadcast"] .public-tournament .workspace-tabs but
 }
 .pool-summary {
   display: flex;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
   flex-wrap: wrap;
   align-items: center;
-  padding: 0.65rem 1rem;
-  background: var(--site-raised);
-  border: 1px solid var(--site-border);
-  border-radius: 1rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.65rem;
   font-size: var(--text-support);
   color: var(--site-muted);
 }
 .pool-summary strong {
-  color: var(--site-accent);
-  font-size: var(--text-heading);
+  color: var(--site-foreground);
+  font-size: inherit;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 .map-browse-toolbar {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
-}
-.map-browse-toolbar {
-  align-items: center;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.65rem;
 }
 .map-browse-toolbar .map-search {
   flex: 1 1 220px;
-  order: 2;
 }
 .map-browse-toolbar .map-sort {
   flex: 0 1 170px;
-  order: 3;
-}
-.map-browse-toolbar .map-search input,
-.map-browse-toolbar .map-sort select {
-  height: 34px;
-  min-height: 34px;
-  border-radius: 0.52rem;
-  font-size: 0.8rem;
-}
-.map-browse-toolbar .map-sort select {
-  padding-inline-end: 2rem;
-  background-image: var(--select-chevron);
-  background-repeat: no-repeat;
-  background-position: right 0.55rem center;
-  background-size: 0.9rem;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-.map-browse-toolbar .map-view-control {
-  order: 4;
 }
 .map-browse-settings {
   display: flex;

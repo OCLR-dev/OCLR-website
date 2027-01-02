@@ -849,15 +849,6 @@ html[data-appearance="cute-pastel"]
   }
 }
 
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .public-tournament
-  .pool-summary {
-  border: 1.5px solid var(--site-border);
-  border-radius: 1.25rem;
-  background: var(--site-raised);
-}
-
 html[data-appearance="cute-pastel"] .themed-site .site-footer {
   border-top: 1.5px solid var(--site-border);
   background: transparent;
