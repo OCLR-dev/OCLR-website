@@ -96,8 +96,6 @@ html[data-appearance="swiss-minimal"]
     .mappool-entry-controls,
     .match-card,
     .map-browse-card,
-    .mappool-public-round,
-    .mappool-release,
     .captain-player-card,
     .captain-order > li,
     .registration-card,
@@ -142,7 +140,6 @@ html[data-appearance="swiss-minimal"]
     .mappool-setup,
     .match-card,
     .map-browse-card,
-    .mappool-public-round,
     .registration-card,
     .rules-desktop-contents,
     .rules-mobile-contents

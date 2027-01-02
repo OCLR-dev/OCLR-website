@@ -167,32 +167,37 @@ function MirrorMenu({
         ref={menu}
         id={id}
         popover="auto"
-        className="beatmap-mirror-menu"
+        className={`beatmap-mirror-menu ${styles.menuShell}`}
         onToggle={(event) =>
           setOpen(event.currentTarget.matches(":popover-open"))
         }
       >
-        {mirrors.map((mirror) => (
-          <a
-            key={mirror.href}
-            href={mirror.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => menu.current?.hidePopover()}
-          >
-            <BeatmapMirrorIcon mirror={mirror} />
-            <span>{mirror.name}</span>
-            {mirror.search && (
-              <span className="beatmap-mirror-search">{searchLabel}</span>
-            )}
-          </a>
-        ))}
-        {direct && (
-          <a href={direct.href} onClick={() => menu.current?.hidePopover()}>
-            <ActionIcon kind="direct" />
-            <span>{direct.label}</span>
-          </a>
-        )}
+        <div className={styles.mirrorList}>
+          {mirrors.map((mirror) => (
+            <a
+              key={mirror.href}
+              href={mirror.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => menu.current?.hidePopover()}
+            >
+              <BeatmapMirrorIcon mirror={mirror} />
+              <span>{mirror.name}</span>
+              {mirror.search && (
+                <span className="beatmap-mirror-search">{searchLabel}</span>
+              )}
+            </a>
+          ))}
+          {direct && mirrors.length > 0 && (
+            <hr className={styles.directDivider} aria-hidden="true" />
+          )}
+          {direct && (
+            <a href={direct.href} onClick={() => menu.current?.hidePopover()}>
+              <ActionIcon kind="direct" />
+              <span>{direct.label}</span>
+            </a>
+          )}
+        </div>
       </div>
     </>
   );
@@ -309,7 +314,7 @@ function UnifiedActionsMenu({
         ref={trigger}
         type="button"
         popoverTarget={id}
-        className="button secondary beatmap-mirror-trigger beatmap-unified-trigger"
+        className="button secondary beatmap-mirror-trigger"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -325,7 +330,7 @@ function UnifiedActionsMenu({
         popover="auto"
         role="menu"
         aria-label={triggerLabel}
-        className={`beatmap-mirror-menu ${styles.unifiedMenu}`}
+        className={`beatmap-mirror-menu ${styles.menuShell} ${styles.unifiedMenu}`}
         onToggle={(event) =>
           setOpen(event.currentTarget.matches(":popover-open"))
         }
@@ -366,6 +371,9 @@ function UnifiedActionsMenu({
               )}
             </a>
           ))}
+          {direct && mirrors.length > 0 && (
+            <hr className={styles.directDivider} aria-hidden="true" />
+          )}
           {direct && (
             <a role="menuitem" href={direct.href} onClick={closeMenu}>
               <ActionIcon kind="direct" />
@@ -439,7 +447,7 @@ export function BeatmapActions({
       ? tr("Map actions for {value0}", { value0: name })
       : tr("Actions");
     return (
-      <div className="beatmap-actions beatmap-actions-compact beatmap-actions-unified">
+      <div className="beatmap-actions beatmap-actions-compact">
         <UnifiedActionsMenu
           mirrors={mirrors}
           direct={

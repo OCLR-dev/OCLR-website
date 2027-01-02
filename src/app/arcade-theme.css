@@ -328,7 +328,6 @@ html[data-appearance="retro-arcade"] .themed-site ::selection {
 
 /* Neon segmented dividers replace the section rules. */
 html[data-appearance="retro-arcade"] .themed-site .document-typeset h2,
-html[data-appearance="retro-arcade"] .themed-site .mappool-release-heading,
 html[data-appearance="retro-arcade"] .themed-site .home-archive-heading {
   border-bottom: 0;
   padding-bottom: calc(0.5rem + 4px);
@@ -653,7 +652,6 @@ html[data-appearance="retro-arcade"]
 html[data-appearance="retro-arcade"]
   .themed-site
   :is(
-    .mappool-public-round,
     .captain-player-card,
     .captain-order > li,
     .table-scroll,
@@ -771,7 +769,6 @@ html[data-appearance="retro-arcade"] .themed-site progress::-moz-progress-bar {
     .themed-site
     :is(
       .document-typeset h2,
-      .mappool-release-heading,
       .home-archive-heading,
       .site-footer,
       .empty-state
@@ -780,7 +777,7 @@ html[data-appearance="retro-arcade"] .themed-site progress::-moz-progress-bar {
   }
   html[data-appearance="retro-arcade"]
     .themed-site
-    :is(.document-typeset h2, .mappool-release-heading, .home-archive-heading) {
+    :is(.document-typeset h2, .home-archive-heading) {
     border-bottom: 1px solid CanvasText;
   }
   html[data-appearance="retro-arcade"] .themed-site .site-footer {

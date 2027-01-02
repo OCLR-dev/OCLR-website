@@ -683,10 +683,6 @@ html[data-appearance="cute-pastel"]
 html[data-appearance="cute-pastel"]
   .themed-site
   .public-tournament
-  .mappool-public-round,
-html[data-appearance="cute-pastel"]
-  .themed-site
-  .public-tournament
   .map-browse-card {
   border: 1.5px solid var(--site-border);
   border-radius: 1.5rem;
